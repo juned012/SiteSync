@@ -1,0 +1,172 @@
+using SiteSync.API.Auth;
+using SiteSync.API.Common;
+using SiteSync.API.Common.Security;
+using SiteSync.API.DTOs.Notifications;
+using SiteSync.API.Mappers;
+using SiteSync.API.Models;
+using SiteSync.API.Repositories.Interfaces;
+
+namespace SiteSync.API.Services;
+
+public interface INotificationService
+{
+    Task<IEnumerable<NotificationResponseDto>> GetMyNotificationsAsync(int limit, ICurrentUserService currentUser);
+    Task<int> GetUnreadCountAsync(ICurrentUserService currentUser);
+    Task MarkAsReadAsync(int id, ICurrentUserService currentUser);
+    Task MarkAllAsReadAsync(ICurrentUserService currentUser);
+    Task DeleteNotificationAsync(int id, ICurrentUserService currentUser);
+    Task ClearAllNotificationsAsync(ICurrentUserService currentUser);
+    Task<IEnumerable<AnnouncementResponseDto>> GetAnnouncementsAsync(ICurrentUserService currentUser);
+    Task<int> CreateAnnouncementAsync(CreateAnnouncementDto dto, ICurrentUserService currentUser);
+    Task DeleteAnnouncementAsync(int id, ICurrentUserService currentUser);
+}
+
+public class NotificationService : INotificationService
+{
+    private readonly INotificationRepository _notifications;
+    private readonly IUserRepository _users;
+    private readonly IAuditLogRepository _audit;
+
+    public NotificationService(
+        INotificationRepository notifications,
+        IUserRepository users,
+        IAuditLogRepository audit)
+    {
+        _notifications = notifications;
+        _users = users;
+        _audit = audit;
+    }
+
+    public async Task<IEnumerable<NotificationResponseDto>> GetMyNotificationsAsync(int limit, ICurrentUserService currentUser)
+    {
+        var items = await _notifications.GetByUserIdAsync(currentUser.UserId, limit);
+        return items.Select(n =>
+        {
+            var dto = NotificationMapper.ToResponse(n);
+            dto.TimeAgo = GetTimeAgo(n.CreatedAt);
+            return dto;
+        });
+    }
+
+    public async Task<int> GetUnreadCountAsync(ICurrentUserService currentUser)
+        => await _notifications.GetUnreadCountAsync(currentUser.UserId);
+
+    public async Task MarkAsReadAsync(int id, ICurrentUserService currentUser)
+        => await _notifications.MarkAsReadAsync(id, currentUser.UserId);
+
+    public async Task MarkAllAsReadAsync(ICurrentUserService currentUser)
+        => await _notifications.MarkAllAsReadAsync(currentUser.UserId);
+
+    public async Task DeleteNotificationAsync(int id, ICurrentUserService currentUser)
+        => await _notifications.DeleteAsync(id, currentUser.UserId);
+
+    public async Task ClearAllNotificationsAsync(ICurrentUserService currentUser)
+        => await _notifications.ClearAllAsync(currentUser.UserId);
+
+    public async Task<IEnumerable<AnnouncementResponseDto>> GetAnnouncementsAsync(ICurrentUserService currentUser)
+    {
+        var orgId = ResourceGuard.RequireOrgId(currentUser);
+        var items = await _notifications.GetAnnouncementsAsync(orgId, currentUser.Role);
+        return items.Select(NotificationMapper.ToAnnouncementResponse);
+    }
+
+    public async Task<int> CreateAnnouncementAsync(CreateAnnouncementDto dto, ICurrentUserService currentUser)
+    {
+        var orgId = ResourceGuard.RequireOrgId(currentUser);
+        var targetRole = string.IsNullOrWhiteSpace(dto.TargetRole) || dto.TargetRole == "ALL" ? null : dto.TargetRole;
+
+        var announcement = new Announcement
+        {
+            OrgId = orgId,
+            Title = dto.Title.Trim(),
+            Message = dto.Message.Trim(),
+            TargetRole = targetRole,
+            ProjectId = dto.ProjectId,
+            CreatedBy = currentUser.UserId
+        };
+
+        var announcementId = await _notifications.CreateAnnouncementAsync(announcement);
+
+        // Fetch targeted recipients across the organization
+        IEnumerable<User> targetUsers;
+        if (dto.ProjectId.HasValue && dto.ProjectId.Value > 0)
+        {
+            var projectUsers = (await _users.GetByProjectIdAsync(dto.ProjectId.Value)).ToList();
+            if (!string.IsNullOrEmpty(targetRole))
+            {
+                targetUsers = projectUsers.Where(u => string.Equals(u.Role, targetRole, StringComparison.OrdinalIgnoreCase));
+            }
+            else
+            {
+                targetUsers = projectUsers;
+            }
+        }
+        else
+        {
+            var filter = new DTOs.Users.UserFilterDto
+            {
+                OrgId = orgId,
+                IsActive = true,
+                Role = targetRole
+            };
+            targetUsers = await _users.GetByOrgIdAsync(orgId, filter);
+        }
+
+        // Broadcast notifications to all targeted users
+        var userList = targetUsers.ToList();
+        if (userList.Any())
+        {
+            var notifs = userList.Select(u => new Notification
+            {
+                OrgId = orgId,
+                UserId = u.Id,
+                Title = $"📢 {dto.Title}",
+                Message = dto.Message,
+                Type = AppConstants.NotificationType.Announcement,
+                ReferenceEntity = "Announcement",
+                ReferenceId = announcementId,
+                IsRead = false
+            });
+
+            await _notifications.CreateBatchAsync(notifs);
+        }
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = orgId,
+            UserId = currentUser.UserId,
+            Action = AppConstants.AuditAction.Created,
+            Entity = "Announcement",
+            EntityId = announcementId,
+            Details = $"Broadcasted announcement '{dto.Title}' to {(targetRole ?? "all workforce")}"
+        });
+
+        return announcementId;
+    }
+
+    public async Task DeleteAnnouncementAsync(int id, ICurrentUserService currentUser)
+    {
+        var orgId = ResourceGuard.RequireOrgId(currentUser);
+        await _notifications.DeleteAnnouncementAsync(id, orgId);
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = orgId,
+            UserId = currentUser.UserId,
+            Action = AppConstants.AuditAction.Deleted,
+            Entity = "Announcement",
+            EntityId = id,
+            Details = $"Deleted announcement #{id}"
+        });
+    }
+
+    private static string GetTimeAgo(DateTime dateTime)
+    {
+        var span = DateTime.UtcNow - dateTime;
+        if (span.TotalMinutes < 1) return "just now";
+        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes}m ago";
+        if (span.TotalHours < 24) return $"{(int)span.TotalHours}h ago";
+        if (span.TotalDays < 7) return $"{(int)span.TotalDays}d ago";
+        return dateTime.ToString("MMM dd");
+    }
+}

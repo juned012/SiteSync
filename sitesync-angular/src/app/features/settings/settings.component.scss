@@ -1,0 +1,96 @@
+// src/app/features/settings/settings.component.scss
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.settings-card {
+  padding: 30px;
+}
+
+.profile-header-strip {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+
+.subscription-overview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 22px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sub-plan-card {
+  background: linear-gradient(135deg, #0b132b 0%, #1c2541 100%);
+  color: #ffffff;
+  padding: 30px;
+  border-radius: var(--r-xl);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .sub-plan-badge {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--brand-amber);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .sub-plan-title {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  .sub-plan-price {
+    font-size: 28px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+
+    .billing-cycle {
+      font-size: 13.5px;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+  }
+
+  .sub-validity-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #cbd5e1;
+  }
+}
+
+.sub-limits-card {
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+
+.quota-progress-block {
+  padding: 16px 18px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

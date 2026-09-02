@@ -1,0 +1,301 @@
+<!-- src/app/features/notifications/notifications.component.html -->
+<div class="notifications-page animate-page">
+
+  <!-- Top Navigation & Action Bar -->
+  <div class="notif-header-banner">
+    <div class="notif-tabs-cluster">
+      <button
+        class="notif-main-tab"
+        [class.active]="activeTab() === 'all'"
+        (click)="activeTab.set('all')"
+      >
+        <span class="material-symbols-outlined">notifications</span>
+        <span>Inbox & Alerts</span>
+        <span class="tab-count" [class.highlight]="unreadCount() > 0">{{ notifications().length }}</span>
+      </button>
+
+      <button
+        class="notif-main-tab"
+        [class.active]="activeTab() === 'announcements'"
+        (click)="activeTab.set('announcements')"
+      >
+        <span class="material-symbols-outlined">campaign</span>
+        <span>Broadcast Announcements</span>
+        <span class="tab-count">{{ announcements().length }}</span>
+      </button>
+    </div>
+
+    <div class="notif-header-actions">
+      @if (activeTab() === 'all' && notifications().length > 0) {
+        @if (unreadCount() > 0) {
+          <button class="btn btn-secondary btn-sm" (click)="markAllRead()">
+            <span class="material-symbols-outlined">done_all</span>
+            <span>Mark All Read</span>
+          </button>
+        }
+        <button class="btn btn-ghost btn-sm text-danger" (click)="clearAllNotifications()" title="Clear all notifications">
+          <span class="material-symbols-outlined">delete_sweep</span>
+          <span>Clear All</span>
+        </button>
+      }
+
+      @if (auth.isManagerOrAbove()) {
+        <button class="btn btn-primary btn-sm" (click)="openAnnouncementModal()">
+          <span class="material-symbols-outlined">campaign</span>
+          <span>Broadcast Announcement</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- TAB 1: ALL NOTIFICATIONS & ALERTS                                          -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'all') {
+    <!-- Category Filter Pills -->
+    <div class="category-filter-bar mb-4">
+      <div class="filter-pills-scroll">
+        <button
+          class="cat-pill"
+          [class.active]="selectedCategory() === 'ALL'"
+          (click)="selectedCategory.set('ALL')"
+        >
+          <span>All Alerts</span>
+          <span class="pill-count">{{ notifications().length }}</span>
+        </button>
+
+        <button
+          class="cat-pill"
+          [class.active]="selectedCategory() === 'UNREAD'"
+          (click)="selectedCategory.set('UNREAD')"
+        >
+          <span class="dot-unread"></span>
+          <span>Unread</span>
+          <span class="pill-count">{{ unreadCount() }}</span>
+        </button>
+
+        <button
+          class="cat-pill"
+          [class.active]="selectedCategory() === 'ANNOUNCEMENT'"
+          (click)="selectedCategory.set('ANNOUNCEMENT')"
+        >
+          <span class="material-symbols-outlined font-sm">campaign</span>
+          <span>Announcements</span>
+        </button>
+
+        <button
+          class="cat-pill"
+          [class.active]="selectedCategory() === 'SITE_ISSUE'"
+          (click)="selectedCategory.set('SITE_ISSUE')"
+        >
+          <span class="material-symbols-outlined font-sm text-danger">warning</span>
+          <span>Site Issues</span>
+        </button>
+
+        <button
+          class="cat-pill"
+          [class.active]="selectedCategory() === 'TASK'"
+          (click)="selectedCategory.set('TASK')"
+        >
+          <span class="material-symbols-outlined font-sm text-info">assignment</span>
+          <span>Tasks</span>
+        </button>
+
+        <button
+          class="cat-pill"
+          [class.active]="selectedCategory() === 'PAYMENT'"
+          (click)="selectedCategory.set('PAYMENT')"
+        >
+          <span class="material-symbols-outlined font-sm text-success">payments</span>
+          <span>Payments</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    @if (loading()) {
+      <div class="ss-card p-4">
+        <ss-skeleton height="32px" width="60%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="80%" class="mb-3"></ss-skeleton>
+      </div>
+    }
+
+    <!-- Empty State -->
+    @if (!loading() && filteredNotifications().length === 0) {
+      <ss-empty
+        icon="notifications_off"
+        title="No notifications found"
+        subtitle="You're all caught up! Work order assignments, system alerts, and broadcasts will appear here."
+      ></ss-empty>
+    }
+
+    <!-- Notifications List -->
+    @if (!loading() && filteredNotifications().length > 0) {
+      <div class="notifications-feed">
+        @for (n of filteredNotifications(); track n.id) {
+          <div class="notif-card" [class.unread]="!n.isRead" (click)="markRead(n)">
+            
+            <!-- Type Icon Wrap -->
+            <div class="notif-icon-bubble" [ngClass]="n.type">
+              <span class="material-symbols-outlined">
+                {{ n.type === 'SITE_ISSUE' ? 'warning' : n.type === 'PAYMENT_UPDATE' ? 'payments' : n.type === 'ANNOUNCEMENT' ? 'campaign' : n.type.startsWith('TASK') ? 'assignment' : n.type === 'PROJECT_ASSIGNMENT' ? 'location_city' : 'info' }}
+              </span>
+            </div>
+
+            <!-- Content -->
+            <div class="notif-body">
+              <div class="notif-meta-row">
+                <div class="d-flex align-center gap-2">
+                  <h4 class="notif-title">{{ n.title }}</h4>
+                  @if (!n.isRead) {
+                    <span class="badge badge-amber font-xs">NEW</span>
+                  }
+                </div>
+                <span class="notif-time">{{ n.timeAgo || (n.createdAt | ssDate:'short') }}</span>
+              </div>
+              <p class="notif-message">{{ n.message }}</p>
+            </div>
+
+            <!-- Card Right Action Toolbar -->
+            <div class="notif-actions" (click)="$event.stopPropagation()">
+              <button
+                class="btn-icon-sm btn-delete-notif text-danger"
+                (click)="deleteNotification(n, $event)"
+                title="Delete this notification"
+              >
+                <span class="material-symbols-outlined">delete</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- TAB 2: BROADCAST ANNOUNCEMENTS FEED                                        -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'announcements') {
+    @if (announcements().length === 0) {
+      <ss-empty
+        icon="campaign"
+        title="No Broadcast Announcements"
+        subtitle="Managers and Admins can publish company-wide or site-specific announcements to all workers."
+        actionLabel="Broadcast Announcement"
+        (action)="openAnnouncementModal()"
+      ></ss-empty>
+    } @else {
+      <div class="announcements-grid">
+        @for (a of announcements(); track a.id) {
+          <div class="announcement-card ss-card">
+            <div class="announcement-header">
+              <div class="d-flex align-center gap-3">
+                <div class="ann-speaker-icon">
+                  <span class="material-symbols-outlined">campaign</span>
+                </div>
+                <div>
+                  <h3 class="ann-title">{{ a.title }}</h3>
+                  <div class="ann-meta-sub">
+                    <span class="author">By {{ a.createdByName || 'Management' }}</span>
+                    <span>•</span>
+                    <span class="time">{{ a.createdAt | ssDate:'medium' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              @if (auth.isManagerOrAbove()) {
+                <button
+                  class="btn-ghost btn-icon-sm text-danger"
+                  (click)="deleteAnnouncement(a, $event)"
+                  title="Delete Announcement"
+                >
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              }
+            </div>
+
+            <div class="announcement-content">
+              <p class="ann-msg-text">{{ a.message }}</p>
+            </div>
+
+            <div class="announcement-footer">
+              <div class="ann-tags-row">
+                <div class="ann-tag role-tag">
+                  <span class="material-symbols-outlined font-sm">groups</span>
+                  <span>{{ a.targetRole ? ('Target: ' + a.targetRole) : 'Audience: All Workforce' }}</span>
+                </div>
+                <div class="ann-tag site-tag">
+                  <span class="material-symbols-outlined font-sm">location_city</span>
+                  <span>{{ a.projectName ? ('Site: ' + a.projectName) : 'All Construction Sites' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- BROADCAST ANNOUNCEMENT MODAL                                              -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="announcementModalOpen()" title="Broadcast Announcement to Workforce" size="md" (closed)="announcementModalOpen.set(false)">
+  <form [formGroup]="announcementForm" (ngSubmit)="submitAnnouncement()">
+    <div class="form-group mb-3">
+      <label class="font-bold">Announcement Headline *</label>
+      <input type="text" class="form-control" formControlName="title" placeholder="e.g. Mandatory Safety Briefing & Weather Alert" />
+    </div>
+
+    <div class="form-grid-2 mb-3">
+      <div class="form-group">
+        <label class="font-bold">Target Audience Role</label>
+        <ss-custom-select
+          formControlName="targetRole"
+          [options]="targetRoleOptions"
+          placeholder="Select Target Role"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label class="font-bold">Target Construction Site</label>
+        <ss-custom-select
+          formControlName="projectId"
+          [options]="projects()"
+          placeholder="All Sites & Head Office"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="All Sites & Head Office"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="city"
+          icon="construction"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-group mb-4">
+      <label class="font-bold">Announcement Message *</label>
+      <textarea
+        class="form-textarea"
+        rows="4"
+        formControlName="message"
+        placeholder="Details regarding structural works, safety precautions, upcoming inspections, wage payments, or schedule updates..."
+      ></textarea>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="announcementModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="announcementForm.invalid || actionLoading()">
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Broadcasting...</span>
+        } @else {
+          <span class="material-symbols-outlined">send</span>
+          <span>Broadcast Now</span>
+        }
+      </button>
+    </div>
+  </form>
+</ss-modal>
+<ss-confirm-modal />

@@ -1,0 +1,410 @@
+<!-- src/app/features/tasks/tasks.component.html -->
+<div class="tasks-page animate-page">
+
+  <!-- Header Controls -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Search Input -->
+      <div class="input-icon-wrapper search-box">
+        <span class="material-symbols-outlined input-icon">search</span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search tasks, descriptions..."
+          [value]="searchTerm()"
+          (input)="onSearch($any($event.target).value)"
+        />
+      </div>
+
+      <!-- Custom Project Site Filter -->
+      <ss-custom-select
+        class="project-filter-custom"
+        [options]="projects()"
+        [ngModel]="selectedProjectId()"
+        (ngModelChange)="onProjectFilter($event)"
+        placeholder="All Projects"
+        [allowEmptyOption]="true"
+        emptyOptionLabel="All Projects"
+        icon="construction"
+        valueKey="id"
+        labelKey="name"
+        subtextKey="city"
+        badgeKey="status"
+        size="sm"
+      ></ss-custom-select>
+
+      <!-- Priority Filter Pills -->
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedPriority() === ''" (click)="onPriorityFilter('')">All Priority</button>
+        <button class="filter-pill" [class.active]="selectedPriority() === 'URGENT'" (click)="onPriorityFilter('URGENT')">Urgent</button>
+        <button class="filter-pill" [class.active]="selectedPriority() === 'HIGH'" (click)="onPriorityFilter('HIGH')">High</button>
+        <button class="filter-pill" [class.active]="selectedPriority() === 'MEDIUM'" (click)="onPriorityFilter('MEDIUM')">Medium</button>
+      </div>
+    </div>
+
+    <div class="header-actions-right">
+      <!-- Kanban / Table View Switcher -->
+      <div class="view-mode-toggle">
+        <button class="view-btn" [class.active]="viewMode() === 'kanban'" (click)="viewMode.set('kanban')" title="Kanban Board View">
+          <span class="material-symbols-outlined">view_kanban</span>
+        </button>
+        <button class="view-btn" [class.active]="viewMode() === 'table'" (click)="viewMode.set('table')" title="List Table View">
+          <span class="material-symbols-outlined">table_rows</span>
+        </button>
+      </div>
+
+      @if (auth.isSupervisorOrAbove()) {
+        <button class="btn btn-primary" (click)="openCreateModal()">
+          <span class="material-symbols-outlined">add_task</span>
+          <span>New Task</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="kanban-board">
+      @for (col of kanbanColumns; track col.key) {
+        <div class="kanban-column">
+          <ss-skeleton height="28px" width="100%" class="mb-3"></ss-skeleton>
+          <ss-skeleton height="100px" width="100%" class="mb-2"></ss-skeleton>
+          <ss-skeleton height="100px" width="100%"></ss-skeleton>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!loading() && tasks().length === 0) {
+    <ss-empty
+      icon="task_alt"
+      title="No tasks found"
+      subtitle="No tasks found matching your current project and priority filters."
+      [actionLabel]="auth.isSupervisorOrAbove() ? 'Create First Task' : ''"
+      (action)="openCreateModal()"
+    ></ss-empty>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 1. KANBAN BOARD VIEW                                                      -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && viewMode() === 'kanban' && tasks().length > 0) {
+    <div class="kanban-board">
+      @for (col of kanbanColumns; track col.key) {
+        <div class="kanban-column">
+          <!-- Column Header -->
+          <div class="column-header">
+            <div class="d-flex align-center gap-2">
+              <span class="material-symbols-outlined col-icon" [style.color]="col.color">{{ col.icon }}</span>
+              <span class="column-title">{{ col.title }}</span>
+            </div>
+            <span class="column-count">{{ getTasksByStatus(col.key).length }}</span>
+          </div>
+
+          <!-- Column Tasks Cards -->
+          <div class="column-cards-list custom-scroll">
+            @for (t of getTasksByStatus(col.key); track t.id) {
+              <div class="kanban-card" (click)="openEditModal(t)">
+                <div class="kanban-card-top">
+                  <span class="task-project-tag">{{ t.projectName }}</span>
+                  <ss-badge [status]="t.priority"></ss-badge>
+                </div>
+
+                <div class="kanban-task-title">{{ t.title }}</div>
+
+                @if (t.description) {
+                  <p class="kanban-task-desc ellipsis-2">{{ t.description }}</p>
+                }
+
+                <!-- Progress Bar -->
+                <div class="mt-2 mb-2">
+                  <ss-progress [progress]="t.progress" [status]="t.status"></ss-progress>
+                </div>
+
+                <!-- Footer: Assignee & Date & Comments -->
+                <div class="kanban-card-footer" (click)="$event.stopPropagation()">
+                  <div class="d-flex align-center gap-2">
+                    <ss-avatar [name]="t.assignedToName || 'Unassigned'" [size]="24"></ss-avatar>
+                    <span class="text-xs text-muted ellipsis">{{ t.assignedToName || 'Unassigned' }}</span>
+                  </div>
+
+                  <div class="d-flex align-center gap-2">
+                    <button class="comments-count-btn" (click)="openCommentsModal(t, $event)" title="Task Discussion">
+                      <span class="material-symbols-outlined">chat</span>
+                    </button>
+
+                    @if (t.dueDate) {
+                      <span class="due-tag" [class.overdue]="t.isOverdue">
+                        {{ t.dueDate | ssDate:'short' }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 2. LIST TABLE VIEW                                                        -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && viewMode() === 'table' && tasks().length > 0) {
+    <div class="table-responsive">
+      <table class="ss-table">
+        <thead>
+          <tr>
+            <th>Task Title</th>
+            <th>Project Site</th>
+            <th>Assignee</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Progress</th>
+            <th>Due Date</th>
+            <th>Discussion</th>
+            <th style="text-align: right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of tasks(); track t.id) {
+            <tr>
+              <td>
+                <span class="fw-700">{{ t.title }}</span>
+              </td>
+              <td>{{ t.projectName }}</td>
+              <td>
+                <div class="d-flex align-center gap-2">
+                  <ss-avatar [name]="t.assignedToName || 'Unassigned'" [size]="24"></ss-avatar>
+                  <span>{{ t.assignedToName || 'Unassigned' }}</span>
+                </div>
+              </td>
+              <td><ss-badge [status]="t.priority"></ss-badge></td>
+              <td><ss-badge [status]="t.status"></ss-badge></td>
+              <td style="min-width: 110px">
+                <ss-progress [progress]="t.progress" [status]="t.status"></ss-progress>
+              </td>
+              <td>
+                <span [class.text-danger]="t.isOverdue" class="text-xs fw-600">
+                  {{ (t.dueDate | ssDate:'short') || '—' }}
+                </span>
+              </td>
+              <td>
+                <button class="btn btn-secondary btn-sm" (click)="openCommentsModal(t, $event)">
+                  <span class="material-symbols-outlined">chat</span>
+                  <span>Chat</span>
+                </button>
+              </td>
+              <td style="text-align: right">
+                <div class="d-flex justify-end gap-1">
+                  <button class="btn-ghost btn-icon-sm" (click)="openEditModal(t, $event)">
+                    <span class="material-symbols-outlined">edit</span>
+                  </button>
+                  @if (auth.isAdmin()) {
+                    <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteTask(t, $event)">
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- CREATE TASK MODAL                                                         -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="createModalOpen()" title="Create New Task / Work Order" size="md" (closed)="createModalOpen.set(false)">
+  <form [formGroup]="createForm" (ngSubmit)="submitCreate()">
+    <div class="form-group">
+      <label>Task Title *</label>
+      <input type="text" class="form-control" formControlName="title" placeholder="e.g. Foundation Structural Rebar & Pouring — Section 4" />
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Project / Site *</label>
+        <ss-custom-select
+          formControlName="projectId"
+          [options]="projects()"
+          placeholder="Select Project / Site"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="city"
+          icon="construction"
+        ></ss-custom-select>
+        @if (projects().length === 0) {
+          <span class="text-xs text-amber mt-1 d-block">No projects found. Please create a project first.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label>Assign To (Personnel)</label>
+        <ss-custom-select
+          formControlName="assignedTo"
+          [options]="workforce()"
+          placeholder="Unassigned"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="Unassigned"
+          valueKey="id"
+          labelKey="fullName"
+          subtextKey="role"
+          icon="person"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>Priority</label>
+        <ss-custom-select
+          formControlName="priority"
+          [options]="priorityOptions"
+          placeholder="Select Priority"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Start Date</label>
+        <input type="date" class="form-control" formControlName="startDate" />
+      </div>
+
+      <div class="form-group">
+        <label>Due Date</label>
+        <input type="date" class="form-control" formControlName="dueDate" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Task Description & Instructions</label>
+      <textarea class="form-textarea" formControlName="description" placeholder="Technical specifications, location on site, quality requirements..."></textarea>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
+        <span>Create Task</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- EDIT TASK MODAL                                                           -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="editModalOpen()" title="Edit Task & Update Status" size="md" (closed)="editModalOpen.set(false)">
+  <form [formGroup]="editForm" (ngSubmit)="submitEdit()">
+    <div class="form-group">
+      <label>Task Title *</label>
+      <input type="text" class="form-control" formControlName="title" />
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Status *</label>
+        <ss-custom-select
+          formControlName="status"
+          [options]="taskStatusOptions"
+          placeholder="Select Status"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Priority *</label>
+        <ss-custom-select
+          formControlName="priority"
+          [options]="priorityOptions"
+          placeholder="Select Priority"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Progress (%): {{ editForm.value.progress }}%</label>
+      <input type="range" min="0" max="100" class="w-full" formControlName="progress" />
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Assignee</label>
+        <ss-custom-select
+          formControlName="assignedTo"
+          [options]="workforce()"
+          placeholder="Unassigned"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="Unassigned"
+          valueKey="id"
+          labelKey="fullName"
+          subtextKey="role"
+          icon="person"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Due Date</label>
+        <input type="date" class="form-control" formControlName="dueDate" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Description</label>
+      <textarea class="form-textarea" formControlName="description"></textarea>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="editModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid || actionLoading()">
+        <span>Update Task</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- COMMENTS THREAD MODAL                                                     -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="commentsModalOpen()" [title]="'Task Discussion — ' + (selectedTask()?.title || '')" size="md" (closed)="commentsModalOpen.set(false)">
+  <div class="comments-thread-container">
+    
+    <!-- Comment List -->
+    <div class="comments-list custom-scroll">
+      @if (taskComments().length === 0) {
+        <div class="p-4 text-center text-muted text-sm">
+          No comments yet. Start the discussion below.
+        </div>
+      } @else {
+        @for (c of taskComments(); track c.id) {
+          <div class="comment-bubble">
+            <div class="comment-header">
+              <ss-avatar [name]="c.userName || 'User'" [size]="24"></ss-avatar>
+              <span class="comment-author">{{ c.userName || 'User' }}</span>
+              <span class="comment-time">{{ c.createdAt | ssDate:'time' }}</span>
+            </div>
+            <div class="comment-body">{{ c.comment }}</div>
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Add Comment Box -->
+    <div class="add-comment-box">
+      <textarea
+        class="form-textarea comment-input"
+        rows="2"
+        placeholder="Type a note, progress update, or reply..."
+        [value]="newCommentText()"
+        (input)="newCommentText.set($any($event.target).value)"
+      ></textarea>
+      <button class="btn btn-primary btn-sm mt-2" [disabled]="!newCommentText().trim() || commentLoading()" (click)="submitComment()">
+        <span class="material-symbols-outlined">send</span>
+        <span>Post Update</span>
+      </button>
+    </div>
+  </div>
+</ss-modal>

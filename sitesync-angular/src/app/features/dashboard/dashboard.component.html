@@ -1,0 +1,607 @@
+<!-- src/app/features/dashboard/dashboard.component.html -->
+<div class="dashboard-container animate-page">
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- TOP WELCOME BANNER                                                        -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="welcome-banner">
+    <div class="welcome-left">
+      <h2 class="greeting-text">
+        {{ greeting() }}, <span class="text-amber">{{ fullName() || username() }}</span>
+      </h2>
+      <div class="meta-row">
+        <span class="badge badge-amber">{{ role() }}</span>
+        <span class="date-text">
+          <span class="material-symbols-outlined">calendar_today</span>
+          {{ todayFormatted() }}
+        </span>
+      </div>
+    </div>
+
+    <div class="welcome-right">
+      <button class="btn btn-secondary btn-sm" (click)="loadDashboardData()" [disabled]="loading()">
+        <span class="material-symbols-outlined" [class.spin-icon]="loading()">refresh</span>
+        <span>Refresh</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- ERROR / RETRY STATE                                                       -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (error()) {
+    <div class="alert-box alert-danger mb-6">
+      <span class="material-symbols-outlined">error</span>
+      <div class="flex-1">{{ error() }}</div>
+      <button class="btn btn-sm btn-danger" (click)="loadDashboardData()">Retry</button>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- SKELETON LOADING STATE                                                    -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (loading()) {
+    <div class="kpi-grid">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="ss-card">
+          <ss-skeleton height="38px" width="38px" radius="10px"></ss-skeleton>
+          <div class="mt-4"><ss-skeleton height="28px" width="60%"></ss-skeleton></div>
+          <div class="mt-2"><ss-skeleton height="14px" width="40%"></ss-skeleton></div>
+        </div>
+      }
+    </div>
+
+    <div class="dashboard-grid-2">
+      <div class="ss-card">
+        <ss-skeleton height="20px" width="40%" class="mb-4"></ss-skeleton>
+        <ss-skeleton height="160px" width="100%"></ss-skeleton>
+      </div>
+      <div class="ss-card">
+        <ss-skeleton height="20px" width="40%" class="mb-4"></ss-skeleton>
+        <ss-skeleton height="160px" width="100%"></ss-skeleton>
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 1. ADMIN / CONTRACTOR / THEKEDAR DASHBOARD                                -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && role() === 'ADMIN' && adminData(); as d) {
+    <!-- Quick Actions Bar -->
+    <div class="quick-actions-bar">
+      <button class="quick-action-pill" routerLink="/projects">
+        <span class="material-symbols-outlined">add_business</span>
+        <span>Create Project</span>
+      </button>
+      <button class="quick-action-pill" routerLink="/employees">
+        <span class="material-symbols-outlined">person_add</span>
+        <span>Add Employee</span>
+      </button>
+      <button class="quick-action-pill" routerLink="/attendance">
+        <span class="material-symbols-outlined">checklist</span>
+        <span>Mark Attendance</span>
+      </button>
+      <button class="quick-action-pill" routerLink="/tasks">
+        <span class="material-symbols-outlined">add_task</span>
+        <span>Create Task</span>
+      </button>
+      <button class="quick-action-pill" routerLink="/expenses">
+        <span class="material-symbols-outlined">post_add</span>
+        <span>Add Expense</span>
+      </button>
+      <button class="quick-action-pill" routerLink="/payments">
+        <span class="material-symbols-outlined">payments</span>
+        <span>Record Payment</span>
+      </button>
+      <button class="quick-action-pill" routerLink="/materials">
+        <span class="material-symbols-outlined">inventory</span>
+        <span>Add Material</span>
+      </button>
+    </div>
+
+    <!-- Primary KPIs Grid -->
+    <div class="kpi-grid">
+      <ss-kpi label="Active Projects" [value]="d.activeProjects" icon="construction" iconColor="#f59e0b" iconBg="rgba(245, 158, 11, 0.12)" [subtext]="d.totalProjects + ' total projects'" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
+      <ss-kpi label="Workforce Roll-Call" [value]="d.presentToday + ' / ' + (d.totalEmployees || (d.presentToday + d.absentToday))" icon="badge" iconColor="#10b981" iconBg="rgba(16, 185, 129, 0.12)" [subtext]="d.presentToday + d.absentToday === 0 ? (d.totalEmployees + ' enrolled • Roll-call pending') : (d.presentToday + ' present, ' + d.absentToday + ' absent')" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
+      <ss-kpi label="Total Expenses" [value]="d.totalExpenses | inrFormat" icon="receipt_long" iconColor="#3b82f6" iconBg="rgba(59, 130, 246, 0.12)" [subtext]="(d.monthlyExpenses | inrFormat) + ' this month'" [clickable]="true" (clicked)="navigateTo('/expenses')"></ss-kpi>
+      <ss-kpi label="Pending Wages / Pay" [value]="d.pendingPayments | inrFormat" icon="pending_actions" iconColor="#ef4444" iconBg="rgba(239, 68, 68, 0.12)" [subtext]="d.pendingPayments === 0 ? 'All wages settled' : 'Earned wages awaiting payout'" [clickable]="true" (clicked)="navigateTo('/payments')"></ss-kpi>
+    </div>
+
+    <!-- Secondary Operational Cards -->
+    <div class="kpi-grid-3">
+      <div class="alert-kpi-card" [class.danger-glow]="d.lowStockMaterials > 0" (click)="navigateTo('/materials')">
+        <div class="alert-kpi-icon-box danger">
+          <span class="material-symbols-outlined">warning</span>
+        </div>
+        <div class="alert-kpi-content">
+          <div class="alert-kpi-val">{{ d.lowStockMaterials }}</div>
+          <div class="alert-kpi-lbl">Low Stock Material Alerts</div>
+        </div>
+        <span class="material-symbols-outlined arrow">chevron_right</span>
+      </div>
+
+      <div class="alert-kpi-card" [class.warning-glow]="d.pendingMaterialRequests > 0" (click)="navigateTo('/material-requests')">
+        <div class="alert-kpi-icon-box warning">
+          <span class="material-symbols-outlined">move_to_inbox</span>
+        </div>
+        <div class="alert-kpi-content">
+          <div class="alert-kpi-val">{{ d.pendingMaterialRequests }}</div>
+          <div class="alert-kpi-lbl">Pending Material Requests</div>
+        </div>
+        <span class="material-symbols-outlined arrow">chevron_right</span>
+      </div>
+
+      <div class="alert-kpi-card" [class.danger-glow]="d.criticalIssues > 0" (click)="navigateTo('/site-issues')">
+        <div class="alert-kpi-icon-box danger">
+          <span class="material-symbols-outlined">report_problem</span>
+        </div>
+        <div class="alert-kpi-content">
+          <div class="alert-kpi-val">{{ d.criticalIssues }}</div>
+          <div class="alert-kpi-lbl">Critical Site Issues</div>
+        </div>
+        <span class="material-symbols-outlined arrow">chevron_right</span>
+      </div>
+    </div>
+
+    <!-- Main 2-Column Dashboard Sections -->
+    <div class="dashboard-grid-2">
+      
+      <!-- Left Column: Projects Overview -->
+      <div class="ss-card">
+        <div class="card-header-clean">
+          <div>
+            <h3 class="card-title">
+              <span class="material-symbols-outlined">domain</span>
+              Active Projects & Progress
+            </h3>
+            <p class="card-subtitle">Real-time status, budgets and expenditure</p>
+          </div>
+          <a routerLink="/projects" class="btn btn-ghost btn-sm">
+            <span>View All</span>
+            <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
+          </a>
+        </div>
+
+        @if (d.projectProgress.length === 0) {
+          <ss-empty title="No active projects" subtitle="Get started by creating your first construction site project." actionLabel="Create Project" (action)="navigateTo('/projects')"></ss-empty>
+        } @else {
+          <div class="project-progress-list">
+            @for (p of d.projectProgress; track p.projectId) {
+              <div class="project-progress-item" (click)="navigateTo('/projects')">
+                <div class="project-item-top">
+                  <div class="project-item-name">
+                    <span class="name-bold">{{ p.projectName }}</span>
+                    <ss-badge [status]="p.status"></ss-badge>
+                  </div>
+                  <div class="project-item-finances">
+                    <span class="spent-text">{{ p.spent | inrFormat }}</span>
+                    <span class="budget-sub">/ {{ p.budget | inrFormat }}</span>
+                  </div>
+                </div>
+                <div class="mt-2">
+                  <ss-progress [progress]="p.progress" [status]="p.status"></ss-progress>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Right Column: Deadlines & Activity Stream -->
+      <div class="dashboard-right-stack">
+        <!-- Upcoming Deadlines -->
+        <div class="ss-card">
+          <div class="card-header-clean">
+            <h3 class="card-title">
+              <span class="material-symbols-outlined">schedule</span>
+              Upcoming Deadlines
+            </h3>
+            <a routerLink="/tasks" class="btn btn-ghost btn-sm">
+              <span>Tasks</span>
+              <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
+            </a>
+          </div>
+
+          @if (d.upcomingDeadlines.length === 0) {
+            <p class="text-muted text-sm py-4 text-center">No urgent deadlines in the next 14 days.</p>
+          } @else {
+            <div class="deadlines-list">
+              @for (dl of d.upcomingDeadlines; track dl.name) {
+                <div class="deadline-item">
+                  <div class="deadline-icon-box" [class.urgent]="dl.daysRemaining <= 3">
+                    <span class="material-symbols-outlined">{{ dl.type === 'PROJECT' ? 'construction' : 'task_alt' }}</span>
+                  </div>
+                  <div class="deadline-info">
+                    <div class="deadline-name">{{ dl.name }}</div>
+                    <div class="deadline-due">Due: {{ dl.dueDate | ssDate }}</div>
+                  </div>
+                  <div class="deadline-badge" [class.urgent]="dl.daysRemaining <= 3">
+                    {{ dl.daysRemaining <= 0 ? 'Due Today' : dl.daysRemaining + ' days left' }}
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Recent Activities Feed -->
+        <div class="ss-card">
+          <div class="card-header-clean">
+            <h3 class="card-title">
+              <span class="material-symbols-outlined text-amber">history</span>
+              Recent Activity
+            </h3>
+            <a routerLink="/audit" class="btn btn-ghost btn-sm">
+              <span>View Audit Trail</span>
+              <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
+            </a>
+          </div>
+
+          @if (d.recentActivities.length === 0) {
+            <p class="text-muted text-sm py-4 text-center">No recent activity recorded.</p>
+          } @else {
+            <div class="activity-timeline">
+              @for (act of d.recentActivities; track (act.id || act.createdAt)) {
+                <div class="activity-row" (click)="navigateTo('/audit')">
+                  <div class="activity-icon-box" [ngClass]="getActionBadgeClass(act.action, act.status)">
+                    <span class="material-symbols-outlined">{{ getEntityIcon(act.entity) }}</span>
+                  </div>
+                  <div class="activity-body">
+                    <div class="activity-header-line">
+                      <div class="actor-info-inline">
+                        <span class="actor-name-strong">{{ act.userName || 'System' }}</span>
+                        @if (act.userRole) {
+                          <span class="role-badge-xs" [ngClass]="getRoleBadgeClass(act.userRole)">{{ act.userRole }}</span>
+                        }
+                      </div>
+                      <span class="activity-time-tag">{{ act.timeAgo || (act.createdAt | ssDate:'time') }}</span>
+                    </div>
+                    <div class="activity-summary-text">
+                      {{ getActivitySummary(act) }}
+                    </div>
+                    <div class="activity-meta-tags">
+                      <span class="activity-action-pill" [ngClass]="getActionBadgeClass(act.action, act.status)">
+                        {{ act.action }}
+                      </span>
+                      @if (act.entity) {
+                        <span class="activity-entity-pill">
+                          <span class="material-symbols-outlined pill-icon">{{ getEntityIcon(act.entity) }}</span>
+                          <span>{{ act.entity }}</span>
+                          @if (act.entityId) {
+                            <span class="pill-id">#{{ act.entityId }}</span>
+                          }
+                        </span>
+                      }
+                      @if (act.status === 'FAILED') {
+                        <span class="activity-failed-pill">
+                          <span class="material-symbols-outlined pill-icon">error</span>
+                          <span>FAILED</span>
+                        </span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 2. SUPER ADMIN DASHBOARD                                                  -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && role() === 'SUPER_ADMIN' && superAdminData(); as sd) {
+    <div class="kpi-grid">
+      <ss-kpi label="Organizations" [value]="sd.totalOrganizations" icon="domain" iconColor="#f59e0b" iconBg="rgba(245, 158, 11, 0.12)" [subtext]="sd.activeOrganizations + ' active, ' + sd.suspendedOrganizations + ' suspended'" [clickable]="true" (clicked)="navigateTo('/super-admin/organizations')"></ss-kpi>
+      <ss-kpi label="Platform Users" [value]="sd.totalUsers" icon="group" iconColor="#3b82f6" iconBg="rgba(59, 130, 246, 0.12)" [subtext]="sd.totalAdmins + ' contractor admins'" [clickable]="true" (clicked)="navigateTo('/super-admin/users')"></ss-kpi>
+      <ss-kpi label="Total SaaS Revenue" [value]="sd.totalRevenue | inrFormat" icon="payments" iconColor="#10b981" iconBg="rgba(16, 185, 129, 0.12)" [subtext]="(sd.monthlyRevenue | inrFormat) + ' this month'" [clickable]="true" (clicked)="navigateTo('/super-admin/subscriptions')"></ss-kpi>
+      <ss-kpi label="Active Subscriptions" [value]="sd.activeSubscriptions" icon="card_membership" iconColor="#8b5cf6" iconBg="rgba(139, 92, 246, 0.12)" [subtext]="sd.trialSubscriptions + ' in trial period'" [clickable]="true" (clicked)="navigateTo('/super-admin/subscriptions')"></ss-kpi>
+    </div>
+
+    <div class="dashboard-grid-2">
+      <!-- Quick Org Directory -->
+      <div class="ss-card">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <span class="material-symbols-outlined">apartment</span>
+            Organization Management
+          </h3>
+          <a routerLink="/super-admin/organizations" class="btn btn-ghost btn-sm">
+            <span>Manage Orgs</span>
+            <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
+          </a>
+        </div>
+        <p class="text-muted text-sm mb-4">Oversee tenant organizations, activate/suspend contractor licenses, and assign subscription plans.</p>
+        <div class="d-flex gap-3">
+          <button class="btn btn-primary btn-sm flex-1" routerLink="/super-admin/organizations">
+            <span class="material-symbols-outlined">domain</span>
+            <span>View All Organizations</span>
+          </button>
+          <button class="btn btn-secondary btn-sm flex-1" routerLink="/super-admin/subscriptions">
+            <span class="material-symbols-outlined">add_card</span>
+            <span>Manage Subscription Plans</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Platform Activity -->
+      <div class="ss-card">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <span class="material-symbols-outlined text-amber">history</span>
+            Platform Audit Activity
+          </h3>
+          <a routerLink="/super-admin/audit-logs" class="btn btn-ghost btn-sm">
+            <span>View Full Audit</span>
+            <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
+          </a>
+        </div>
+
+        @if (sd.recentActivities.length === 0) {
+          <p class="text-muted text-sm py-4 text-center">No platform activity recorded yet.</p>
+        } @else {
+          <div class="activity-timeline">
+            @for (act of sd.recentActivities; track (act.id || act.createdAt)) {
+              <div class="activity-row" (click)="navigateTo('/super-admin/audit-logs')">
+                <div class="activity-icon-box" [ngClass]="getActionBadgeClass(act.action, act.status)">
+                  <span class="material-symbols-outlined">{{ getEntityIcon(act.entity) }}</span>
+                </div>
+                <div class="activity-body">
+                  <div class="activity-header-line">
+                    <div class="actor-info-inline">
+                      <span class="actor-name-strong">{{ act.userName || 'SuperAdmin' }}</span>
+                      @if (act.userRole) {
+                        <span class="role-badge-xs" [ngClass]="getRoleBadgeClass(act.userRole)">{{ act.userRole }}</span>
+                      }
+                      @if (act.orgName) {
+                        <span class="org-badge-xs">{{ act.orgName }}</span>
+                      }
+                    </div>
+                    <span class="activity-time-tag">{{ act.timeAgo || (act.createdAt | ssDate:'time') }}</span>
+                  </div>
+                  <div class="activity-summary-text">
+                    {{ getActivitySummary(act) }}
+                  </div>
+                  <div class="activity-meta-tags">
+                    <span class="activity-action-pill" [ngClass]="getActionBadgeClass(act.action, act.status)">
+                      {{ act.action }}
+                    </span>
+                    @if (act.entity) {
+                      <span class="activity-entity-pill">
+                        <span class="material-symbols-outlined pill-icon">{{ getEntityIcon(act.entity) }}</span>
+                        <span>{{ act.entity }}</span>
+                        @if (act.entityId) {
+                          <span class="pill-id">#{{ act.entityId }}</span>
+                        }
+                      </span>
+                    }
+                    @if (act.status === 'FAILED') {
+                      <span class="activity-failed-pill">
+                        <span class="material-symbols-outlined pill-icon">error</span>
+                        <span>FAILED</span>
+                      </span>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 3. MANAGER DASHBOARD                                                      -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && role() === 'MANAGER' && managerData(); as md) {
+    <div class="kpi-grid">
+      <ss-kpi label="Assigned Projects" [value]="md.assignedProjects" icon="construction" iconColor="#f59e0b" iconBg="rgba(245, 158, 11, 0.12)" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
+      <ss-kpi label="Today's Tasks" [value]="md.todayTasks" icon="task_alt" iconColor="#3b82f6" iconBg="rgba(59, 130, 246, 0.12)" [subtext]="md.pendingTasks + ' pending, ' + md.overdueTasks + ' overdue'" [clickable]="true" (clicked)="navigateTo('/tasks')"></ss-kpi>
+      <ss-kpi label="Team Attendance" [value]="md.teamPresent" icon="badge" iconColor="#10b981" iconBg="rgba(16, 185, 129, 0.12)" [subtext]="md.teamAbsent + ' absent today'" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
+      <ss-kpi label="Pending Reviews" [value]="md.pendingMaterialRequests + md.openIssues" icon="notifications_active" iconColor="#ef4444" iconBg="rgba(239, 68, 68, 0.12)" [subtext]="md.pendingMaterialRequests + ' requests, ' + md.openIssues + ' issues'" [clickable]="true" (clicked)="navigateTo('/material-requests')"></ss-kpi>
+    </div>
+
+    <div class="dashboard-grid-2">
+      <!-- Assigned Projects Progress -->
+      <div class="ss-card">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <span class="material-symbols-outlined">domain</span>
+            Assigned Project Progress
+          </h3>
+          <a routerLink="/projects" class="btn btn-ghost btn-sm">
+            <span>View Projects</span>
+            <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
+          </a>
+        </div>
+
+        @if (md.projectProgress.length === 0) {
+          <ss-empty title="No assigned projects" subtitle="You currently have no projects assigned. Contact your Administrator."></ss-empty>
+        } @else {
+          <div class="project-progress-list">
+            @for (p of md.projectProgress; track p.projectId) {
+              <div class="project-progress-item">
+                <div class="project-item-top">
+                  <span class="name-bold">{{ p.projectName }}</span>
+                  <ss-badge [status]="p.status"></ss-badge>
+                </div>
+                <div class="mt-2">
+                  <ss-progress [progress]="p.progress" [status]="p.status"></ss-progress>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Quick Manager Action Shortcuts -->
+      <div class="ss-card">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <span class="material-symbols-outlined">bolt</span>
+            Management Shortcuts
+          </h3>
+        </div>
+        <div class="manager-shortcuts-grid">
+          <button class="shortcut-card" routerLink="/material-requests">
+            <span class="material-symbols-outlined icon">move_to_inbox</span>
+            <span class="title">Review Material Requests</span>
+            <span class="sub">{{ md.pendingMaterialRequests }} pending</span>
+          </button>
+          <button class="shortcut-card" routerLink="/daily-reports">
+            <span class="material-symbols-outlined icon">history_edu</span>
+            <span class="title">Daily Progress Reports</span>
+            <span class="sub">Inspect site reports</span>
+          </button>
+          <button class="shortcut-card" routerLink="/site-issues">
+            <span class="material-symbols-outlined icon">report_problem</span>
+            <span class="title">Site Issues & Incidents</span>
+            <span class="sub">{{ md.openIssues }} open</span>
+          </button>
+          <button class="shortcut-card" routerLink="/attendance">
+            <span class="material-symbols-outlined icon">fact_check</span>
+            <span class="title">Team Roll-Call</span>
+            <span class="sub">Review attendance</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 4. SUPERVISOR DASHBOARD                                                   -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && role() === 'SUPERVISOR' && supervisorData(); as spd) {
+    <!-- 1-Tap Site Operations Action Banner -->
+    <div class="supervisor-action-banner">
+      <div class="banner-title-wrap">
+        <span class="material-symbols-outlined">speed</span>
+        <span class="banner-title">Quick Site Actions</span>
+      </div>
+      <div class="supervisor-actions-row">
+        <button class="btn btn-primary supervisor-btn" routerLink="/attendance">
+          <span class="material-symbols-outlined">fact_check</span>
+          <span>Mark Labour Attendance</span>
+        </button>
+        <button class="btn btn-secondary supervisor-btn" routerLink="/daily-reports">
+          <span class="material-symbols-outlined">history_edu</span>
+          <span>Submit Daily Progress</span>
+        </button>
+        <button class="btn btn-secondary supervisor-btn" routerLink="/material-requests">
+          <span class="material-symbols-outlined">move_to_inbox</span>
+          <span>Request Materials</span>
+        </button>
+        <button class="btn btn-secondary supervisor-btn" routerLink="/site-issues">
+          <span class="material-symbols-outlined">report_problem</span>
+          <span>Report Site Hazard</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <ss-kpi label="Assigned Sites" [value]="spd.assignedSites" icon="construction" iconColor="#f59e0b" iconBg="rgba(245, 158, 11, 0.12)" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
+      <ss-kpi label="Labour Present Today" [value]="spd.labourPresent" icon="badge" iconColor="#10b981" iconBg="rgba(16, 185, 129, 0.12)" [subtext]="spd.labourAbsent + ' absent today'" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
+      <ss-kpi label="Pending Site Tasks" [value]="spd.pendingTasks" icon="task_alt" iconColor="#3b82f6" iconBg="rgba(59, 130, 246, 0.12)" [subtext]="spd.completedTasksToday + ' completed today'" [clickable]="true" (clicked)="navigateTo('/tasks')"></ss-kpi>
+      <ss-kpi label="Open Site Issues" [value]="spd.openIssues" icon="report_problem" iconColor="#ef4444" iconBg="rgba(239, 68, 68, 0.12)" [subtext]="spd.pendingMaterialRequests + ' material requests'" [clickable]="true" (clicked)="navigateTo('/site-issues')"></ss-kpi>
+    </div>
+
+    <!-- Today's Attendance Roll Card -->
+    <div class="ss-card">
+      <div class="card-header-clean">
+        <h3 class="card-title">
+          <span class="material-symbols-outlined">people</span>
+          Today's Labour Roll
+        </h3>
+        <a routerLink="/attendance" class="btn btn-primary btn-sm">
+          <span>Full Attendance</span>
+          <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
+        </a>
+      </div>
+
+      @if (spd.todayAttendance.length === 0) {
+        <ss-empty title="Attendance not marked yet" subtitle="Mark today's roll-call for assigned site workers." actionLabel="Mark Attendance Now" (action)="navigateTo('/attendance')"></ss-empty>
+      } @else {
+        <div class="supervisor-labour-grid">
+          @for (lab of spd.todayAttendance; track lab.userId) {
+            <div class="labour-chip">
+              <ss-avatar [name]="lab.userName" [size]="32"></ss-avatar>
+              <span class="labour-name">{{ lab.userName }}</span>
+              <ss-badge [status]="lab.status"></ss-badge>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 5. LABOUR DASHBOARD                                                       -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && role() === 'LABOUR' && labourData(); as ld) {
+    <div class="labour-portal-container">
+      <!-- Main Status Card -->
+      <div class="labour-hero-card">
+        <div class="hero-tag">TODAY'S WORK STATUS</div>
+        <div class="labour-site-name">{{ ld.assignedProject || 'Assigned Site' }}</div>
+        <div class="labour-task-name">{{ ld.todayTask || 'General Civil Work / Construction' }}</div>
+        
+        <div class="labour-status-badge-wrap">
+          <ss-badge [status]="ld.attendanceStatus === 'NOT_MARKED' ? 'DRAFT' : (ld.attendanceStatus || 'DRAFT')" [label]="(ld.attendanceStatus === 'NOT_MARKED' ? 'Roll-call Pending' : ld.attendanceStatus) || 'Pending'"></ss-badge>
+          <span class="wage-rate">Daily Rate: {{ ld.todayWage | inrFormat }}</span>
+        </div>
+      </div>
+
+      <!-- Labour Finance & Days Worked KPIs -->
+      <div class="kpi-grid-3">
+        <div class="ss-card text-center">
+          <div class="labour-kpi-icon"><span class="material-symbols-outlined">calendar_month</span></div>
+          <div class="labour-kpi-val">{{ ld.daysWorkedThisMonth }}</div>
+          <div class="labour-kpi-lbl">Days Worked (This Month)</div>
+        </div>
+
+        <div class="ss-card text-center">
+          <div class="labour-kpi-icon green"><span class="material-symbols-outlined">payments</span></div>
+          <div class="labour-kpi-val text-success">{{ ld.totalPaidThisMonth | inrFormat }}</div>
+          <div class="labour-kpi-lbl">Total Paid to Date</div>
+        </div>
+
+        <div class="ss-card text-center">
+          <div class="labour-kpi-icon amber"><span class="material-symbols-outlined">hourglass_top</span></div>
+          <div class="labour-kpi-val text-amber">{{ ld.pendingWages | inrFormat }}</div>
+          <div class="labour-kpi-lbl">Pending Wages</div>
+        </div>
+      </div>
+
+      <!-- Recent Payments -->
+      <div class="ss-card">
+        <div class="card-header-clean">
+          <h3 class="card-title">
+            <span class="material-symbols-outlined">receipt</span>
+            Recent Payment Receipts
+          </h3>
+        </div>
+
+        @if (ld.recentPayments.length === 0) {
+          <p class="text-muted text-sm py-4 text-center">No payment receipts recorded for this period.</p>
+        } @else {
+          <div class="recent-payments-list">
+            @for (pmt of ld.recentPayments; track pmt.paymentDate) {
+              <div class="payment-receipt-row">
+                <div class="receipt-icon"><span class="material-symbols-outlined">payments</span></div>
+                <div class="receipt-info">
+                  <div class="receipt-amount text-success">+{{ pmt.amount | inrFormat }}</div>
+                  <div class="receipt-meta">{{ pmt.paymentType }} • {{ pmt.paymentMethod || 'Cash' }}</div>
+                </div>
+                <div class="receipt-date">{{ pmt.paymentDate | ssDate }}</div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+</div>

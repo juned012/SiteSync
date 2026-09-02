@@ -1,0 +1,300 @@
+<!-- src/app/features/payments/payments.component.html -->
+<div class="payments-page animate-page">
+
+  <!-- KPI Overview -->
+  <div class="kpi-grid">
+    <ss-kpi label="Total Disbursed (Receipts)" [value]="totalDisbursed() | inrFormat" icon="payments" iconColor="#10b981" iconBg="rgba(16, 185, 129, 0.12)"></ss-kpi>
+    <ss-kpi label="Pending Wage Balances" [value]="totalPendingWages() | inrFormat" icon="hourglass_top" iconColor="#ef4444" iconBg="rgba(239, 68, 68, 0.12)"></ss-kpi>
+    <ss-kpi label="Enrolled Workforce" [value]="wageSummaries().length" icon="badge" iconColor="#f59e0b" iconBg="rgba(245, 158, 11, 0.12)"></ss-kpi>
+    <ss-kpi label="Payment Transactions" [value]="payments().length" icon="receipt_long" iconColor="#3b82f6" iconBg="rgba(59, 130, 246, 0.12)"></ss-kpi>
+  </div>
+
+  <!-- Tabs & Actions Bar -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Tabs Switcher -->
+      <div class="tabs-nav-row">
+        <button class="tab-btn" [class.active]="activeTab() === 'history'" (click)="activeTab.set('history')">
+          <span class="material-symbols-outlined">receipt_long</span>
+          <span>Payment History ({{ payments().length }})</span>
+        </button>
+        <button class="tab-btn" [class.active]="activeTab() === 'wages'" (click)="activeTab.set('wages')">
+          <span class="material-symbols-outlined">account_balance_wallet</span>
+          <span>Labour Wage Summaries ({{ wageSummaries().length }})</span>
+        </button>
+      </div>
+
+      <!-- Custom Project Site Filter -->
+      <ss-custom-select
+        class="project-filter-custom"
+        [options]="projects()"
+        [ngModel]="selectedProjectId()"
+        (ngModelChange)="onProjectFilter($event)"
+        placeholder="All Sites & Projects"
+        [allowEmptyOption]="true"
+        emptyOptionLabel="All Sites & Projects"
+        icon="construction"
+        valueKey="id"
+        labelKey="name"
+        subtextKey="city"
+        badgeKey="status"
+        size="sm"
+      ></ss-custom-select>
+    </div>
+
+    <div class="header-actions-right">
+      @if (auth.isManagerOrAbove()) {
+        <button class="btn btn-primary" (click)="openRecordModal()">
+          <span class="material-symbols-outlined">add_card</span>
+          <span>Record Payment / Advance</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="table-responsive">
+      <div class="p-4">
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 1. PAYMENT TRANSACTIONS TAB                                               -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && activeTab() === 'history') {
+    @if (payments().length === 0) {
+      <ss-empty
+        icon="payments"
+        title="No payment receipts found"
+        subtitle="No wage or vendor payments recorded for the selected site."
+        [actionLabel]="auth.isManagerOrAbove() ? 'Record First Payment' : ''"
+        (action)="openRecordModal()"
+      ></ss-empty>
+    } @else {
+      <div class="table-responsive">
+        <table class="ss-table">
+          <thead>
+            <tr>
+              <th>Worker / Recipient</th>
+              <th>Project Site</th>
+              <th>Amount (₹)</th>
+              <th>Payment Date</th>
+              <th>Type</th>
+              <th>Method</th>
+              <th>Reference #</th>
+              <th>Notes</th>
+              <th style="text-align: right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of payments(); track p.id) {
+              <tr>
+                <td>
+                  <div class="d-flex align-center gap-2">
+                    <ss-avatar [name]="p.userName || 'Worker'" [size]="32"></ss-avatar>
+                    <span class="fw-700">{{ p.userName || 'Worker' }}</span>
+                  </div>
+                </td>
+                <td>{{ p.projectName || 'General / Unassigned' }}</td>
+                <td>
+                  <span class="fw-700 text-success">+{{ p.amount | inrFormat }}</span>
+                </td>
+                <td>{{ p.paymentDate | ssDate:'short' }}</td>
+                <td>
+                  <span class="badge" [class.badge-info]="p.paymentType === 'DAILY'" [class.badge-warning]="p.paymentType === 'ADVANCE'" [class.badge-success]="p.paymentType === 'MONTHLY' || p.paymentType === 'WEEKLY'">
+                    {{ p.paymentType }}
+                  </span>
+                </td>
+                <td>
+                  <span class="text-xs fw-600">{{ p.paymentMethod || 'CASH' }}</span>
+                </td>
+                <td>
+                  <span class="text-xs text-muted">{{ p.referenceNumber || '—' }}</span>
+                </td>
+                <td>
+                  <span class="text-xs text-secondary">{{ p.notes || '—' }}</span>
+                </td>
+                <td style="text-align: right">
+                  @if (auth.isAdmin()) {
+                    <button class="btn-ghost btn-icon-sm text-danger" (click)="deletePayment(p)" title="Delete Payment">
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 2. LABOUR WAGE SUMMARY TAB                                                -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && activeTab() === 'wages') {
+    @if (wageSummaries().length === 0) {
+      <ss-empty
+        icon="account_balance_wallet"
+        title="No wage records available"
+        subtitle="Ensure attendance is marked for workforce to compute wage earnings."
+      ></ss-empty>
+    } @else {
+      <div class="table-responsive">
+        <table class="ss-table">
+          <thead>
+            <tr>
+              <th>Labourer / Worker</th>
+              <th>Trade / Role</th>
+              <th>Daily Rate</th>
+              <th>Present / Half Days</th>
+              <th>Total Earned (Gross)</th>
+              <th>Total Paid</th>
+              <th>Advance Disbursed</th>
+              <th>Pending Wage Balance</th>
+              <th style="text-align: right">Pay Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (w of wageSummaries(); track w.userId) {
+              <tr>
+                <td>
+                  <div class="d-flex align-center gap-2">
+                    <ss-avatar [name]="w.userName || 'Worker'" [size]="32"></ss-avatar>
+                    <div class="d-flex flex-column">
+                      <span class="fw-700">{{ w.userName }}</span>
+                      <span class="text-xs text-muted">ID: #{{ w.userId }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="text-xs fw-600">Active Labour</span>
+                </td>
+                <td>
+                  <span class="fw-700">{{ w.dailyWage | inrFormat }}</span>
+                  <span class="text-xs text-muted">/d</span>
+                </td>
+                <td>
+                  <span class="fw-600 text-success">{{ w.daysWorked }} Full</span>,
+                  <span class="fw-600 text-warning">{{ w.halfDays }} Half</span>
+                </td>
+                <td>
+                  <span class="fw-700">{{ w.totalEarned | inrFormat }}</span>
+                </td>
+                <td>
+                  <span class="fw-600 text-success">{{ w.totalPaid | inrFormat }}</span>
+                </td>
+                <td>
+                  <span class="fw-600 text-warning">{{ w.advancePaid | inrFormat }}</span>
+                </td>
+                <td>
+                  <span class="fw-800" [class.text-danger]="w.pendingAmount > 0" [class.text-success]="w.pendingAmount <= 0">
+                    {{ w.pendingAmount | inrFormat }}
+                  </span>
+                </td>
+                <td style="text-align: right">
+                  @if (auth.isManagerOrAbove()) {
+                    <button class="btn btn-sm btn-primary" (click)="openRecordModal(w.userId)">
+                      <span class="material-symbols-outlined">payments</span>
+                      <span>Pay Worker</span>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- RECORD PAYMENT MODAL                                                      -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="createModalOpen()" title="Record Wage Payment / Advance" size="md" (closed)="createModalOpen.set(false)">
+  <form [formGroup]="createForm" (ngSubmit)="submitPayment()">
+    <div class="form-group">
+      <label>Labourer / Worker *</label>
+      <ss-custom-select
+        formControlName="userId"
+        [options]="workforce()"
+        placeholder="Select Worker / Labourer"
+        valueKey="id"
+        labelKey="fullName"
+        subtextKey="role"
+        icon="person"
+      ></ss-custom-select>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Payment Amount ($ / ₹) *</label>
+        <input type="number" class="form-control" formControlName="amount" placeholder="e.g. 3500" />
+      </div>
+
+      <div class="form-group">
+        <label>Payment Date *</label>
+        <input type="date" class="form-control" formControlName="paymentDate" />
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Payment Type *</label>
+        <ss-custom-select
+          formControlName="paymentType"
+          [options]="paymentTypeOptions"
+          placeholder="Select Payment Type"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Payment Mode *</label>
+        <ss-custom-select
+          formControlName="paymentMethod"
+          [options]="paymentMethodOptions"
+          placeholder="Select Payment Mode"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Project / Site (Optional)</label>
+      <ss-custom-select
+        formControlName="projectId"
+        [options]="projects()"
+        placeholder="General / Company Account"
+        [allowEmptyOption]="true"
+        emptyOptionLabel="General / Company Account"
+        valueKey="id"
+        labelKey="name"
+        subtextKey="city"
+        icon="construction"
+      ></ss-custom-select>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Transaction Ref / Cheque #</label>
+        <input type="text" class="form-control" formControlName="referenceNumber" placeholder="e.g. TXN-94029104810" />
+      </div>
+
+      <div class="form-group">
+        <label>Payment Notes</label>
+        <input type="text" class="form-control" formControlName="notes" placeholder="e.g. Bi-weekly wage disbursement (10 shifts)" />
+      </div>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
+        <span>Disburse & Record</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>

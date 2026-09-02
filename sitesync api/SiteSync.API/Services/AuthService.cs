@@ -1,0 +1,284 @@
+using SiteSync.API.Auth;
+using SiteSync.API.Common;
+using SiteSync.API.DTOs.Auth;
+using SiteSync.API.Models;
+using SiteSync.API.Repositories.Interfaces;
+
+namespace SiteSync.API.Services;
+
+public interface IAuthService
+{
+    Task<LoginResponseDto> LoginAsync(LoginRequestDto dto);
+    Task<LoginResponseDto> RegisterContractorAsync(RegisterContractorDto dto);
+    Task ChangePasswordAsync(int userId, ChangePasswordDto dto);
+    Task AdminResetPasswordAsync(int adminUserId, int targetUserId, string newPassword, bool forceChange);
+    Task LogoutAsync(int userId, int? orgId);
+}
+
+public class AuthService : IAuthService
+{
+    private readonly IUserRepository _users;
+    private readonly IOrganizationRepository _orgs;
+    private readonly ISubscriptionRepository _subs;
+    private readonly INotificationRepository _notifications;
+    private readonly IAuditLogRepository _audit;
+    private readonly IJwtTokenService _jwt;
+    private readonly IPasswordService _password;
+
+    public AuthService(IUserRepository users, IOrganizationRepository orgs, ISubscriptionRepository subs,
+                       INotificationRepository notifications, IAuditLogRepository audit,
+                       IJwtTokenService jwt, IPasswordService password)
+    {
+        _users = users; _orgs = orgs; _subs = subs; _notifications = notifications; _audit = audit; _jwt = jwt; _password = password;
+    }
+
+    public async Task<LoginResponseDto> LoginAsync(LoginRequestDto dto)
+    {
+        var user = await _users.FindByUsernameOrEmailAsync(dto.Username);
+        if (user == null)
+        {
+            await _audit.CreateAsync(new AuditLog
+            {
+                Action = AppConstants.AuditAction.FailedLogin,
+                Entity = "Auth",
+                Status = "FAILED",
+                Details = AuditPayloadBuilder.Build(
+                    summary: $"Failed login attempt for non-existent user identifier '{dto.Username}'",
+                    payload: new { AttemptedIdentifier = dto.Username, Reason = "User not found" }
+                )
+            });
+            throw new UnauthorizedException("Invalid username or password");
+        }
+
+        if (!_password.Verify(dto.Password, user.PasswordHash))
+        {
+            await _audit.CreateAsync(new AuditLog
+            {
+                OrgId = user.OrgId,
+                UserId = user.Id,
+                Action = AppConstants.AuditAction.FailedLogin,
+                Entity = "Auth",
+                EntityId = user.Id,
+                Status = "FAILED",
+                Details = AuditPayloadBuilder.Build(
+                    summary: $"Failed login attempt for user '{user.FullName}' ({user.Username}) - Invalid Password",
+                    payload: new { user.Id, user.Username, user.Role, Reason = "Invalid password" }
+                )
+            });
+            throw new UnauthorizedException("Invalid username or password");
+        }
+
+        if (!user.IsActive)
+            throw new UnauthorizedException("Your account has been deactivated. Contact your administrator.");
+
+        // Check if org is suspended (for non-SuperAdmin users)
+        if (user.OrgId.HasValue && user.Role != AppConstants.Roles.SuperAdmin)
+        {
+            var org = await _orgs.GetByIdAsync(user.OrgId.Value);
+            if (org?.Status == AppConstants.OrgStatus.Suspended)
+                throw new UnauthorizedException("Your organization has been suspended. Contact platform support.");
+        }
+
+        await _users.UpdateLastLoginAsync(user.Id);
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = user.OrgId, UserId = user.Id,
+            Action = AppConstants.AuditAction.Login, Entity = "Auth", EntityId = user.Id,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"User '{user.FullName}' ({user.Role}) signed into the system",
+                payload: new
+                {
+                    user.Id,
+                    user.Username,
+                    user.FullName,
+                    user.Role,
+                    user.OrgId
+                }
+            )
+        });
+
+        var token = _jwt.GenerateToken(user.Id, user.OrgId, user.Username, user.Role, user.FullName);
+
+        return new LoginResponseDto
+        {
+            Token = token,
+            UserId = user.Id,
+            OrgId = user.OrgId,
+            Username = user.Username,
+            Role = user.Role,
+            FullName = user.FullName,
+            MustChangePassword = user.MustChangePassword,
+            Expires = DateTime.UtcNow.AddHours(12)
+        };
+    }
+
+    public async Task<LoginResponseDto> RegisterContractorAsync(RegisterContractorDto dto)
+    {
+        PasswordPolicy.Enforce(dto.Password);
+
+        // Validate uniqueness
+        if (await _users.EmailExistsAsync(dto.Email))
+            throw new ConflictException("An account with this email already exists.");
+
+        var username = dto.Email.Split('@')[0].ToLower().Replace(".", "").Replace("+", "");
+        if (await _users.UsernameExistsAsync(username))
+            username += new Random().Next(100, 999);
+
+        // Create Organization
+        var org = new Organization
+        {
+            Name = dto.CompanyName,
+            Email = dto.Email,
+            Phone = dto.Phone,
+            Address = dto.BusinessAddress,
+            City = dto.City,
+            State = dto.State,
+            GstNumber = dto.GstNumber,
+            Status = AppConstants.OrgStatus.Active
+        };
+        var orgId = await _orgs.CreateAsync(org);
+
+        // Create Admin User
+        var user = new User
+        {
+            OrgId = orgId,
+            Username = username,
+            Email = dto.Email,
+            Phone = dto.Phone,
+            PasswordHash = _password.Hash(dto.Password),
+            FullName = dto.FullName,
+            Role = AppConstants.Roles.Admin,
+            EmployeeId = $"ADM-{orgId:D3}-0001",
+            City = dto.City,
+            State = dto.State,
+            JoiningDate = DateTime.UtcNow,
+            IsActive = true,
+            MustChangePassword = false
+        };
+        var userId = await _users.CreateAsync(user);
+
+        // Assign FREE_TRIAL subscription
+        await _subs.CreateSubscriptionAsync(new Subscription
+        {
+            OrgId = orgId,
+            PlanId = 1, // FREE_TRIAL
+            Status = AppConstants.SubscriptionStatus.Trial,
+            StartDate = DateTime.UtcNow,
+            TrialEndsAt = DateTime.UtcNow.AddDays(14)
+        });
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = orgId, UserId = userId,
+            Action = AppConstants.AuditAction.Created, Entity = "Organizations", EntityId = orgId,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"New enterprise account '{dto.CompanyName}' registered with admin '{dto.FullName}'",
+                payload: new
+                {
+                    OrganizationId = orgId,
+                    dto.CompanyName,
+                    dto.FullName,
+                    dto.Email,
+                    dto.Phone,
+                    dto.City,
+                    dto.State,
+                    Subscription = "14-Day Free Trial"
+                }
+            )
+        });
+
+        // Dispatch Welcome Notification to the new Admin
+        await _notifications.CreateAsync(new Notification
+        {
+            OrgId = orgId,
+            UserId = userId,
+            Title = "Welcome to SiteSync! 🏗️",
+            Message = $"Welcome aboard, {dto.FullName}! Your company account for '{dto.CompanyName}' is now active with a 14-Day Free Trial. Explore your dashboard, create projects, manage workforce, and track operations effortlessly.",
+            Type = AppConstants.NotificationType.Info,
+            ReferenceEntity = "User",
+            ReferenceId = userId
+        });
+
+        var token = _jwt.GenerateToken(userId, orgId, username, AppConstants.Roles.Admin, dto.FullName);
+
+        return new LoginResponseDto
+        {
+            Token = token, UserId = userId, OrgId = orgId,
+            Username = username, Role = AppConstants.Roles.Admin,
+            FullName = dto.FullName, MustChangePassword = false,
+            Expires = DateTime.UtcNow.AddHours(12)
+        };
+    }
+
+    public async Task ChangePasswordAsync(int userId, ChangePasswordDto dto)
+    {
+        PasswordPolicy.Enforce(dto.NewPassword);
+
+        var user = await _users.GetByIdAsync(userId)
+            ?? throw new NotFoundException("User", userId);
+
+        if (!_password.Verify(dto.CurrentPassword, user.PasswordHash))
+            throw new BadRequestException("Current password is incorrect");
+
+        await _users.UpdatePasswordAsync(userId, _password.Hash(dto.NewPassword), false);
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = user.OrgId, UserId = userId,
+            Action = AppConstants.AuditAction.PasswordReset, Entity = "Users", EntityId = userId,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"User '{user.FullName}' changed account password",
+                payload: new { user.Id, user.Username, ChangedAt = DateTime.UtcNow }
+            )
+        });
+    }
+
+    public async Task AdminResetPasswordAsync(int adminUserId, int targetUserId, string newPassword, bool forceChange)
+    {
+        PasswordPolicy.Enforce(newPassword);
+
+        var target = await _users.GetByIdAsync(targetUserId) ?? throw new NotFoundException("User", targetUserId);
+        await _users.UpdatePasswordAsync(targetUserId, _password.Hash(newPassword), forceChange);
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = target.OrgId,
+            UserId = adminUserId,
+            Action = AppConstants.AuditAction.PasswordReset, Entity = "Users", EntityId = targetUserId,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"Administrator reset password for user '{target.FullName}'",
+                payload: new { TargetUserId = targetUserId, TargetUsername = target.Username, ForceChange = forceChange }
+            )
+        });
+    }
+
+    public async Task LogoutAsync(int userId, int? orgId)
+    {
+        var user = await _users.GetByIdAsync(userId);
+        var name = user?.FullName ?? $"User #{userId}";
+        var role = user?.Role ?? "USER";
+        var targetOrgId = orgId ?? user?.OrgId;
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = targetOrgId,
+            UserId = userId,
+            Action = AppConstants.AuditAction.Logout,
+            Entity = "Auth",
+            EntityId = userId,
+            Status = "SUCCESS",
+            Details = AuditPayloadBuilder.Build(
+                summary: $"User '{name}' ({role}) signed out of the system",
+                payload: new
+                {
+                    UserId = userId,
+                    Username = user?.Username,
+                    Role = role,
+                    OrgId = targetOrgId,
+                    LoggedOutAt = DateTime.UtcNow
+                }
+            )
+        });
+    }
+}

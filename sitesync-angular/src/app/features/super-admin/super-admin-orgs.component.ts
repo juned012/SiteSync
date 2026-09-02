@@ -1,0 +1,305 @@
+// src/app/features/super-admin/super-admin-orgs.component.ts
+import {
+  Component,
+  OnInit,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
+import { OrganizationService, SubscriptionService } from "../../core/services/api.services";
+import { ToastService } from "../../shared/components/ui.components";
+import {
+  OrganizationResponseDto,
+  SubscriptionPlanResponseDto,
+  AssignSubscriptionDto,
+} from "../../core/models/domain.models";
+import {
+  BadgeComponent,
+  ModalComponent,
+  EmptyStateComponent,
+  SkeletonComponent,
+  CustomSelectComponent,
+} from "../../shared/components/ui.components";
+import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
+
+@Component({
+  selector: "ss-super-admin-orgs",
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    ModalComponent,
+    EmptyStateComponent,
+    SkeletonComponent,
+    CustomSelectComponent,
+    SsDatePipe,
+  ],
+  template: `
+    <div class="orgs-page animate-page">
+      <!-- Header Controls -->
+      <div class="page-actions-header">
+        <div class="header-filters-left">
+          <div class="input-icon-wrapper search-box">
+            <span class="material-symbols-outlined input-icon">search</span>
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Search companies, GST, city..."
+              [value]="searchTerm()"
+              (input)="onSearch($any($event.target).value)"
+            />
+          </div>
+
+          <div class="filter-pills-row">
+            <button class="filter-pill" [class.active]="selectedStatus() === ''" (click)="onFilterStatus('')">All Statuses</button>
+            <button class="filter-pill" [class.active]="selectedStatus() === 'ACTIVE'" (click)="onFilterStatus('ACTIVE')">Active</button>
+            <button class="filter-pill" [class.active]="selectedStatus() === 'SUSPENDED'" (click)="onFilterStatus('SUSPENDED')">Suspended</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      @if (loading()) {
+        <div class="ss-card">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <div class="d-flex align-center gap-3 p-3 border-b">
+              <ss-skeleton height="20px" width="30%"></ss-skeleton>
+              <ss-skeleton height="20px" width="20%"></ss-skeleton>
+              <ss-skeleton height="20px" width="20%"></ss-skeleton>
+              <ss-skeleton height="20px" width="15%"></ss-skeleton>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Empty State -->
+      @if (!loading() && orgs().length === 0) {
+        <ss-empty
+          icon="domain_disabled"
+          title="No organizations found"
+          subtitle="No tenant client organizations matched the query."
+        ></ss-empty>
+      }
+
+      <!-- Orgs Table View -->
+      @if (!loading() && orgs().length > 0) {
+        <div class="table-container">
+          <table class="ss-table">
+            <thead>
+              <tr>
+                <th>Company / Tenant</th>
+                <th>Current Plan</th>
+                <th>Limits Usage</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th style="text-align: right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (org of orgs(); track org.id) {
+                <tr>
+                  <td>
+                    <div class="org-name-cell">
+                      <span class="org-title">{{ org.name }}</span>
+                      <span class="org-sub text-xs text-muted">{{ org.city || 'No City' }} • GST: {{ org.gstNumber || 'N/A' }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="plan-tag">
+                      <span class="material-symbols-outlined">card_membership</span>
+                      <span class="fw-700">{{ org.planName || 'FREE_TIER' }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="limits-text text-xs text-secondary">
+                      <span>{{ org.projectCount }} Projects</span>
+                      <span class="dot">•</span>
+                      <span>{{ org.userCount }} Users</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="status-pill" [class.active]="org.status === 'ACTIVE'" [class.suspended]="org.status === 'SUSPENDED'">
+                      {{ org.status }}
+                    </span>
+                  </td>
+                  <td class="text-xs text-muted">{{ org.createdAt | ssDate }}</td>
+                  <td style="text-align: right">
+                    <div class="d-flex justify-end gap-2">
+                      <button class="btn btn-secondary btn-sm" (click)="openAssignPlanModal(org)" title="Assign Plan">
+                        <span class="material-symbols-outlined">card_membership</span>
+                        <span>Plan</span>
+                      </button>
+                      <button class="btn btn-sm" [ngClass]="org.status === 'SUSPENDED' ? 'btn-primary' : 'btn-danger'" (click)="toggleOrgStatus(org)">
+                        {{ org.status === 'SUSPENDED' ? 'Activate' : 'Suspend' }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <!-- ══════════════════════════════════════════════════════════════════════ -->
+      <!-- ASSIGN SUBSCRIPTION MODAL                                             -->
+      <!-- ══════════════════════════════════════════════════════════════════════ -->
+      <ss-modal [open]="assignModalOpen()" [title]="'Assign Plan — ' + (selectedOrg()?.name || '')" size="md" (closed)="assignModalOpen.set(false)">
+        <form [formGroup]="assignForm" (ngSubmit)="submitAssignPlan()">
+          <div class="form-group">
+            <label>Select Subscription Plan *</label>
+            <ss-custom-select
+              formControlName="planId"
+              [options]="plans()"
+              placeholder="Select Subscription Plan"
+              valueKey="id"
+              labelKey="name"
+              icon="card_membership"
+            ></ss-custom-select>
+          </div>
+
+          <div class="form-group">
+            <label>Subscription End Date (Optional)</label>
+            <input type="date" class="form-control" formControlName="endDate" />
+          </div>
+
+          <div class="modal-actions-clean mt-6">
+            <button type="button" class="btn btn-secondary" (click)="assignModalOpen.set(false)">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="assignForm.invalid || actionLoading()">
+              <span>Assign Subscription</span>
+            </button>
+          </div>
+        </form>
+      </ss-modal>
+    </div>
+  `,
+  styles: [`
+    .orgs-page { display: flex; flex-direction: column; gap: 20px; }
+    .page-actions-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .header-filters-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1; }
+    .search-box { width: 280px; }
+    .filter-pills-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .filter-pill { display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; height: 36px; border-radius: var(--r-full); font-size: 12.5px; font-weight: 600; background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease;
+      &:hover { background: var(--brand-amber-subtle); color: var(--brand-amber); border-color: var(--brand-amber-border); }
+      &.active { background: var(--brand-amber-subtle); border-color: var(--brand-amber-border); color: var(--brand-amber); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
+    }
+    .text-xs { font-size: 11px; }
+    .justify-end { justify-content: flex-end; }
+  `]
+})
+export class SuperAdminOrgsComponent implements OnInit {
+  private orgSvc = inject(OrganizationService);
+  private subSvc = inject(SubscriptionService);
+  private toast = inject(ToastService);
+  private fb = inject(FormBuilder);
+
+  orgs = signal<OrganizationResponseDto[]>([]);
+  plans = signal<SubscriptionPlanResponseDto[]>([]);
+  loading = signal(true);
+  error = signal("");
+
+  selectedStatus = signal<string>("");
+  searchTerm = signal<string>("");
+
+  assignModalOpen = signal(false);
+  actionLoading = signal(false);
+  selectedOrg = signal<OrganizationResponseDto | null>(null);
+
+  assignForm = this.fb.group({
+    planId: [0, [Validators.required]],
+    endDate: [""],
+  });
+
+  ngOnInit() {
+    this.loadOrgs();
+    this.loadPlans();
+  }
+
+  loadOrgs() {
+    this.loading.set(true);
+    this.orgSvc
+      .getAll({
+        status: this.selectedStatus() || undefined,
+        search: this.searchTerm() || undefined,
+        pageSize: 50,
+      })
+      .subscribe({
+        next: (res) => {
+          this.orgs.set(res.data || []);
+          this.loading.set(false);
+        },
+        error: (err: any) => {
+          this.error.set(err?.error?.message || "Failed to load organizations.");
+          this.loading.set(false);
+        },
+      });
+  }
+
+  loadPlans() {
+    this.subSvc.getPlans().subscribe({
+      next: (plans) => this.plans.set(plans || []),
+    });
+  }
+
+  onFilterStatus(status: string) {
+    this.selectedStatus.set(status);
+    this.loadOrgs();
+  }
+
+  onSearch(term: string) {
+    this.searchTerm.set(term);
+    this.loadOrgs();
+  }
+
+  toggleOrgStatus(org: OrganizationResponseDto) {
+    const newStatus = org.status === "SUSPENDED" ? "ACTIVE" : "SUSPENDED";
+    this.orgSvc.updateStatus(org.id, newStatus).subscribe({
+      next: () => {
+        this.toast.success(`Organization ${org.name} is now ${newStatus} ✓`);
+        this.loadOrgs();
+      },
+      error: (err: any) => {
+        this.toast.error(err?.error?.message || "Failed to update organization status.");
+      },
+    });
+  }
+
+  openAssignPlanModal(org: OrganizationResponseDto) {
+    this.selectedOrg.set(org);
+    const firstPlan = this.plans()[0];
+    this.assignForm.reset({
+      planId: firstPlan?.id || 0,
+      endDate: "",
+    });
+    this.assignModalOpen.set(true);
+  }
+
+  submitAssignPlan() {
+    if (this.assignForm.invalid || !this.selectedOrg()) return;
+    this.actionLoading.set(true);
+
+    const org = this.selectedOrg()!;
+    const v = this.assignForm.value;
+    const dto: AssignSubscriptionDto = {
+      orgId: org.id,
+      planId: Number(v.planId),
+      endDate: v.endDate ? `${v.endDate}T23:59:59Z` : undefined,
+    };
+
+    this.subSvc.assignSubscription(dto).subscribe({
+      next: () => {
+        this.actionLoading.set(false);
+        this.assignModalOpen.set(false);
+        this.toast.success(`Subscription assigned to ${org.name} ✓`);
+        this.loadOrgs();
+      },
+      error: (err: any) => {
+        this.actionLoading.set(false);
+        this.toast.error(err?.error?.message || "Failed to assign subscription.");
+      },
+    });
+  }
+}

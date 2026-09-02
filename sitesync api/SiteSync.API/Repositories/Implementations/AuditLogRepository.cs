@@ -1,0 +1,237 @@
+using Dapper;
+using SiteSync.API.Data;
+using SiteSync.API.DTOs.AuditLogs;
+using SiteSync.API.Models;
+using SiteSync.API.Repositories.Interfaces;
+
+namespace SiteSync.API.Repositories.Implementations;
+
+public class AuditLogRepository : IAuditLogRepository
+{
+    private readonly IDbConnectionFactory _db;
+    public AuditLogRepository(IDbConnectionFactory db) => _db = db;
+
+    public async Task<IEnumerable<AuditLog>> GetByFilterAsync(AuditLogFilterDto filter)
+    {
+        using var conn = _db.Create();
+        var (whereSql, parameters) = BuildWhere(filter);
+
+        var orderBy = filter.SortBy?.ToLowerInvariant() switch
+        {
+            "action" => "al.Action",
+            "entity" => "al.Entity",
+            "user" or "username" => "u.FullName",
+            "org" or "orgname" => "o.Name",
+            "status" => "al.Status",
+            _ => "al.CreatedAt"
+        };
+        var orderDir = filter.SortOrder?.ToLowerInvariant() == "asc" ? "ASC" : "DESC";
+
+        var sql = $@"SELECT al.Id, al.OrgId, al.UserId, al.Action, al.Entity, al.EntityId, 
+                            al.Details, al.IpAddress, COALESCE(al.Status, 'SUCCESS') AS Status, al.CreatedAt,
+                            u.FullName AS UserName, u.Role AS UserRole, o.Name AS OrgName
+                     FROM AuditLogs al
+                     LEFT JOIN Users u ON u.Id = al.UserId
+                     LEFT JOIN Organizations o ON o.Id = al.OrgId
+                     WHERE 1=1{whereSql} 
+                     ORDER BY {orderBy} {orderDir}, al.Id DESC";
+
+        var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
+        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
+
+        return await conn.QueryAsync<AuditLog>(sql, parameters);
+    }
+
+    public async Task<int> GetCountAsync(AuditLogFilterDto filter)
+    {
+        using var conn = _db.Create();
+        var (whereSql, parameters) = BuildWhere(filter);
+        var sql = $@"SELECT COUNT(*) 
+                     FROM AuditLogs al 
+                     LEFT JOIN Users u ON u.Id = al.UserId
+                     LEFT JOIN Organizations o ON o.Id = al.OrgId
+                     WHERE 1=1{whereSql}";
+        return await conn.ExecuteScalarAsync<int>(sql, parameters);
+    }
+
+    public async Task<int> CreateAsync(AuditLog log)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteScalarAsync<int>(@"
+            INSERT INTO AuditLogs (OrgId, UserId, Action, Entity, EntityId, Details, IpAddress, Status)
+            VALUES (@OrgId, @UserId, @Action, @Entity, @EntityId, @Details, @IpAddress, @Status)
+            RETURNING Id", new
+        {
+            log.OrgId,
+            log.UserId,
+            log.Action,
+            log.Entity,
+            log.EntityId,
+            log.Details,
+            log.IpAddress,
+            Status = !string.IsNullOrWhiteSpace(log.Status) ? log.Status : "SUCCESS"
+        });
+    }
+
+    public async Task<AuditLogAnalyticsDto> GetAnalyticsAsync(int? orgId)
+    {
+        using var conn = _db.Create();
+        var p = new DynamicParameters();
+        var orgScope = "";
+        if (orgId.HasValue)
+        {
+            orgScope = " AND (al.OrgId = @OrgId OR u.OrgId = @OrgId)";
+            p.Add("OrgId", orgId.Value);
+        }
+
+        var result = new AuditLogAnalyticsDto();
+
+        // 1. Overview counts
+        result.TotalLogs = await conn.ExecuteScalarAsync<int>($@"
+            SELECT COUNT(*) FROM AuditLogs al 
+            LEFT JOIN Users u ON u.Id = al.UserId 
+            WHERE 1=1{orgScope}", p);
+
+        result.TodayLogs = await conn.ExecuteScalarAsync<int>($@"
+            SELECT COUNT(*) FROM AuditLogs al 
+            LEFT JOIN Users u ON u.Id = al.UserId 
+            WHERE al.CreatedAt >= CURRENT_DATE{orgScope}", p);
+
+        result.SecurityEvents = await conn.ExecuteScalarAsync<int>($@"
+            SELECT COUNT(*) FROM AuditLogs al 
+            LEFT JOIN Users u ON u.Id = al.UserId 
+            WHERE (al.Action IN ('LOGIN', 'FAILED_LOGIN', 'LOGOUT', 'PASSWORD_RESET', 'DELETED') OR al.Entity = 'Auth'){orgScope}", p);
+
+        result.ActiveUsersCount = await conn.ExecuteScalarAsync<int>($@"
+            SELECT COUNT(DISTINCT al.UserId) FROM AuditLogs al 
+            LEFT JOIN Users u ON u.Id = al.UserId 
+            WHERE al.UserId IS NOT NULL{orgScope}", p);
+
+        // 2. Activities by Role
+        result.ActivitiesByRole = (await conn.QueryAsync<RoleCountDto>($@"
+            SELECT COALESCE(u.Role, 'SYSTEM') AS Role, COUNT(*) AS Count 
+            FROM AuditLogs al 
+            LEFT JOIN Users u ON u.Id = al.UserId 
+            WHERE 1=1{orgScope}
+            GROUP BY COALESCE(u.Role, 'SYSTEM') 
+            ORDER BY Count DESC", p)).AsList();
+
+        // 3. Activities by Action
+        result.ActivitiesByAction = (await conn.QueryAsync<ActionCountDto>($@"
+            SELECT al.Action, COUNT(*) AS Count 
+            FROM AuditLogs al 
+            LEFT JOIN Users u ON u.Id = al.UserId 
+            WHERE 1=1{orgScope}
+            GROUP BY al.Action 
+            ORDER BY Count DESC 
+            LIMIT 8", p)).AsList();
+
+        // 4. Activities by Entity / Module
+        result.ActivitiesByEntity = (await conn.QueryAsync<EntityCountDto>($@"
+            SELECT al.Entity, COUNT(*) AS Count 
+            FROM AuditLogs al 
+            LEFT JOIN Users u ON u.Id = al.UserId 
+            WHERE 1=1{orgScope}
+            GROUP BY al.Entity 
+            ORDER BY Count DESC 
+            LIMIT 8", p)).AsList();
+
+        // 5. 7-Day Trend Timeline
+        result.RecentTimeline = (await conn.QueryAsync<TimelineTrendDto>($@"
+            SELECT TO_CHAR(al.CreatedAt, 'YYYY-MM-DD') AS Date, COUNT(*) AS Count 
+            FROM AuditLogs al 
+            LEFT JOIN Users u ON u.Id = al.UserId 
+            WHERE al.CreatedAt >= CURRENT_TIMESTAMP - INTERVAL '7 days'{orgScope}
+            GROUP BY TO_CHAR(al.CreatedAt, 'YYYY-MM-DD') 
+            ORDER BY Date ASC", p)).AsList();
+
+        // 6. Top Actors
+        result.TopActors = (await conn.QueryAsync<TopActorDto>($@"
+            SELECT al.UserId, 
+                   COALESCE(u.FullName, 'System / Automated') AS UserName, 
+                   COALESCE(u.Role, 'SYSTEM') AS UserRole, 
+                   o.Name AS OrgName, 
+                   COUNT(*) AS Count 
+            FROM AuditLogs al 
+            LEFT JOIN Users u ON u.Id = al.UserId 
+            LEFT JOIN Organizations o ON o.Id = al.OrgId 
+            WHERE 1=1{orgScope}
+            GROUP BY al.UserId, u.FullName, u.Role, o.Name 
+            ORDER BY Count DESC 
+            LIMIT 6", p)).AsList();
+
+        return result;
+    }
+
+    private static (string Sql, DynamicParameters Parameters) BuildWhere(AuditLogFilterDto f)
+    {
+        var w = "";
+        var p = new DynamicParameters();
+
+        if (f.OrgId.HasValue)
+        {
+            w += " AND (al.OrgId = @OrgId OR u.OrgId = @OrgId)";
+            p.Add("OrgId", f.OrgId.Value);
+        }
+
+        if (f.UserId.HasValue)
+        {
+            w += " AND al.UserId = @UserId";
+            p.Add("UserId", f.UserId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(f.Role))
+        {
+            w += " AND u.Role = @Role";
+            p.Add("Role", f.Role.Trim().ToUpperInvariant());
+        }
+
+        if (!string.IsNullOrWhiteSpace(f.Status))
+        {
+            w += " AND al.Status = @Status";
+            p.Add("Status", f.Status.Trim().ToUpperInvariant());
+        }
+
+        if (!string.IsNullOrWhiteSpace(f.Action))
+        {
+            w += " AND (al.Action = @Action OR al.Action ILIKE @ActionPattern)";
+            p.Add("Action", f.Action.Trim());
+            p.Add("ActionPattern", $"%{f.Action.Trim()}%");
+        }
+
+        if (!string.IsNullOrWhiteSpace(f.Entity))
+        {
+            var entityTrim = f.Entity.Trim();
+            var singular = entityTrim.EndsWith("s", StringComparison.OrdinalIgnoreCase) && entityTrim.Length > 3
+                ? entityTrim.Substring(0, entityTrim.Length - 1)
+                : entityTrim;
+            var plural = singular + "s";
+
+            w += " AND (al.Entity = @EntityExact OR al.Entity = @EntitySingular OR al.Entity = @EntityPlural OR al.Entity ILIKE @EntityPattern)";
+            p.Add("EntityExact", entityTrim);
+            p.Add("EntitySingular", singular);
+            p.Add("EntityPlural", plural);
+            p.Add("EntityPattern", $"%{singular}%");
+        }
+
+        if (!string.IsNullOrWhiteSpace(f.Search))
+        {
+            w += " AND (al.Details ILIKE @SearchPattern OR al.Action ILIKE @SearchPattern OR al.Entity ILIKE @SearchPattern OR u.FullName ILIKE @SearchPattern OR o.Name ILIKE @SearchPattern OR al.IpAddress ILIKE @SearchPattern)";
+            p.Add("SearchPattern", $"%{f.Search.Trim()}%");
+        }
+
+        if (f.StartDate.HasValue)
+        {
+            w += " AND al.CreatedAt >= @StartDate";
+            p.Add("StartDate", f.StartDate.Value);
+        }
+
+        if (f.EndDate.HasValue)
+        {
+            w += " AND al.CreatedAt <= @EndDate";
+            p.Add("EndDate", f.EndDate.Value);
+        }
+
+        return (w, p);
+    }
+}

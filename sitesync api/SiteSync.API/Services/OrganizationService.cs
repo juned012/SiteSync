@@ -1,0 +1,121 @@
+using SiteSync.API.Auth;
+using SiteSync.API.Common;
+using SiteSync.API.Common.Security;
+using SiteSync.API.DTOs.Organizations;
+using SiteSync.API.Mappers;
+using SiteSync.API.Models;
+using SiteSync.API.Repositories.Interfaces;
+
+namespace SiteSync.API.Services;
+
+public interface IOrganizationService
+{
+    Task<(IEnumerable<OrganizationResponseDto> Items, int Total)> GetAllAsync(OrganizationFilterDto filter);
+    Task<OrganizationResponseDto> GetByIdAsync(int id, ICurrentUserService currentUser);
+    Task<OrganizationResponseDto> GetMyOrgAsync(ICurrentUserService currentUser);
+    Task UpdateAsync(int id, UpdateOrganizationDto dto, ICurrentUserService currentUser);
+    Task ChangeStatusAsync(int id, string status, ICurrentUserService currentUser);
+    Task DeleteAsync(int id, ICurrentUserService? currentUser = null);
+}
+
+public class OrganizationService : IOrganizationService
+{
+    private readonly IOrganizationRepository _orgs;
+    private readonly IAuditLogRepository _audit;
+
+    public OrganizationService(IOrganizationRepository orgs, IAuditLogRepository audit)
+    {
+        _orgs = orgs;
+        _audit = audit;
+    }
+
+    public async Task<(IEnumerable<OrganizationResponseDto> Items, int Total)> GetAllAsync(OrganizationFilterDto filter)
+    {
+        var items = await _orgs.GetAllAsync(filter);
+        var total = await _orgs.GetCountAsync(filter);
+        return (items.Select(OrganizationMapper.ToResponse), total);
+    }
+
+    public async Task<OrganizationResponseDto> GetByIdAsync(int id, ICurrentUserService currentUser)
+    {
+        ResourceGuard.EnsureOrgAccess(id, currentUser, "organization");
+
+        var org = await _orgs.GetByIdAsync(id) ?? throw new NotFoundException("Organization", id);
+        return OrganizationMapper.ToResponse(org);
+    }
+
+    public async Task<OrganizationResponseDto> GetMyOrgAsync(ICurrentUserService currentUser)
+    {
+        var orgId = ResourceGuard.RequireOrgId(currentUser);
+        return await GetByIdAsync(orgId, currentUser);
+    }
+
+    public async Task UpdateAsync(int id, UpdateOrganizationDto dto, ICurrentUserService currentUser)
+    {
+        ResourceGuard.EnsureOrgAccess(id, currentUser, "organization");
+
+        var org = await _orgs.GetByIdAsync(id) ?? throw new NotFoundException("Organization", id);
+
+        org.Name = dto.Name;
+        org.Email = dto.Email;
+        org.Phone = dto.Phone;
+        org.Address = dto.Address;
+        org.City = dto.City;
+        org.State = dto.State;
+        org.GstNumber = dto.GstNumber;
+
+        await _orgs.UpdateAsync(org);
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = id,
+            UserId = currentUser.UserId,
+            Action = AppConstants.AuditAction.Updated,
+            Entity = "Organization",
+            EntityId = id,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"Updated organization profile for '{org.Name}'",
+                payload: dto
+            )
+        });
+    }
+
+    public async Task ChangeStatusAsync(int id, string status, ICurrentUserService currentUser)
+    {
+        await _orgs.UpdateStatusAsync(id, status);
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = id,
+            UserId = currentUser.UserId,
+            Action = AppConstants.AuditAction.StatusChanged,
+            Entity = "Organization",
+            EntityId = id,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"Changed organization status to {status}"
+            )
+        });
+    }
+
+    public async Task DeleteAsync(int id, ICurrentUserService? currentUser = null)
+    {
+        var org = await _orgs.GetByIdAsync(id);
+        await _orgs.DeleteAsync(id);
+
+        if (org != null)
+        {
+            await _audit.CreateAsync(new AuditLog
+            {
+                OrgId = id,
+                UserId = currentUser?.UserId,
+                Action = AppConstants.AuditAction.Deleted,
+                Entity = "Organization",
+                EntityId = id,
+                Details = AuditPayloadBuilder.Build(
+                    summary: $"Deleted organization '{org.Name}'",
+                    previousState: org
+                )
+            });
+        }
+    }
+}

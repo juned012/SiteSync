@@ -1,0 +1,78 @@
+// src/app/features/expenses/expenses.component.scss
+
+.expenses-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CATEGORY BREAKDOWN CARDS STRIP
+   ══════════════════════════════════════════════════════════════════════════ */
+.breakdown-cards-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar { height: 4px; }
+}
+
+.breakdown-card {
+  min-width: 185px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+
+  &:hover {
+    border-color: var(--border-subtle);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  &.active {
+    background: var(--brand-amber-subtle);
+    border-color: var(--brand-amber-border);
+  }
+
+  .cat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .cat-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .cat-pct {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .cat-amount {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.3;
+    margin: 4px 0;
+  }
+
+  .cat-count {
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+}

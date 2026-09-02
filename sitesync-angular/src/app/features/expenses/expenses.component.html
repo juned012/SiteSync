@@ -1,0 +1,286 @@
+<!-- src/app/features/expenses/expenses.component.html -->
+<div class="expenses-page animate-page">
+
+  <!-- Category Breakdown Cards Strip -->
+  @if (categoryBreakdown().length > 0) {
+    <div class="breakdown-cards-row custom-scroll">
+      @for (cat of categoryBreakdown(); track cat.category) {
+        <div class="breakdown-card" [class.active]="selectedCategory() === cat.category" (click)="onCategoryFilter(selectedCategory() === cat.category ? '' : cat.category)">
+          <div class="cat-top">
+            <span class="cat-title">{{ cat.category }}</span>
+            <span class="cat-pct">{{ cat.count }} logs</span>
+          </div>
+          <div class="cat-amount text-amber">{{ cat.amount | inrFormat }}</div>
+          <div class="cat-count">{{ cat.count }} transactions</div>
+          <div class="mt-2">
+            <ss-progress [progress]="40" [showLabel]="false" [height]="4"></ss-progress>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Header Controls -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Search Input -->
+      <div class="input-icon-wrapper search-box">
+        <span class="material-symbols-outlined input-icon">search</span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search by description, vendor..."
+          [value]="searchTerm()"
+          (input)="onSearch($any($event.target).value)"
+        />
+      </div>
+
+      <!-- Custom Project Site Filter -->
+      <ss-custom-select
+        class="project-filter-custom"
+        [options]="projects()"
+        [ngModel]="selectedProjectId()"
+        (ngModelChange)="onProjectFilter($event)"
+        placeholder="All Project Sites"
+        [allowEmptyOption]="true"
+        emptyOptionLabel="All Project Sites"
+        icon="construction"
+        valueKey="id"
+        labelKey="name"
+        subtextKey="city"
+        badgeKey="status"
+        size="sm"
+      ></ss-custom-select>
+
+      <!-- Category Filter Pills -->
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedCategory() === ''" (click)="onCategoryFilter('')">All Categories</button>
+        @for (c of categories.slice(0, 5); track c) {
+          <button class="filter-pill" [class.active]="selectedCategory() === c" (click)="onCategoryFilter(c)">{{ c }}</button>
+        }
+      </div>
+    </div>
+
+    <div class="header-actions-right">
+      @if (auth.isManagerOrAbove()) {
+        <button class="btn btn-primary" (click)="openCreateModal()">
+          <span class="material-symbols-outlined">post_add</span>
+          <span>Record Expense</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="table-responsive">
+      <div class="p-4">
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+      </div>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!loading() && expenses().length === 0) {
+    <ss-empty
+      icon="receipt_long"
+      title="No expense records found"
+      subtitle="No expenses matching your project or category filters."
+      [actionLabel]="auth.isManagerOrAbove() ? 'Add New Expense' : ''"
+      (action)="openCreateModal()"
+    ></ss-empty>
+  }
+
+  <!-- Expenses Table -->
+  @if (!loading() && expenses().length > 0) {
+    <div class="table-responsive">
+      <table class="ss-table">
+        <thead>
+          <tr>
+            <th>Expense Category</th>
+            <th>Project Site</th>
+            <th>Amount (₹)</th>
+            <th>Date</th>
+            <th>Payment Method</th>
+            <th>Description & Remarks</th>
+            <th>Receipt</th>
+            <th style="text-align: right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of expenses(); track e.id) {
+            <tr>
+              <td>
+                <span class="badge badge-amber">{{ e.category }}</span>
+              </td>
+              <td>{{ e.projectName }}</td>
+              <td>
+                <span class="fw-700 text-amber">{{ e.amount | inrFormat }}</span>
+              </td>
+              <td>{{ e.date | ssDate:'short' }}</td>
+              <td>
+                <span class="text-xs fw-600">{{ e.paymentMethod || 'CASH' }}</span>
+              </td>
+              <td>
+                <span class="text-sm">{{ e.description || '—' }}</span>
+              </td>
+              <td>
+                @if (e.receiptUrl) {
+                  <a [href]="e.receiptUrl" target="_blank" class="btn-ghost btn-icon-sm" title="View Receipt Attachment">
+                    <span class="material-symbols-outlined">attach_file</span>
+                  </a>
+                } @else {
+                  <span class="text-muted text-xs">—</span>
+                }
+              </td>
+              <td style="text-align: right">
+                <div class="d-flex justify-end gap-1">
+                  @if (auth.isManagerOrAbove()) {
+                    <button class="btn-ghost btn-icon-sm" (click)="openEditModal(e)" title="Edit Expense">
+                      <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteExpense(e)" title="Delete Expense">
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- RECORD EXPENSE MODAL                                                      -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="createModalOpen()" title="Record Site Expenditure / Expense" size="md" (closed)="createModalOpen.set(false)">
+  <form [formGroup]="createForm" (ngSubmit)="submitCreate()">
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Project / Site *</label>
+        <ss-custom-select
+          formControlName="projectId"
+          [options]="projects()"
+          placeholder="Select Project / Site"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="city"
+          icon="construction"
+        ></ss-custom-select>
+        @if (projects().length === 0) {
+          <span class="text-xs text-amber mt-1 d-block">No projects found. Please create a project first.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label>Expense Category *</label>
+        <ss-custom-select
+          formControlName="category"
+          [options]="categories"
+          placeholder="Select Expense Category"
+          icon="category"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>Amount ($ / ₹) *</label>
+        <input type="number" class="form-control" formControlName="amount" placeholder="e.g. 15000" />
+      </div>
+
+      <div class="form-group">
+        <label>Expense Date *</label>
+        <input type="date" class="form-control" formControlName="expenseDate" />
+      </div>
+
+      <div class="form-group">
+        <label>Payment Method</label>
+        <ss-custom-select
+          formControlName="paymentMethod"
+          [options]="paymentMethodOptions"
+          placeholder="Select Payment Method"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Description / Item Details</label>
+      <textarea class="form-textarea" rows="2" formControlName="description" placeholder="Vendor name, invoice #, materials purchased, or fuel gallons/litres..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Receipt URL / Attachment Link</label>
+      <input type="text" class="form-control" formControlName="receiptUrl" placeholder="https://..." />
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
+        <span>Record Expense</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- EDIT EXPENSE MODAL                                                        -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="editModalOpen()" title="Edit Expense Record" size="md" (closed)="editModalOpen.set(false)">
+  <form [formGroup]="editForm" (ngSubmit)="submitEdit()">
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Expense Category *</label>
+        <ss-custom-select
+          formControlName="category"
+          [options]="categories"
+          placeholder="Select Expense Category"
+          icon="category"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Amount (₹) *</label>
+        <input type="number" class="form-control" formControlName="amount" />
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Expense Date *</label>
+        <input type="date" class="form-control" formControlName="expenseDate" />
+      </div>
+
+      <div class="form-group">
+        <label>Payment Method</label>
+        <ss-custom-select
+          formControlName="paymentMethod"
+          [options]="paymentMethodOptions"
+          placeholder="Select Payment Method"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Description</label>
+      <textarea class="form-textarea" rows="2" formControlName="description"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Receipt URL</label>
+      <input type="text" class="form-control" formControlName="receiptUrl" />
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="editModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid || actionLoading()">
+        <span>Update Expense</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>

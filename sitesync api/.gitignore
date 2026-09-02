@@ -1,0 +1,40 @@
+# ==============================================================================
+# SiteSync.API — Production Git Ignore
+# ==============================================================================
+
+# ── Secrets & Environment Configs ─────────────────────────────
+*.env
+.env
+.env.*
+appsettings.Development.json
+appsettings.Local.json
+appsettings.Production.json
+secrets.json
+
+# ── .NET Binaries & Build Output ──────────────────────────────
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.vs/
+.vs/
+*.PublishProfiles/
+*.pubxml
+*.pfx
+*.cer
+*.key
+*.log
+
+# ── Node / Web ────────────────────────────────────────────────
+node_modules/
+dist/
+.angular/
+.cache/
+npm-debug.log*
+
+# ── IDE & OS ──────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

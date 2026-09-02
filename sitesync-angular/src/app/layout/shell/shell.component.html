@@ -1,0 +1,394 @@
+<!-- src/app/layout/shell/shell.component.html -->
+<div class="shell-layout" [class.sidebar-collapsed]="sidebarCollapsed()">
+  
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 1. DESKTOP LEFT SIDEBAR                                                   -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <aside class="sidebar-desktop">
+    <!-- Brand Header -->
+    <div class="sidebar-header">
+      <div class="brand-block" routerLink="/">
+        <div class="brand-logo-wrap">
+          <ss-logo [size]="34"></ss-logo>
+        </div>
+        @if (!sidebarCollapsed()) {
+          <span class="brand-name">SiteSync</span>
+        }
+      </div>
+      <button class="btn-icon-sm sidebar-collapse-btn" (click)="toggleSidebar()" [title]="sidebarCollapsed() ? 'Expand Sidebar' : 'Collapse Sidebar'">
+        <span class="material-symbols-outlined">{{ sidebarCollapsed() ? 'chevron_right' : 'chevron_left' }}</span>
+      </button>
+    </div>
+
+    <!-- Navigation Scroll Area -->
+    <nav class="sidebar-nav custom-scroll">
+      @for (group of navGroups(); track group.title) {
+        <div class="nav-group">
+          @if (!sidebarCollapsed() && group.title) {
+            <div class="nav-group-title">{{ group.title }}</div>
+          }
+          <div class="nav-items-list">
+            @for (item of group.items; track item.path) {
+              <a [routerLink]="item.path"
+                 routerLinkActive="active"
+                 [routerLinkActiveOptions]="{ exact: item.path === '/' || item.path === '/super-admin' }"
+                 class="nav-item-link"
+                 [title]="sidebarCollapsed() ? item.label : ''">
+                <span class="material-symbols-outlined nav-icon">{{ item.icon }}</span>
+                @if (!sidebarCollapsed()) {
+                  <span class="nav-label ellipsis">{{ item.label }}</span>
+                  @if (item.badge) {
+                    <span class="nav-badge">{{ item.badge }}</span>
+                  }
+                }
+              </a>
+            }
+          </div>
+        </div>
+      }
+    </nav>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+      @if (!sidebarCollapsed()) {
+        <div class="user-mini-card">
+          <ss-avatar [name]="userFullName()" [size]="34"></ss-avatar>
+          <div class="user-mini-info ellipsis">
+            <div class="user-mini-name ellipsis">{{ userFullName() }}</div>
+            <div class="user-mini-role ellipsis">{{ userRole() }}</div>
+          </div>
+        </div>
+      }
+      <button class="logout-btn" (click)="logout()" [title]="'Logout'">
+        <span class="material-symbols-outlined">logout</span>
+        @if (!sidebarCollapsed()) {
+          <span>Logout</span>
+        }
+      </button>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 2. MOBILE SLIDE-OUT DRAWER                                               -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (mobileDrawerOpen()) {
+    <div class="mobile-drawer-backdrop" (click)="closeMobileDrawer()">
+      <aside class="mobile-drawer" (click)="$event.stopPropagation()">
+        <!-- Mobile Drawer Header -->
+        <div class="mobile-drawer-header">
+          <div class="brand-block" routerLink="/" (click)="closeMobileDrawer()">
+            <div class="brand-logo-wrap">
+              <ss-logo [size]="34"></ss-logo>
+            </div>
+            <span class="brand-name">SiteSync</span>
+          </div>
+          <button class="btn-ghost btn-icon-sm" (click)="closeMobileDrawer()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        <!-- Mobile User Info -->
+        <div class="mobile-user-card">
+          <ss-avatar [name]="userFullName()" [size]="40"></ss-avatar>
+          <div class="mobile-user-info">
+            <div class="mobile-user-name">{{ userFullName() }}</div>
+            <div class="mobile-user-role badge badge-amber">{{ userRole() }}</div>
+          </div>
+        </div>
+
+        <!-- Mobile Navigation List -->
+        <nav class="mobile-drawer-nav custom-scroll">
+          @for (group of navGroups(); track group.title) {
+            <div class="nav-group">
+              <div class="nav-group-title">{{ group.title }}</div>
+              <div class="nav-items-list">
+                @for (item of group.items; track item.path) {
+                  <a [routerLink]="item.path"
+                     routerLinkActive="active"
+                     [routerLinkActiveOptions]="{ exact: item.path === '/' || item.path === '/super-admin' }"
+                     class="nav-item-link"
+                     (click)="closeMobileDrawer()">
+                    <span class="material-symbols-outlined nav-icon">{{ item.icon }}</span>
+                    <span class="nav-label">{{ item.label }}</span>
+                  </a>
+                }
+              </div>
+            </div>
+          }
+        </nav>
+
+        <!-- Mobile Drawer Footer -->
+        <div class="mobile-drawer-footer">
+          <button class="btn btn-secondary flex-1" (click)="toggleTheme()">
+            <span class="material-symbols-outlined">{{ theme.isDark() ? 'light_mode' : 'dark_mode' }}</span>
+            <span>{{ theme.isDark() ? 'Light Mode' : 'Dark Mode' }}</span>
+          </button>
+          <button class="btn btn-danger flex-1" (click)="logout()">
+            <span class="material-symbols-outlined">logout</span>
+            <span>Logout</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 3. MAIN WORKSPACE AREA                                                    -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="main-viewport">
+    <!-- Top Header Bar -->
+    <header class="top-header">
+      <div class="header-left">
+        <!-- Mobile Hamburger -->
+        <button class="btn-ghost btn-icon mobile-menu-btn" (click)="toggleMobileDrawer()" aria-label="Open Navigation">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+
+        <!-- Page Context -->
+        <div class="page-title-block">
+          <h1 class="page-title-text">{{ pageTitle() }}</h1>
+          <p class="page-subtitle-text">{{ pageSubtitle() }}</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <!-- Global Quick Search Trigger -->
+        <button class="quick-search-btn" (click)="openSearch()" title="Search (Ctrl + K)">
+          <span class="material-symbols-outlined search-icon">search</span>
+          <span class="search-placeholder">Quick search...</span>
+          <kbd class="search-kbd">⌘K</kbd>
+        </button>
+
+        <!-- Theme Mode Switcher -->
+        <button class="btn-ghost btn-icon-sm theme-btn" (click)="toggleTheme()" [title]="theme.isDark() ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+          <span class="material-symbols-outlined theme-icon">
+            {{ theme.isDark() ? 'light_mode' : 'dark_mode' }}
+          </span>
+        </button>
+
+        <!-- Notification Center Bell & Dropdown -->
+        <div class="relative-wrap" (click)="$event.stopPropagation()">
+          <button class="btn-ghost btn-icon-sm notif-bell-btn" (click)="toggleNotifDropdown($event)" title="Notifications">
+            <span class="material-symbols-outlined">notifications</span>
+            @if (unreadCount() > 0) {
+              <span class="notif-badge-bubble">{{ unreadCount() > 99 ? '99+' : unreadCount() }}</span>
+            }
+          </button>
+
+          <!-- Notification Dropdown Panel -->
+          @if (notifDropdownOpen()) {
+            <div class="dropdown-panel notif-dropdown">
+              <div class="dropdown-header">
+                <div class="d-flex align-center gap-2">
+                  <span class="dropdown-title">Notifications</span>
+                  @if (unreadCount() > 0) {
+                    <span class="badge badge-amber">{{ unreadCount() }} new</span>
+                  }
+                </div>
+                @if (unreadCount() > 0) {
+                  <button class="mark-read-btn" (click)="markAllNotifsRead()">Mark all as read</button>
+                }
+              </div>
+
+              <div class="notif-feed-list custom-scroll">
+                @if (loadingNotifs()) {
+                  <div class="dropdown-loading">
+                    <span class="material-symbols-outlined spin-icon">progress_activity</span>
+                    <span>Loading alerts...</span>
+                  </div>
+                } @else if (notifications().length === 0) {
+                  <div class="dropdown-empty">
+                    <span class="material-symbols-outlined empty-icon">notifications_off</span>
+                    <span>No notifications right now</span>
+                  </div>
+                } @else {
+                  @for (n of notifications(); track n.id) {
+                    <div class="notif-item" [class.unread]="!n.isRead" (click)="markNotifRead(n)">
+                      <div class="notif-icon-circle" [class.read]="n.isRead">
+                        <span class="material-symbols-outlined">
+                          {{ n.type === 'SITE_ISSUE' ? 'warning' : n.type === 'PAYMENT_UPDATE' ? 'payments' : n.type === 'TASK_ASSIGNED' ? 'task_alt' : 'info' }}
+                        </span>
+                      </div>
+                      <div class="notif-content">
+                        <div class="notif-title">{{ n.title }}</div>
+                        <div class="notif-msg">{{ n.message }}</div>
+                        <div class="notif-time">{{ n.timeAgo || 'Just now' }}</div>
+                      </div>
+                      @if (!n.isRead) {
+                        <div class="unread-dot"></div>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+
+              <div class="dropdown-footer">
+                <a routerLink="/notifications" (click)="notifDropdownOpen.set(false)" class="view-all-link">
+                  <span>View all notifications & announcements</span>
+                  <span class="material-symbols-outlined nav-arrow">arrow_forward</span>
+                </a>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- User Profile Dropdown -->
+        <div class="relative-wrap" (click)="$event.stopPropagation()">
+          <button class="profile-trigger-btn" (click)="toggleProfileDropdown($event)">
+            <ss-avatar [name]="userFullName()" [size]="34"></ss-avatar>
+            <div class="profile-meta ellipsis">
+              <span class="profile-name ellipsis">{{ userFullName() }}</span>
+              <span class="profile-role-sub ellipsis">{{ userRole() }}</span>
+            </div>
+            <span class="material-symbols-outlined arrow-icon">arrow_drop_down</span>
+          </button>
+
+          <!-- Profile Dropdown Menu -->
+          @if (profileDropdownOpen()) {
+            <div class="dropdown-panel profile-dropdown">
+              <div class="profile-dropdown-header">
+                <ss-avatar [name]="userFullName()" [size]="42"></ss-avatar>
+                <div class="user-details">
+                  <div class="user-name-bold">{{ userFullName() }}</div>
+                  <div class="user-username">&#64;{{ currentUser()?.username }}</div>
+                  <div class="user-role-badge">
+                    <span class="badge badge-amber">{{ userRole() }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="profile-dropdown-menu">
+                <a routerLink="/settings" (click)="profileDropdownOpen.set(false)" class="dropdown-menu-item">
+                  <span class="material-symbols-outlined">account_circle</span>
+                  <span>My Profile & Settings</span>
+                </a>
+                <button (click)="openChangePasswordModal(); profileDropdownOpen.set(false)" class="dropdown-menu-item">
+                  <span class="material-symbols-outlined">lock_reset</span>
+                  <span>Change Password</span>
+                </button>
+                <div class="dropdown-divider"></div>
+                <button (click)="logout(); profileDropdownOpen.set(false)" class="dropdown-menu-item text-danger">
+                  <span class="material-symbols-outlined">logout</span>
+                  <span>Sign out</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Content Container -->
+    <main class="content-body custom-scroll">
+      <div class="content-container">
+        <router-outlet></router-outlet>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- 4. GLOBAL TOAST ALERT                                                     -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+@if (toast(); as t) {
+  <div class="global-toast-banner" [ngClass]="'toast-' + t.type">
+    <span class="material-symbols-outlined toast-icon">{{ t.icon }}</span>
+    <span class="toast-message">{{ t.message }}</span>
+  </div>
+}
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- 5. GLOBAL QUICK SEARCH MODAL                                              -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+@if (searchModalOpen()) {
+  <div class="modal-backdrop" (click)="closeSearch()">
+    <div class="modal-dialog search-dialog" (click)="$event.stopPropagation()">
+      <div class="search-modal-header">
+        <span class="material-symbols-outlined search-icon">search</span>
+        <input type="text"
+               class="search-modal-input"
+               placeholder="Search modules, projects, pages, or commands..."
+               [value]="searchQuery()"
+               (input)="searchQuery.set($any($event.target).value)"
+               autofocus />
+        <button class="btn-ghost btn-icon-sm" (click)="closeSearch()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="search-modal-results custom-scroll">
+        @if (searchQuery() && searchFilteredNav().length === 0) {
+          <div class="search-no-results">
+            <span class="material-symbols-outlined">search_off</span>
+            <p>No matching pages found for "{{ searchQuery() }}"</p>
+          </div>
+        } @else {
+          <div class="search-group-label">Quick Navigation</div>
+          @for (item of (searchQuery() ? searchFilteredNav() : navGroups()[0].items); track item.path) {
+            <div class="search-result-item" (click)="navigateSearch(item.path)">
+              <span class="material-symbols-outlined search-item-icon">{{ item.icon }}</span>
+              <span class="search-item-label">{{ item.label }}</span>
+              <span class="search-item-path">{{ item.path }}</span>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- 6. CHANGE PASSWORD MODAL                                                  -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="changePasswordModalOpen()"
+          [title]="auth.mustChangePassword() ? 'Password Change Required' : 'Change Your Password'"
+          (closed)="!auth.mustChangePassword() && changePasswordModalOpen.set(false)">
+  
+  @if (auth.mustChangePassword()) {
+    <div class="alert-box alert-warning mb-4">
+      <span class="material-symbols-outlined">lock_clock</span>
+      <span>For your security, you must update your temporary password before accessing the system.</span>
+    </div>
+  }
+
+  <form [formGroup]="changePasswordForm" (ngSubmit)="submitChangePassword()">
+    @if (changePasswordError()) {
+      <div class="alert-box alert-danger mb-4">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ changePasswordError() }}</span>
+      </div>
+    }
+
+    <div class="form-group">
+      <label>Current Password</label>
+      <input type="password" class="form-control" formControlName="currentPassword" placeholder="Enter current password" />
+    </div>
+
+    <div class="form-group">
+      <label>New Password (min 6 characters)</label>
+      <input type="password" class="form-control" formControlName="newPassword" placeholder="Enter new secure password" />
+    </div>
+
+    <div class="form-group">
+      <label>Confirm New Password</label>
+      <input type="password" class="form-control" formControlName="confirmPassword" placeholder="Re-enter new password" />
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      @if (!auth.mustChangePassword()) {
+        <button type="button" class="btn btn-secondary" (click)="changePasswordModalOpen.set(false)">Cancel</button>
+      }
+      <button type="submit" class="btn btn-primary" [disabled]="changePasswordForm.invalid || changePasswordLoading()">
+        @if (changePasswordLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Updating...</span>
+        } @else {
+          <span>Update Password</span>
+        }
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- Confirm Modal Root -->
+<ss-confirm-modal></ss-confirm-modal>

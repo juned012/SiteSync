@@ -1,0 +1,504 @@
+<!-- src/app/features/audit/audit.component.html -->
+<div class="audit-page-container animate-page">
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 1. AUDIT KPI METRICS DECK                                                  -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="audit-kpi-grid">
+    <div class="audit-kpi-card amber-glow">
+      <div class="kpi-icon-wrap amber">
+        <span class="material-symbols-outlined">history_toggle_off</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-number">{{ totalLogsCount() }}</div>
+        <div class="kpi-label">{{ auth.isSuperAdmin() ? 'Platform Events Logged' : 'Total Events Logged' }}</div>
+      </div>
+    </div>
+
+    <div class="audit-kpi-card green-glow">
+      <div class="kpi-icon-wrap green">
+        <span class="material-symbols-outlined">calendar_today</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-number">{{ todayEventsCount() }}</div>
+        <div class="kpi-label">Actions Today</div>
+      </div>
+    </div>
+
+    <div class="audit-kpi-card blue-glow">
+      <div class="kpi-icon-wrap blue">
+        <span class="material-symbols-outlined">group</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-number">{{ activeUsersCount() }}</div>
+        <div class="kpi-label">Active Operators</div>
+      </div>
+    </div>
+
+    <div class="audit-kpi-card red-glow">
+      <div class="kpi-icon-wrap red">
+        <span class="material-symbols-outlined">security</span>
+      </div>
+      <div class="kpi-content">
+        <div class="kpi-number">{{ securityEventsCount() }}</div>
+        <div class="kpi-label">Security & Auth Events</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 2. AUDIT CONTROLS & FILTER TOOLBAR                                         -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Search Input -->
+      <div class="input-icon-wrapper search-box">
+        <span class="material-symbols-outlined input-icon">search</span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search logs, actor, IP, details..."
+          [ngModel]="searchTerm()"
+          (ngModelChange)="onSearchChange($event)"
+        />
+        @if (searchTerm()) {
+          <button class="btn-clear-search" (click)="onSearchChange('')" title="Clear search">
+            <span class="material-symbols-outlined">cancel</span>
+          </button>
+        }
+      </div>
+
+      <!-- SuperAdmin Organization Switcher Dropdown -->
+      @if (auth.isSuperAdmin() && orgOptions().length > 0) {
+        <div class="filter-select-wrap org-filter-wrap">
+          <ss-custom-select
+            [options]="orgOptions()"
+            [ngModel]="selectedOrgId()"
+            (ngModelChange)="onOrgChange($event)"
+            placeholder="All Organizations"
+            icon="domain"
+            size="sm"
+          ></ss-custom-select>
+        </div>
+      }
+
+      <!-- Role Select -->
+      <div class="filter-select-wrap">
+        <ss-custom-select
+          [options]="roleOptions"
+          [ngModel]="selectedRole()"
+          (ngModelChange)="onRoleChange($event)"
+          placeholder="All Roles"
+          icon="badge"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      <!-- Entity Select -->
+      <div class="filter-select-wrap">
+        <ss-custom-select
+          [options]="entities"
+          [ngModel]="selectedEntity()"
+          (ngModelChange)="onEntityChange($event)"
+          placeholder="All Modules"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="All Modules"
+          icon="category"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      <!-- Action Select -->
+      <div class="filter-select-wrap">
+        <ss-custom-select
+          [options]="actions"
+          [ngModel]="selectedAction()"
+          (ngModelChange)="onActionChange($event)"
+          placeholder="All Actions"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="All Actions"
+          icon="bolt"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      <!-- Status Select -->
+      <div class="filter-select-wrap">
+        <ss-custom-select
+          [options]="statusOptions"
+          [ngModel]="selectedStatus()"
+          (ngModelChange)="onStatusChange($event)"
+          placeholder="All Results"
+          icon="tune"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      <!-- Date Range Select -->
+      <div class="filter-select-wrap">
+        <ss-custom-select
+          [options]="dateRangeOptions"
+          [ngModel]="selectedDateRange()"
+          (ngModelChange)="onDateRangeChange($event)"
+          placeholder="Date Range"
+          icon="event_available"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <button class="btn btn-ghost btn-sm reset-filter-btn" (click)="resetFilters()" title="Reset All Filters">
+          <span class="material-symbols-outlined">filter_alt_off</span>
+          <span>Reset</span>
+        </button>
+      }
+    </div>
+
+    <div class="header-actions-right">
+      <button class="btn btn-outline" (click)="exportCsv()" [disabled]="logs().length === 0" title="Export current audit log to CSV">
+        <span class="material-symbols-outlined">download</span>
+        <span>Export CSV</span>
+      </button>
+
+      <button class="btn btn-primary" (click)="loadLogs()" [disabled]="loading()" title="Fetch newest audit records">
+        <span class="material-symbols-outlined" [class.spin-icon]="loading()">refresh</span>
+        <span>Refresh</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Quick Entity Filter Pills Row -->
+  <div class="filter-pills-row">
+    <button
+      class="filter-pill"
+      [class.active]="selectedEntity() === ''"
+      (click)="onEntityChange('')"
+    >
+      All Modules
+    </button>
+
+    @for (pe of popularEntities; track pe) {
+      <button
+        class="filter-pill"
+        [class.active]="selectedEntity() === pe"
+        (click)="onEntityChange(pe)"
+      >
+        <span class="material-symbols-outlined pill-icon">{{ getEntityIcon(pe) }}</span>
+        <span>{{ pe }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 3. ERROR & LOADING SKELETONS                                              -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (error()) {
+    <div class="alert-box alert-danger mb-4">
+      <span class="material-symbols-outlined">error</span>
+      <div class="flex-1">{{ error() }}</div>
+      <button class="btn btn-sm btn-danger" (click)="loadLogs()">Retry</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="ss-card p-4">
+      <div class="skeleton-table">
+        <ss-skeleton height="32px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="94%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="98%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="91%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="96%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="88%"></ss-skeleton>
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 4. AUDIT LOGS TABLE & EMPTY STATE                                         -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && filteredLogs().length === 0) {
+    <ss-empty
+      icon="history"
+      title="No audit log events found"
+      subtitle="No activity matches your active search and filter criteria. You can reset filters to view all events."
+      actionLabel="Reset All Filters"
+      (action)="resetFilters()"
+    ></ss-empty>
+  }
+
+  @if (!loading() && filteredLogs().length > 0) {
+    <div class="ss-card audit-table-card">
+      <div class="table-responsive">
+        <table class="ss-table audit-table">
+          <thead>
+            <tr>
+              <th style="width: 140px;">Timestamp</th>
+              <th style="width: 220px;">Actor / User</th>
+              <th style="width: 150px;">Action</th>
+              <th style="width: 160px;">Target Entity</th>
+              <th>Changes / Event Details</th>
+              <th style="width: 90px; text-align: center;">Status</th>
+              <th style="width: 120px;">Origin IP</th>
+              <th style="width: 60px; text-align: center;">Inspect</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of filteredLogs(); track log.id) {
+              <tr class="audit-row" (click)="openDetailsModal(log)">
+                <!-- 1. Timestamp -->
+                <td class="timestamp-cell">
+                  <div class="timestamp-wrap">
+                    <span class="time-main">{{ log.createdAt | ssDate:'short' }}</span>
+                    <span class="time-sub">{{ log.createdAt | ssDate:'time' }}</span>
+                  </div>
+                </td>
+
+                <!-- 2. Actor -->
+                <td class="actor-cell">
+                  <div class="actor-wrap">
+                    <ss-avatar [name]="log.userName || 'System'" [size]="30"></ss-avatar>
+                    <div class="actor-info">
+                      <div class="d-flex align-center gap-1">
+                        <span class="actor-name">{{ log.userName || 'System / Auto' }}</span>
+                        @if (log.userRole) {
+                          <span class="role-badge-sm" [ngClass]="getRoleBadgeClass(log.userRole)">{{ log.userRole }}</span>
+                        }
+                      </div>
+                      <span class="actor-org">{{ log.orgName || (log.orgId ? ('Org #' + log.orgId) : 'Global / Platform') }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- 3. Action -->
+                <td>
+                  <span class="audit-action-pill" [ngClass]="getActionBadgeClass(log.action, log.status)">
+                    <span class="action-dot"></span>
+                    {{ log.action }}
+                  </span>
+                </td>
+
+                <!-- 4. Target Entity -->
+                <td>
+                  <div class="audit-entity-tag">
+                    <span class="material-symbols-outlined entity-icon">{{ getEntityIcon(log.entity) }}</span>
+                    <span class="entity-title">{{ log.entity }}</span>
+                    @if (log.entityId) {
+                      <span class="entity-id-pill">#{{ log.entityId }}</span>
+                    }
+                  </div>
+                </td>
+
+                <!-- 5. Details Snippet -->
+                <td class="details-cell">
+                  <div class="details-snippet-box" [title]="getSummaryText(log.details)">
+                    <span class="details-text">{{ getSummaryText(log.details) }}</span>
+                  </div>
+                </td>
+
+                <!-- 6. Status -->
+                <td style="text-align: center;">
+                  <span class="status-indicator-badge" [class.success]="log.status === 'SUCCESS'" [class.failed]="log.status === 'FAILED'">
+                    <span class="material-symbols-outlined status-icon">
+                      {{ log.status === 'FAILED' ? 'error' : 'check_circle' }}
+                    </span>
+                    <span>{{ log.status || 'SUCCESS' }}</span>
+                  </span>
+                </td>
+
+                <!-- 7. IP Origin -->
+                <td>
+                  <span class="ip-address-tag">
+                    <span class="material-symbols-outlined ip-icon">lan</span>
+                    <span>{{ log.ipAddress || '127.0.0.1' }}</span>
+                  </span>
+                </td>
+
+                <!-- 8. Action Button -->
+                <td style="text-align: center;" (click)="$event.stopPropagation()">
+                  <button class="btn-inspect" (click)="openDetailsModal(log)" title="Inspect Full Event Payload">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination & Record Stats Footer -->
+      <div class="audit-pagination-footer">
+        <div class="pagination-summary">
+          <span>Showing <strong>{{ filteredLogs().length }}</strong> of <strong>{{ totalCount() }}</strong> audit events</span>
+        </div>
+
+        <div class="pagination-actions">
+          <div class="page-size-picker">
+            <span class="size-label">Per page:</span>
+            <ss-custom-select
+              [options]="pageSizeOptions"
+              [ngModel]="pageSize()"
+              (ngModelChange)="onPageSizeChange($event)"
+              size="sm"
+            ></ss-custom-select>
+          </div>
+
+          <div class="pager-buttons">
+            <button
+              class="btn btn-outline btn-icon-sm"
+              [disabled]="currentPage() <= 1"
+              (click)="onPageChange(currentPage() - 1)"
+              title="Previous Page"
+            >
+              <span class="material-symbols-outlined">chevron_left</span>
+            </button>
+            <span class="pager-current">Page {{ currentPage() }} of {{ totalPages() }}</span>
+            <button
+              class="btn btn-outline btn-icon-sm"
+              [disabled]="currentPage() >= totalPages()"
+              (click)="onPageChange(currentPage() + 1)"
+              title="Next Page"
+            >
+              <span class="material-symbols-outlined">chevron_right</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 5. AUDIT LOG DETAILS MODAL                                                -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <ss-modal
+    [open]="detailsModalOpen()"
+    [title]="'Audit Event #' + (selectedLog()?.id || '') + ' — ' + (selectedLog()?.action || '')"
+    size="lg"
+    (closed)="detailsModalOpen.set(false)"
+  >
+    @if (selectedLog(); as log) {
+      <div class="audit-modal-content">
+        
+        <!-- Summary Alert Banner -->
+        <div class="audit-summary-banner">
+          <div class="summary-icon">
+            <span class="material-symbols-outlined">info</span>
+          </div>
+          <div class="summary-content">
+            <span class="summary-label">Executive Event Summary</span>
+            <p class="summary-text">{{ getSummaryText(log.details) }}</p>
+          </div>
+        </div>
+
+        <!-- Event Overview Cards -->
+        <div class="modal-info-grid">
+          <div class="info-card">
+            <span class="info-card-label">Actor / Operator</span>
+            <div class="d-flex align-center gap-2 mt-1">
+              <ss-avatar [name]="log.userName || 'System'" [size]="26"></ss-avatar>
+              <div class="d-flex flex-column">
+                <div class="d-flex align-center gap-1">
+                  <span class="fw-700 text-sm">{{ log.userName || 'System / Auto Trigger' }}</span>
+                  @if (log.userRole) {
+                    <span class="role-badge-sm" [ngClass]="getRoleBadgeClass(log.userRole)">{{ log.userRole }}</span>
+                  }
+                </div>
+                <span class="text-xs text-muted">{{ log.orgName || (log.orgId ? ('Org #' + log.orgId) : 'Global / Platform') }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <span class="info-card-label">Timestamp (UTC)</span>
+            <span class="info-card-val">{{ log.createdAt | ssDate:'medium' }}</span>
+          </div>
+
+          <div class="info-card">
+            <span class="info-card-label">Action & Entity</span>
+            <div class="d-flex align-center gap-2 mt-1">
+              <span class="audit-action-pill" [ngClass]="getActionBadgeClass(log.action, log.status)">
+                {{ log.action }}
+              </span>
+              <span class="fw-700 text-sm">{{ log.entity }}</span>
+              @if (log.entityId) {
+                <span class="entity-id-pill">#{{ log.entityId }}</span>
+              }
+            </div>
+          </div>
+
+          <div class="info-card">
+            <span class="info-card-label">Result & Security Origin IP</span>
+            <div class="d-flex align-center justify-between mt-1">
+              <span class="status-indicator-badge" [class.success]="log.status === 'SUCCESS'" [class.failed]="log.status === 'FAILED'">
+                <span class="material-symbols-outlined status-icon">
+                  {{ log.status === 'FAILED' ? 'error' : 'check_circle' }}
+                </span>
+                <span>{{ log.status || 'SUCCESS' }}</span>
+              </span>
+              <span class="info-card-val font-mono">{{ log.ipAddress || '127.0.0.1 (Localhost / Internal)' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════════════════ -->
+        <!-- PAYLOAD DIFFS SECTION (Visual Before / After)                      -->
+        <!-- ══════════════════════════════════════════════════════════════════ -->
+        @if (hasDiffs(log.details)) {
+          <div class="diffs-section mb-4">
+            <div class="section-title-row mb-2">
+              <span class="material-symbols-outlined text-amber font-lg">difference</span>
+              <h4 class="section-title">Modified Field Diffs (Before ➔ After)</h4>
+            </div>
+
+            <div class="diff-cards-grid">
+              @for (key of getDiffKeys(log.details); track key) {
+                @let item = getDiffItem(log.details, key);
+                <div class="diff-card">
+                  <div class="diff-field-header">
+                    <span class="diff-field-icon material-symbols-outlined">edit_attributes</span>
+                    <span class="diff-field-name">{{ key }}</span>
+                  </div>
+                  <div class="diff-values-flow">
+                    <div class="diff-val old-val">
+                      <span class="diff-badge before-badge">BEFORE</span>
+                      <span class="diff-val-text font-mono">{{ formatValue(item.old) }}</span>
+                    </div>
+                    <div class="diff-arrow-icon">
+                      <span class="material-symbols-outlined">arrow_forward</span>
+                    </div>
+                    <div class="diff-val new-val">
+                      <span class="diff-badge after-badge">AFTER</span>
+                      <span class="diff-val-text font-mono">{{ formatValue(item.new) }}</span>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- ══════════════════════════════════════════════════════════════════ -->
+        <!-- EVENT PAYLOAD / RAW JSON SECTION                                   -->
+        <!-- ══════════════════════════════════════════════════════════════════ -->
+        <div class="payload-box-wrapper">
+          <div class="payload-header">
+            <div class="d-flex align-center gap-2">
+              <span class="material-symbols-outlined text-amber">data_object</span>
+              <span class="payload-title">Complete Event Payload & Data Snapshot</span>
+            </div>
+            <button class="btn-copy-payload" (click)="copyPayload(log.details)" title="Copy payload to clipboard">
+              <span class="material-symbols-outlined">content_copy</span>
+              <span>Copy JSON</span>
+            </button>
+          </div>
+          <pre class="payload-pre-code"><code>{{ formatDetailsJson(log.details) }}</code></pre>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="modal-footer-clean mt-4">
+          <button type="button" class="btn btn-secondary" (click)="detailsModalOpen.set(false)">Close Inspection</button>
+        </div>
+      </div>
+    }
+  </ss-modal>
+
+</div>

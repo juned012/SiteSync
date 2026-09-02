@@ -1,0 +1,237 @@
+<!-- src/app/features/material-requests/material-requests.component.html -->
+<div class="requests-page animate-page">
+
+  <!-- Header Controls -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Custom Project Site Filter -->
+      <div class="project-filter-wrap">
+        <ss-custom-select
+          class="project-filter-custom"
+          [options]="projects()"
+          [ngModel]="selectedProjectId()"
+          (ngModelChange)="onProjectFilter($event)"
+          placeholder="All Project Sites"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="All Project Sites"
+          icon="construction"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="city"
+          badgeKey="status"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      <!-- Status Filter Pills -->
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedStatus() === ''" (click)="onStatusFilter('')">All Requests</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'PENDING'" (click)="onStatusFilter('PENDING')">Pending</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'APPROVED'" (click)="onStatusFilter('APPROVED')">Approved</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'ISSUED'" (click)="onStatusFilter('ISSUED')">Issued</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'REJECTED'" (click)="onStatusFilter('REJECTED')">Rejected</button>
+      </div>
+    </div>
+
+    <div class="header-actions-right">
+      @if (auth.isSupervisorOrAbove()) {
+        <button class="btn btn-primary" (click)="openCreateModal()">
+          <span class="material-symbols-outlined">add_shopping_cart</span>
+          <span>New Material Request</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="table-responsive">
+      <div class="p-4">
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+      </div>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!loading() && requests().length === 0) {
+    <ss-empty
+      icon="move_to_inbox"
+      title="No material requisitions found"
+      subtitle="Site supervisors can create material requests which managers/contractors approve and issue."
+      [actionLabel]="auth.isSupervisorOrAbove() ? 'Create Material Request' : ''"
+      (action)="openCreateModal()"
+    ></ss-empty>
+  }
+
+  <!-- Requests Workflow Table -->
+  @if (!loading() && requests().length > 0) {
+    <div class="table-responsive">
+      <table class="ss-table">
+        <thead>
+          <tr>
+            <th>Material Requested</th>
+            <th>Project Site</th>
+            <th>Requested Qty</th>
+            <th>Issued Qty</th>
+            <th>Reason / Requirement</th>
+            <th>Status</th>
+            <th>Requested By / Date</th>
+            <th>Review Remarks</th>
+            <th style="text-align: right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of requests(); track r.id) {
+            <tr>
+              <td>
+                <div class="d-flex flex-column">
+                  <span class="fw-700">{{ r.materialName }}</span>
+                  <span class="text-xs text-muted">Requisition #{{ r.id }}</span>
+                </div>
+              </td>
+              <td>{{ r.projectName }}</td>
+              <td>
+                <span class="fw-800 text-amber">{{ r.requestedQty }}</span>
+              </td>
+              <td>
+                @if (r.issuedQty != null) {
+                  <span class="fw-700 text-success">{{ r.issuedQty }}</span>
+                } @else {
+                  <span class="text-muted text-xs">—</span>
+                }
+              </td>
+              <td>
+                <span class="text-sm">{{ r.reason }}</span>
+              </td>
+              <td>
+                <ss-badge [status]="r.status"></ss-badge>
+              </td>
+              <td>
+                <div class="d-flex flex-column">
+                  <span class="fw-600">{{ r.requestedByName || 'Supervisor' }}</span>
+                  <span class="text-xs text-muted">{{ r.createdAt | ssDate:'short' }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="text-xs text-muted">{{ r.reviewRemarks || '—' }}</span>
+              </td>
+              <td style="text-align: right">
+                @if (auth.isManagerOrAbove()) {
+                  <button class="btn btn-secondary btn-sm" (click)="openReviewModal(r)">
+                    <span class="material-symbols-outlined">rate_review</span>
+                    <span>Review</span>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- CREATE REQUEST MODAL                                                      -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="createModalOpen()" title="Create Site Material Requisition" size="md" (closed)="createModalOpen.set(false)">
+  <form [formGroup]="createForm" (ngSubmit)="submitCreate()">
+    <div class="form-group">
+      <label>Project / Site Destination *</label>
+      <ss-custom-select
+        formControlName="projectId"
+        [options]="projects()"
+        placeholder="Select Project / Site Destination"
+        valueKey="id"
+        labelKey="name"
+        subtextKey="city"
+        icon="construction"
+      ></ss-custom-select>
+      @if (projects().length === 0) {
+        <span class="text-xs text-amber mt-1 d-block">No projects found. Please create a project first.</span>
+      }
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Material SKU *</label>
+        <ss-custom-select
+          formControlName="materialId"
+          [options]="materials()"
+          placeholder="Select Material SKU"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="unit"
+          icon="inventory_2"
+        ></ss-custom-select>
+        @if (materials().length === 0) {
+          <span class="text-xs text-amber mt-1 d-block">No inventory materials found. Add material in Inventory first.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label>Requested Quantity *</label>
+        <input type="number" class="form-control" formControlName="quantity" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Reason / Specific Site Area *</label>
+      <textarea class="form-textarea" rows="3" formControlName="reason" placeholder="e.g. Required for structural slab pouring — Level 4 North Wing"></textarea>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
+        <span>Submit Requisition</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- REVIEW REQUEST MODAL                                                      -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="reviewModalOpen()" [title]="'Review Request — ' + (selectedRequest()?.materialName || '')" size="md" (closed)="reviewModalOpen.set(false)">
+  @if (selectedRequest(); as req) {
+    <div class="req-preview-box mb-4">
+      <div class="d-flex justify-between align-center mb-1">
+        <span class="fw-700 text-sm">{{ req.projectName }}</span>
+        <span class="badge badge-amber">{{ req.requestedQty }} Required</span>
+      </div>
+      <div class="text-xs text-muted">Requested by {{ req.requestedByName }} on {{ req.createdAt | ssDate }}</div>
+      <div class="text-xs text-secondary mt-2"><strong>Reason:</strong> {{ req.reason }}</div>
+    </div>
+  }
+
+  <form [formGroup]="reviewForm" (ngSubmit)="submitReview()">
+    <div class="form-group">
+      <label>Workflow Decision *</label>
+      <ss-custom-select
+        formControlName="status"
+        [options]="reviewStatusOptions"
+        placeholder="Select Workflow Decision"
+      ></ss-custom-select>
+    </div>
+
+    @if (reviewForm.value.status === 'ISSUED' || reviewForm.value.status === 'PARTIALLY_ISSUED') {
+      <div class="form-group">
+        <label>Issued Quantity (Units dispatched)</label>
+        <input type="number" class="form-control" formControlName="issuedQuantity" />
+      </div>
+    }
+
+    <div class="form-group">
+      <label>Manager Review Remarks</label>
+      <input type="text" class="form-control" formControlName="reviewRemarks" placeholder="e.g. Approved by Project Manager. Scheduled for dispatch by 08:00 tomorrow." />
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="reviewModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="reviewForm.invalid || actionLoading()">
+        <span>Save Decision</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>

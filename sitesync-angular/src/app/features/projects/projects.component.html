@@ -1,0 +1,503 @@
+<!-- src/app/features/projects/projects.component.html -->
+<div class="projects-page animate-page">
+
+  <!-- Header Actions Bar -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Search Input -->
+      <div class="input-icon-wrapper search-box">
+        <span class="material-symbols-outlined input-icon">search</span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search projects, client, code, city..."
+          [value]="searchTerm()"
+          (input)="onSearch($any($event.target).value)"
+        />
+      </div>
+
+      <!-- Status Filter Tabs -->
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedStatus() === ''" (click)="onFilterStatus('')">All</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'ACTIVE'" (click)="onFilterStatus('ACTIVE')">Active</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'PLANNED'" (click)="onFilterStatus('PLANNED')">Planned</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'ON_HOLD'" (click)="onFilterStatus('ON_HOLD')">On Hold</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'COMPLETED'" (click)="onFilterStatus('COMPLETED')">Completed</button>
+      </div>
+    </div>
+
+    <div class="header-actions-right">
+      <!-- Grid / Table View Mode Toggle -->
+      <div class="view-mode-toggle">
+        <button class="view-btn" [class.active]="viewMode() === 'grid'" (click)="viewMode.set('grid')" title="Grid View">
+          <span class="material-symbols-outlined">grid_view</span>
+        </button>
+        <button class="view-btn" [class.active]="viewMode() === 'table'" (click)="viewMode.set('table')" title="Table View">
+          <span class="material-symbols-outlined">table_rows</span>
+        </button>
+      </div>
+
+      @if (auth.isManagerOrAbove()) {
+        <button class="btn btn-primary" (click)="openCreateModal()">
+          <span class="material-symbols-outlined">add_business</span>
+          <span>New Project</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="projects-grid">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="ss-card">
+          <ss-skeleton height="24px" width="70%" class="mb-2"></ss-skeleton>
+          <ss-skeleton height="16px" width="40%" class="mb-4"></ss-skeleton>
+          <ss-skeleton height="80px" width="100%"></ss-skeleton>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!loading() && projects().length === 0) {
+    <ss-empty
+      icon="construction"
+      title="No projects found"
+      subtitle="There are no projects matching your search or filters."
+      [actionLabel]="auth.isManagerOrAbove() ? 'Create New Project' : ''"
+      (action)="openCreateModal()"
+    ></ss-empty>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 1. GRID VIEW                                                              -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && viewMode() === 'grid' && projects().length > 0) {
+    <div class="projects-grid">
+      @for (p of projects(); track p.id) {
+        <div class="ss-card project-card" (click)="openEditModal(p)">
+          <!-- Top Header: Code, Type, Title & Status -->
+          <div class="project-card-header">
+            <div class="project-title-box">
+              <div class="project-header-top">
+                <span class="project-code-tag">{{ p.projectCode || ('PRJ-' + p.id) }}</span>
+                <span class="project-type-tag">{{ p.projectType || 'Commercial' }}</span>
+              </div>
+              <h3 class="project-name ellipsis" [title]="p.name">{{ p.name }}</h3>
+            </div>
+            <ss-badge [status]="p.status"></ss-badge>
+          </div>
+
+          <!-- Metadata Chips: Client & Location -->
+          <div class="project-meta-chips">
+            <div class="meta-chip client-chip" [title]="'Client: ' + (p.clientName || 'Direct Client')">
+              <span class="material-symbols-outlined chip-icon">apartment</span>
+              <span class="chip-text ellipsis">{{ p.clientName || 'Direct Client' }}</span>
+            </div>
+            @if (p.city) {
+              <div class="meta-chip location-chip" [title]="'Location: ' + p.city">
+                <span class="material-symbols-outlined chip-icon">location_on</span>
+                <span class="chip-text ellipsis">{{ p.city }}</span>
+              </div>
+            }
+          </div>
+
+          <!-- Milestone Progress Bar -->
+          <div class="project-progress-box">
+            <div class="progress-header-row">
+              <div class="progress-title-wrap">
+                <span class="material-symbols-outlined progress-icon">trending_up</span>
+                <span class="progress-lbl">Milestone Progress</span>
+              </div>
+              <span class="progress-val">{{ p.progress }}%</span>
+            </div>
+            <ss-progress [progress]="p.progress" [status]="p.status" [showLabel]="false"></ss-progress>
+          </div>
+
+          <!-- Financial Budget & Spent Metrics Grid -->
+          <div class="project-finances-row">
+            <div class="finance-block budget-block">
+              <span class="finance-icon-wrap">
+                <span class="material-symbols-outlined">account_balance_wallet</span>
+              </span>
+              <div class="finance-content">
+                <div class="lbl">Total Budget</div>
+                <div class="val">{{ p.budget | inrFormat }}</div>
+              </div>
+            </div>
+            <div class="finance-block spent-block">
+              <span class="finance-icon-wrap amber-icon">
+                <span class="material-symbols-outlined">receipt_long</span>
+              </span>
+              <div class="finance-content">
+                <div class="lbl">Total Spent</div>
+                <div class="val text-amber">{{ p.totalExpenses | inrFormat }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer: Team Assigned Batch & Action Buttons -->
+          <div class="project-card-footer" (click)="$event.stopPropagation()">
+            <button class="team-assigned-batch" (click)="openTeamModal(p, $event)" title="Click to view and manage assigned team members">
+              <div class="batch-icon-cluster">
+                <span class="material-symbols-outlined batch-icon">groups</span>
+              </div>
+              <div class="batch-text-wrap">
+                <span class="batch-count">{{ p.teamCount }}</span>
+                <span class="batch-label">Team Assigned</span>
+              </div>
+              <span class="material-symbols-outlined batch-chevron">chevron_right</span>
+            </button>
+
+            <div class="card-action-buttons">
+              @if (auth.isManagerOrAbove()) {
+                <button class="btn-ghost btn-icon-sm action-edit-btn" (click)="openEditModal(p, $event)" title="Edit Project">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+              }
+              @if (auth.isAdmin()) {
+                <button class="btn-ghost btn-icon-sm text-danger action-delete-btn" (click)="deleteProject(p, $event)" title="Delete Project">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 2. TABLE VIEW                                                             -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && viewMode() === 'table' && projects().length > 0) {
+    <div class="table-responsive">
+      <table class="ss-table">
+        <thead>
+          <tr>
+            <th>Project</th>
+            <th>Client</th>
+            <th>Location</th>
+            <th>Budget / Spent</th>
+            <th>Progress</th>
+            <th>Status</th>
+            <th>Team</th>
+            <th style="text-align: right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of projects(); track p.id) {
+            <tr>
+              <td>
+                <div class="d-flex flex-column">
+                  <span class="fw-700">{{ p.name }}</span>
+                  <span class="text-muted text-xs">{{ p.projectCode || ('PRJ-' + p.id) }}</span>
+                </div>
+              </td>
+              <td>{{ p.clientName || '—' }}</td>
+              <td>{{ p.city || '—' }}</td>
+              <td>
+                <div class="d-flex flex-column">
+                  <span class="fw-600">{{ p.budget | inrFormat }}</span>
+                  <span class="text-xs text-amber">Spent: {{ p.totalExpenses | inrFormat }}</span>
+                </div>
+              </td>
+              <td style="min-width: 120px">
+                <ss-progress [progress]="p.progress" [status]="p.status"></ss-progress>
+              </td>
+              <td>
+                <ss-badge [status]="p.status"></ss-badge>
+              </td>
+              <td>
+                <button class="btn btn-secondary btn-sm" (click)="openTeamModal(p, $event)">
+                  <span class="material-symbols-outlined">group</span>
+                  <span>{{ p.teamCount }}</span>
+                </button>
+              </td>
+              <td style="text-align: right">
+                <div class="d-flex justify-end gap-1">
+                  <button class="btn-ghost btn-icon-sm" (click)="openEditModal(p, $event)">
+                    <span class="material-symbols-outlined">edit</span>
+                  </button>
+                  @if (auth.isAdmin()) {
+                    <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteProject(p, $event)">
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- CREATE PROJECT MODAL                                                      -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="createModalOpen()" title="Create New Construction Project" size="lg" (closed)="createModalOpen.set(false)">
+  <form [formGroup]="createForm" (ngSubmit)="submitCreate()">
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Project / Site Name *</label>
+        <input type="text" class="form-control" formControlName="name" placeholder="e.g. Skyline Financial Tower — Phase 2" />
+      </div>
+
+      <div class="form-group">
+        <label>Project Code / ID</label>
+        <div class="input-with-action">
+          <input
+            type="text"
+            class="form-control font-mono font-bold text-amber cursor-default"
+            formControlName="projectCode"
+            readonly
+            [placeholder]="generatingCode() ? 'Generating project code...' : 'e.g. PRJ-2026-001'"
+          />
+          <div class="input-action-buttons">
+            <button
+              type="button"
+              class="btn-input-action text-amber"
+              (click)="loadNextProjectCode()"
+              [title]="generatingCode() ? 'Generating project code...' : 'Generate / Refresh Project Code'"
+              [disabled]="generatingCode()"
+            >
+              <span class="material-symbols-outlined" [class.spin-icon]="generatingCode()">refresh</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>Client Name</label>
+        <input type="text" class="form-control" formControlName="clientName" placeholder="e.g. Harrison Global Properties" />
+      </div>
+      <div class="form-group">
+        <label>Client Phone</label>
+        <ss-phone-input formControlName="clientPhone"></ss-phone-input>
+      </div>
+      <div class="form-group">
+        <label>Client Email</label>
+        <input type="email" class="form-control" formControlName="clientEmail" placeholder="info@harrisonglobal.com" />
+      </div>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>Project Type</label>
+        <ss-custom-select
+          formControlName="projectType"
+          [options]="projectTypeOptions"
+          placeholder="Select Project Type"
+          icon="category"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Estimated Total Budget ($ / ₹) *</label>
+        <input type="number" class="form-control" formControlName="budget" placeholder="e.g. 1500000" />
+      </div>
+
+      <div class="form-group">
+        <label>Site City</label>
+        <input type="text" class="form-control" formControlName="city" placeholder="e.g. New York" />
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Project Start Date</label>
+        <input type="date" class="form-control" formControlName="startDate" />
+      </div>
+
+      <div class="form-group">
+        <label>Expected Handover Date</label>
+        <input type="date" class="form-control" formControlName="expectedEndDate" />
+      </div>
+    </div>
+
+    <div class="form-grid-1">
+      <div class="form-group">
+        <label>Site Address</label>
+        <input type="text" class="form-control" formControlName="address" placeholder="e.g. 450 Lexington Ave, Suite 1200" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Project Scope & Notes</label>
+      <textarea class="form-textarea" formControlName="description" placeholder="Project deliverables, structural notes, client requirements..."></textarea>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Creating...</span>
+        } @else {
+          <span>Create Project</span>
+        }
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- EDIT PROJECT MODAL                                                        -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="editModalOpen()" title="Edit Project Details" size="lg" (closed)="editModalOpen.set(false)">
+  <form [formGroup]="editForm" (ngSubmit)="submitEdit()">
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>Project Name *</label>
+        <input type="text" class="form-control" formControlName="name" />
+      </div>
+      <div class="form-group">
+        <label class="d-flex align-center justify-between">
+          <span>Project Code / ID</span>
+          <span class="text-xs text-muted d-flex align-center gap-1">
+            <span class="material-symbols-outlined" style="font-size: 13px;">lock</span>
+            Fixed
+          </span>
+        </label>
+        <div class="read-only-code-box font-mono font-bold text-amber">
+          <span class="material-symbols-outlined code-lock-icon">lock</span>
+          <span>{{ selectedProject()?.projectCode || ('PRJ-' + selectedProject()?.id) }}</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Status *</label>
+        <ss-custom-select
+          formControlName="status"
+          [options]="statusOptions"
+          placeholder="Select Status"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Progress Milestone (%): {{ editForm.value.progress }}%</label>
+        <input type="range" class="w-full" min="0" max="100" formControlName="progress" />
+      </div>
+
+      <div class="form-group">
+        <label>Budget (₹) *</label>
+        <input type="number" class="form-control" formControlName="budget" />
+      </div>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>Start Date</label>
+        <input type="date" class="form-control" formControlName="startDate" />
+      </div>
+      <div class="form-group">
+        <label>Expected Completion</label>
+        <input type="date" class="form-control" formControlName="expectedEndDate" />
+      </div>
+      <div class="form-group">
+        <label>Actual End Date</label>
+        <input type="date" class="form-control" formControlName="actualEndDate" />
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Client Name</label>
+        <input type="text" class="form-control" formControlName="clientName" />
+      </div>
+      <div class="form-group">
+        <label>City</label>
+        <input type="text" class="form-control" formControlName="city" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Description & Remarks</label>
+      <textarea class="form-textarea" formControlName="description"></textarea>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="editModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid || actionLoading()">
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Saving...</span>
+        } @else {
+          <span>Save Changes</span>
+        }
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- TEAM ASSIGNMENTS MODAL                                                    -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="teamModalOpen()" [title]="'Team Assigned — ' + (selectedProject()?.name || '')" size="md" (closed)="teamModalOpen.set(false)">
+  <!-- Assign User Selector -->
+  @if (auth.isManagerOrAbove()) {
+    <div class="assign-user-box mb-4">
+      <label class="fw-700 text-xs text-muted mb-2 d-block">ASSIGN NEW TEAM MEMBER</label>
+      <div class="d-flex gap-2 align-center">
+        <ss-custom-select
+          class="flex-1"
+          [options]="availableUsers()"
+          [ngModel]="selectedUserIdToAssign()"
+          (ngModelChange)="selectedUserIdToAssign.set($event)"
+          placeholder="Select an Employee or Worker..."
+          valueKey="id"
+          labelKey="fullName"
+          subtextKey="role"
+          icon="person"
+        ></ss-custom-select>
+        <button class="btn btn-primary btn-sm" [disabled]="!selectedUserIdToAssign()" (click)="assignUserToProject()">
+          <span class="material-symbols-outlined">person_add</span>
+          <span>Assign</span>
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Current Team List -->
+  <div class="team-list-section">
+    <div class="fw-700 text-xs text-muted mb-3">CURRENTLY ASSIGNED PERSONNEL ({{ projectTeam().length }})</div>
+    
+    @if (loadingTeam()) {
+      <div class="py-4 text-center text-muted">
+        <span class="material-symbols-outlined spin-icon">progress_activity</span>
+        <p class="text-xs mt-2">Loading assigned personnel...</p>
+      </div>
+    } @else if (projectTeam().length === 0) {
+      <div class="empty-team-box">
+        <span class="material-symbols-outlined">group_off</span>
+        <p>No workers or supervisors are assigned to this project yet.</p>
+      </div>
+    } @else {
+      <div class="assigned-team-items">
+        @for (m of projectTeam(); track m.id) {
+          <div class="team-person-row">
+            <div class="person-meta">
+              <span class="person-name">{{ m.userName || ('User #' + m.userId) }}</span>
+              <span class="badge badge-amber">{{ m.role || 'Personnel' }}</span>
+            </div>
+            @if (auth.isManagerOrAbove()) {
+              <button class="btn-ghost btn-icon-sm text-danger" (click)="unassignUser(m)" title="Remove from project">
+                <span class="material-symbols-outlined">person_remove</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="modal-actions-clean mt-6">
+    <button type="button" class="btn btn-secondary" (click)="teamModalOpen.set(false)">Done</button>
+  </div>
+</ss-modal>

@@ -1,0 +1,173 @@
+<div class="page-hd">
+  <div>
+    <h1 class="page-title">Finance</h1>
+    <p class="page-sub">Budgets, invoices & payments</p>
+  </div>
+  <button
+    class="btn-primary"
+    style="display: flex; align-items: center; gap: 6px"
+    (click)="openAddModal()"
+  >
+    <span class="material-icon" style="font-size: 18px">add</span> New Invoice
+  </button>
+</div>
+
+<div class="kpi-grid4" style="margin-bottom: 20px">
+  <ss-kpi
+    [value]="total() | inrFormat"
+    label="Total Invoiced"
+    icon="receipt_long"
+    iconColor="#6c63ff"
+  />
+  <ss-kpi
+    [value]="paid() | inrFormat"
+    label="Received"
+    icon="check_circle"
+    iconColor="#43e8a0"
+    trend="Paid"
+    [trendUp]="true"
+  />
+  <ss-kpi
+    [value]="pend() | inrFormat"
+    label="Outstanding"
+    icon="hourglass_empty"
+    iconColor="#ffa94d"
+  />
+  <ss-kpi
+    [value]="over() | inrFormat"
+    label="Overdue"
+    icon="warning_amber"
+    iconColor="#ff6b6b"
+    trend="Action"
+    [trendUp]="false"
+  />
+</div>
+
+<div class="card">
+  <div class="card-hd">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span class="material-icon" style="color: #ffa94d">request_quote</span>
+      <div class="card-title">Invoices ({{ invoices().length }})</div>
+    </div>
+    <ss-custom-select
+      [options]="statusFilterOptions"
+      [ngModel]="filter()"
+      (ngModelChange)="onFilter($event)"
+      placeholder="All Status"
+      size="sm"
+    ></ss-custom-select>
+  </div>
+  @if (loading()) {
+    <div class="loading-rows">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="shimmer-row"></div>
+      }
+    </div>
+  } @else if (invoices().length === 0) {
+    <ss-empty
+      emoji="🧾"
+      title="No invoices found"
+      subtitle="Generate and track project billings"
+      actionLabel="Create Invoice"
+      (action)="openAddModal()"
+    />
+  } @else {
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Client</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Issued</th>
+          <th>Due</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (inv of invoices(); track inv.id) {
+          <tr>
+            <td>
+              <span class="mono-id">INV-{{ inv.id }}</span>
+            </td>
+            <td>
+              <div style="font-weight: 500">{{ inv.clientName }}</div>
+              @if (inv.siteName) {
+                <div class="sub-text">{{ inv.siteName }}</div>
+              }
+            </td>
+            <td>
+              <span class="val-txt">{{ inv.amount | inrFormat }}</span>
+            </td>
+            <td><ss-pill [status]="inv.status" /></td>
+            <td class="date-txt">{{ inv.issueDate | ssDate }}</td>
+            <td class="date-txt">{{ inv.dueDate | ssDate }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+<ss-modal
+  [open]="showModal()"
+  title="New Invoice"
+  (closed)="showModal.set(false)"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="form-grid">
+      <div class="form-row">
+        <label class="form-label">Client</label>
+        <ss-custom-select
+          formControlName="clientId"
+          [options]="clients()"
+          placeholder="Select Client"
+          valueKey="id"
+          labelKey="name"
+          icon="apartment"
+        ></ss-custom-select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Site (optional)</label>
+        <ss-custom-select
+          formControlName="siteId"
+          [options]="sites()"
+          placeholder="Select Site (optional)"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="Select Site (optional)"
+          valueKey="id"
+          labelKey="name"
+          icon="construction"
+        ></ss-custom-select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Amount ($ / ₹)</label>
+        <input
+          class="form-input"
+          type="number"
+          formControlName="amount"
+          placeholder="e.g. 250000"
+        />
+      </div>
+      <div class="form-row">
+        <label class="form-label">Due Date</label>
+        <input class="form-input" type="date" formControlName="dueDate" />
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Notes</label>
+      <input
+        class="form-input"
+        formControlName="notes"
+        placeholder="e.g. Phase 2 milestone delivery billing"
+      />
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" (click)="showModal.set(false)">
+        Cancel
+      </button>
+      <button type="submit" class="btn-primary" [disabled]="form.invalid">
+        Create Invoice
+      </button>
+    </div>
+  </form>
+</ss-modal>

@@ -1,0 +1,99 @@
+// src/app/features/material-requests/material-requests.component.scss
+
+.requests-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   HEADER ACTIONS & FILTER TOOLBAR
+   ══════════════════════════════════════════════════════════════════════════ */
+.page-actions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.header-filters-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex: 1;
+
+  .project-filter-wrap {
+    width: 230px;
+
+    @media (max-width: 640px) {
+      width: 100%;
+    }
+
+    .project-filter-custom {
+      display: block;
+      width: 100%;
+    }
+  }
+}
+
+.filter-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: var(--r-full);
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  height: 36px;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: var(--brand-amber-subtle);
+    color: var(--brand-amber);
+    border-color: var(--brand-amber-border);
+  }
+
+  &.active {
+    background: var(--brand-amber-subtle);
+    color: var(--brand-amber);
+    border-color: var(--brand-amber-border);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+}
+
+.header-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+
+  @media (max-width: 768px) {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DETAIL & PREVIEW BOXES
+   ══════════════════════════════════════════════════════════════════════════ */
+.req-preview-box {
+  padding: 16px 18px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

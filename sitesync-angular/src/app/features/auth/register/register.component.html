@@ -1,0 +1,180 @@
+<!-- src/app/features/auth/register/register.component.html -->
+<div class="register-wrapper">
+  
+  <div class="glow-orb glow-top"></div>
+  <div class="glow-orb glow-bottom"></div>
+
+  <div class="register-card">
+    <!-- Header -->
+    <div class="register-header">
+      <div class="brand-block" routerLink="/login" title="Back to SiteSync Sign In">
+        <div class="brand-logo-box">
+          <ss-logo [size]="38"></ss-logo>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">SiteSync</span>
+          <span class="brand-sub">Contractor Onboarding</span>
+        </div>
+      </div>
+
+      <!-- Step Indicator -->
+      <div class="steps-indicator">
+        <div class="step-node" [class.active]="step() === 1" [class.completed]="step() === 2">
+          <div class="node-circle">
+            @if (step() === 2) {
+              <span class="material-symbols-outlined step-check-icon">check</span>
+            } @else {
+              <span>1</span>
+            }
+          </div>
+          <span class="node-label">Admin Profile</span>
+        </div>
+        <div class="step-line" [class.active]="step() === 2"></div>
+        <div class="step-node" [class.active]="step() === 2">
+          <div class="node-circle">2</div>
+          <span class="node-label">Company Details</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Alert -->
+    @if (error()) {
+      <div class="alert-banner alert-danger">
+        <span class="material-symbols-outlined alert-icon">error</span>
+        <span class="alert-text">{{ error() }}</span>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="register-form">
+      <!-- ── STEP 1: Personal & Security ─────────────────── -->
+      @if (step() === 1) {
+        <div class="step-content animate-page">
+          <div class="section-title-wrap">
+            <h2 class="section-heading">Contractor Admin Profile</h2>
+            <p class="section-subtext">You will be the primary administrator for your construction firm account.</p>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label">Full Name *</label>
+              <input type="text" class="form-control" formControlName="fullName" placeholder="e.g. Marcus Vance" autocomplete="name" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Email Address *</label>
+              <input type="email" class="form-control" formControlName="email" placeholder="marcus.vance@apexbuild.com" autocomplete="email" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Mobile Number *</label>
+            <ss-phone-input formControlName="phone"></ss-phone-input>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label">Password (min 8 chars, A-Z, a-z, 0-9, special) *</label>
+              <div class="input-icon-wrapper">
+                <input
+                  [type]="showPassword() ? 'text' : 'password'"
+                  class="form-control"
+                  formControlName="password"
+                  placeholder="e.g. Site#7392!x"
+                  autocomplete="new-password"
+                />
+                <button type="button" class="input-action-btn" (click)="toggleShowPassword()" tabindex="-1" title="Toggle password visibility">
+                  <span class="material-symbols-outlined">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Confirm Password *</label>
+              <input
+                [type]="showPassword() ? 'text' : 'password'"
+                class="form-control"
+                formControlName="confirmPassword"
+                placeholder="Re-enter password"
+                autocomplete="new-password"
+              />
+            </div>
+          </div>
+
+          <div class="form-actions-clean mt-6">
+            <a routerLink="/login" class="btn btn-ghost btn-action-back">
+              <span class="material-symbols-outlined">arrow_back</span>
+              <span>Back to Sign In</span>
+            </a>
+            <button type="button" class="btn btn-primary btn-action-next" (click)="nextStep()">
+              <span>Next: Company Details</span>
+              <span class="material-symbols-outlined">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- ── STEP 2: Company & Business Details ──────────── -->
+      @if (step() === 2) {
+        <div class="step-content animate-page">
+          <div class="section-title-wrap">
+            <h2 class="section-heading">Company & Site Details</h2>
+            <p class="section-subtext">Configure your construction company profile and billing information.</p>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label">Company / Firm Name *</label>
+              <input type="text" class="form-control" formControlName="companyName" placeholder="e.g. Apex Horizon Construction LLC" autocomplete="organization" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Tax ID / GST Number (Optional)</label>
+              <input type="text" class="form-control" formControlName="gstNumber" placeholder="e.g. TAX-94827104-B" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Registered Business Address</label>
+            <input type="text" class="form-control" formControlName="businessAddress" placeholder="e.g. 742 Evergreen Terrace, Suite 400" autocomplete="street-address" />
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label">City</label>
+              <input type="text" class="form-control" formControlName="city" placeholder="e.g. San Francisco, Denver, Chicago" autocomplete="address-level2" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">State / Province</label>
+              <input type="text" class="form-control" formControlName="state" placeholder="e.g. California, Colorado, Illinois" autocomplete="address-level1" />
+            </div>
+          </div>
+
+          <div class="trial-included-callout">
+            <span class="material-symbols-outlined trial-icon">verified</span>
+            <div class="trial-text">
+              <strong>Free 14-Day Pro Trial Included</strong>
+              <p>No credit card required. Full access to multi-site management, bulk attendance, material requests, and wage disbursement ledgers.</p>
+            </div>
+          </div>
+
+          <div class="form-actions-clean mt-6">
+            <button type="button" class="btn btn-secondary btn-action-back" (click)="prevStep()">
+              <span class="material-symbols-outlined">arrow_back</span>
+              <span>Back</span>
+            </button>
+            <button type="submit" class="btn btn-primary btn-action-submit" [disabled]="form.invalid || loading()">
+              @if (loading()) {
+                <span class="material-symbols-outlined spin-icon">progress_activity</span>
+                <span>Creating Account...</span>
+              } @else {
+                <span>Complete Registration & Launch</span>
+                <span class="material-symbols-outlined">rocket_launch</span>
+              }
+            </button>
+          </div>
+        </div>
+      }
+    </form>
+  </div>
+</div>

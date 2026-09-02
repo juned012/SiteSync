@@ -1,0 +1,63 @@
+# ==============================================================================
+# SiteSync — Production Git Ignore & Security Policy
+# Prevents accidental leaks of credentials, local environment files, build artifacts
+# ==============================================================================
+
+# ── Secrets & Local Environment Configs ───────────────────────
+*.env
+*.env.*
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+appsettings.Development.json
+appsettings.Local.json
+appsettings.Production.json
+secrets.json
+
+# ── .NET & Visual Studio Artifacts ────────────────────────────
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.vs/
+.vs/
+_ReSharper*/
+*.PublishProfiles/
+*.pubxml
+*.pfx
+*.cer
+*.key
+
+# ── Node.js & Angular Artifacts ───────────────────────────────
+node_modules/
+dist/
+.angular/
+.cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ── Local Scratch & Test Scripts ──────────────────────────────
+scratch/
+test_*.ps1
+test_*.sh
+test_*.bat
+*.log
+
+# ── IDEs & Operating System Files ─────────────────────────────
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.DS_Store
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini

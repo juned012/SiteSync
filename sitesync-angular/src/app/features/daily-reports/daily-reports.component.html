@@ -1,0 +1,268 @@
+<!-- src/app/features/daily-reports/daily-reports.component.html -->
+<div class="reports-page animate-page">
+
+  <!-- Header Actions -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Project Filter -->
+      <div class="project-filter-wrap">
+        <ss-custom-select
+          class="project-filter-custom"
+          [options]="projects()"
+          [ngModel]="selectedProjectId()"
+          (ngModelChange)="onProjectFilter($event)"
+          placeholder="All Project Sites"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="All Project Sites"
+          icon="construction"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="city"
+          badgeKey="status"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      <!-- Date Filter -->
+      <div class="input-icon-wrapper date-picker-box">
+        <span class="material-symbols-outlined input-icon">calendar_today</span>
+        <input
+          type="date"
+          class="form-control date-input"
+          [value]="selectedDate()"
+          (change)="onDateFilter($any($event.target).value)"
+          title="Filter by Report Date"
+        />
+      </div>
+    </div>
+
+    <div class="header-actions-right">
+      @if (auth.isSupervisorOrAbove()) {
+        <button class="btn btn-primary" (click)="openCreateModal()">
+          <span class="material-symbols-outlined">post_add</span>
+          <span>Submit Progress Report</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="reports-grid">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="ss-card">
+          <ss-skeleton height="24px" width="60%" class="mb-2"></ss-skeleton>
+          <ss-skeleton height="80px" width="100%"></ss-skeleton>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!loading() && reports().length === 0) {
+    <ss-empty
+      icon="history_edu"
+      title="No daily reports found"
+      subtitle="No site progress reports submitted for the chosen filters."
+      [actionLabel]="auth.isSupervisorOrAbove() ? 'Submit Today\'s Report' : ''"
+      (action)="openCreateModal()"
+    ></ss-empty>
+  }
+
+  <!-- Reports Cards Grid -->
+  @if (!loading() && reports().length > 0) {
+    <div class="reports-grid">
+      @for (r of reports(); track r.id) {
+        <div class="ss-card report-card" (click)="openDetailModal(r)">
+          <div class="report-card-header">
+            <div>
+              <h3 class="report-proj-name">{{ r.projectName }}</h3>
+              <span class="report-date-tag">
+                <span class="material-symbols-outlined">event</span>
+                {{ r.reportDate | ssDate }}
+              </span>
+            </div>
+            <div class="weather-badge">
+              <span class="material-symbols-outlined">
+                {{ r.weather === 'Rainy' ? 'rainy' : r.weather === 'Cloudy' ? 'cloud' : 'sunny' }}
+              </span>
+              <span>{{ r.weather || 'Normal' }}</span>
+            </div>
+          </div>
+
+          <div class="report-body-preview">
+            <div class="section-label">Work Completed:</div>
+            <p class="section-text ellipsis-3">{{ r.workCompleted }}</p>
+          </div>
+
+          <!-- Stats Row: Labour Count & Submitter -->
+          <div class="report-card-footer">
+            <div class="stat-pill">
+              <span class="material-symbols-outlined">group</span>
+              <span>{{ r.labourCount }} Labourers On Site</span>
+            </div>
+
+            <div class="d-flex align-center gap-2" (click)="$event.stopPropagation()">
+              <span class="submitted-by text-xs text-muted">By: {{ r.submittedByName || 'Supervisor' }}</span>
+              @if (auth.isAdmin()) {
+                <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteReport(r, $event)">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- SUBMIT DAILY REPORT MODAL                                                 -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="createModalOpen()" title="Submit Daily Site Progress Report" size="lg" (closed)="createModalOpen.set(false)">
+  <form [formGroup]="createForm" (ngSubmit)="submitCreate()">
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>Project / Site *</label>
+        <ss-custom-select
+          formControlName="projectId"
+          [options]="projects()"
+          placeholder="Select Project / Site"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="city"
+          icon="construction"
+        ></ss-custom-select>
+        @if (projects().length === 0) {
+          <span class="text-xs text-amber mt-1 d-block">No projects found. Please create a project first.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label>Report Date *</label>
+        <input type="date" class="form-control" formControlName="reportDate" />
+      </div>
+
+      <div class="form-group">
+        <label>Weather Conditions</label>
+        <ss-custom-select
+          formControlName="weatherCondition"
+          [options]="weatherOptions"
+          placeholder="Select Weather Condition"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Total Labour On-Site (Headcount) *</label>
+        <input type="number" class="form-control" formControlName="labourCount" />
+      </div>
+
+      <div class="form-group">
+        <label>Attendance Breakdown Summary</label>
+        <input type="text" class="form-control" formControlName="attendanceSummary" placeholder="e.g. 8 Structural Masons, 4 Certified Electricians, 3 Equipment Operators" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Work Completed Today *</label>
+      <textarea class="form-textarea" rows="3" formControlName="workCompleted" placeholder="List all major milestones and work completed today..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Work In Progress</label>
+      <textarea class="form-textarea" rows="2" formControlName="workInProgress" placeholder="Ongoing structural or finishing work..."></textarea>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Materials Used / Received Today</label>
+        <textarea class="form-textarea" rows="2" formControlName="materialsUsed" placeholder="e.g. 120 bags Portland Cement, 4 MT Structural Rebar"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Delays, Bottlenecks, or Hazards</label>
+        <textarea class="form-textarea" rows="2" formControlName="delaysOrIssues" placeholder="e.g. 45 min crane maintenance check, high wind safety hold"></textarea>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Planned Work for Tomorrow</label>
+      <textarea class="form-textarea" rows="2" formControlName="plannedTomorrow" placeholder="Next day work schedule and resource needs..."></textarea>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
+        <span>Submit Daily Report</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- REPORT DETAIL MODAL                                                       -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="detailModalOpen()" [title]="(selectedReport()?.projectName || 'Site Report') + ' — ' + (selectedReport()?.reportDate | ssDate)" size="lg" (closed)="detailModalOpen.set(false)">
+  @if (selectedReport(); as r) {
+    <div class="report-detail-body">
+      <div class="detail-meta-grid">
+        <div class="meta-item">
+          <span class="lbl">Report Date</span>
+          <span class="val">{{ r.reportDate | ssDate }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="lbl">Labour Count</span>
+          <span class="val fw-700 text-amber">{{ r.labourCount }} Personnel</span>
+        </div>
+        <div class="meta-item">
+          <span class="lbl">Weather</span>
+          <span class="val">{{ r.weather || 'Normal' }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="lbl">Submitted By</span>
+          <span class="val">{{ r.submittedByName || 'Supervisor' }}</span>
+        </div>
+      </div>
+
+      <div class="detail-section mt-4">
+        <h4 class="detail-section-title">Work Completed</h4>
+        <p class="detail-section-content">{{ r.workCompleted }}</p>
+      </div>
+
+      @if (r.workInProgress) {
+        <div class="detail-section mt-3">
+          <h4 class="detail-section-title">Work In Progress</h4>
+          <p class="detail-section-content">{{ r.workInProgress }}</p>
+        </div>
+      }
+
+      @if (r.plannedWork) {
+        <div class="detail-section mt-3">
+          <h4 class="detail-section-title">Planned Work for Tomorrow</h4>
+          <p class="detail-section-content">{{ r.plannedWork }}</p>
+        </div>
+      }
+
+      @if (r.materialsUsed) {
+        <div class="detail-section mt-3">
+          <h4 class="detail-section-title">Materials Used</h4>
+          <p class="detail-section-content">{{ r.materialsUsed }}</p>
+        </div>
+      }
+
+      @if (r.issues || r.delays) {
+        <div class="detail-section mt-3 alert-box alert-warning">
+          <h4 class="detail-section-title text-danger">Delays / Bottlenecks / Issues</h4>
+          <p class="detail-section-content">{{ r.issues || r.delays }}</p>
+        </div>
+      }
+    </div>
+  }
+
+  <div class="modal-actions-clean mt-6">
+    <button type="button" class="btn btn-secondary" (click)="detailModalOpen.set(false)">Close</button>
+  </div>
+</ss-modal>

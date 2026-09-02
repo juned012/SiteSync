@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: sitesync-api
+    runtime: docker
+    dockerfilePath: sitesync api/SiteSync.API/Dockerfile
+    dockerContext: sitesync api/SiteSync.API
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false

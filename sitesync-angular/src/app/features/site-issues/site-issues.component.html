@@ -1,0 +1,236 @@
+<!-- src/app/features/site-issues/site-issues.component.html -->
+<div class="issues-page animate-page">
+
+  <!-- Header Controls -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Custom Project Site Filter -->
+      <div class="project-filter-wrap">
+        <ss-custom-select
+          class="project-filter-custom"
+          [options]="projects()"
+          [ngModel]="selectedProjectId()"
+          (ngModelChange)="onProjectFilter($event)"
+          placeholder="All Project Sites"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="All Project Sites"
+          icon="construction"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="city"
+          badgeKey="status"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      <!-- Priority Filter Pills -->
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedPriority() === ''" (click)="onPriorityFilter('')">All Priority</button>
+        <button class="filter-pill" [class.active]="selectedPriority() === 'CRITICAL'" (click)="onPriorityFilter('CRITICAL')">Critical</button>
+        <button class="filter-pill" [class.active]="selectedPriority() === 'HIGH'" (click)="onPriorityFilter('HIGH')">High</button>
+        <button class="filter-pill" [class.active]="selectedPriority() === 'MEDIUM'" (click)="onPriorityFilter('MEDIUM')">Medium</button>
+      </div>
+
+      <!-- Status Filter Pills -->
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedStatus() === ''" (click)="onStatusFilter('')">All Status</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'OPEN'" (click)="onStatusFilter('OPEN')">Open</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'IN_PROGRESS'" (click)="onStatusFilter('IN_PROGRESS')">In Progress</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'RESOLVED'" (click)="onStatusFilter('RESOLVED')">Resolved</button>
+      </div>
+    </div>
+
+    <div class="header-actions-right">
+      @if (auth.isSupervisorOrAbove()) {
+        <button class="btn btn-primary" (click)="openCreateModal()">
+          <span class="material-symbols-outlined">report_problem</span>
+          <span>Report Issue / Hazard</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="table-responsive">
+      <div class="p-4">
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+      </div>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!loading() && issues().length === 0) {
+    <ss-empty
+      icon="verified"
+      title="No active site issues"
+      subtitle="No unresolved site issues or safety hazards reported matching your filters."
+      [actionLabel]="auth.isSupervisorOrAbove() ? 'Report Incident / Issue' : ''"
+      (action)="openCreateModal()"
+    ></ss-empty>
+  }
+
+  <!-- Issues Table -->
+  @if (!loading() && issues().length > 0) {
+    <div class="table-responsive">
+      <table class="ss-table">
+        <thead>
+          <tr>
+            <th>Issue Title</th>
+            <th>Project Site</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Reported By / Date</th>
+            <th>Assigned To</th>
+            <th>Resolution Notes</th>
+            <th style="text-align: right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (iss of issues(); track iss.id) {
+            <tr>
+              <td>
+                <div class="d-flex flex-column">
+                  <span class="fw-700">{{ iss.title }}</span>
+                  <span class="text-xs text-secondary ellipsis-2">{{ iss.description }}</span>
+                </div>
+              </td>
+              <td>{{ iss.projectName }}</td>
+              <td><ss-badge [status]="iss.priority"></ss-badge></td>
+              <td><ss-badge [status]="iss.status"></ss-badge></td>
+              <td>
+                <div class="d-flex flex-column">
+                  <span class="fw-600">{{ iss.reportedByName }}</span>
+                  <span class="text-xs text-muted">{{ iss.createdAt | ssDate:'short' }}</span>
+                </div>
+              </td>
+              <td>
+                @if (iss.assignedToName) {
+                  <div class="d-flex align-center gap-2">
+                    <ss-avatar [name]="iss.assignedToName" [size]="24"></ss-avatar>
+                    <span>{{ iss.assignedToName }}</span>
+                  </div>
+                } @else {
+                  <span class="text-muted text-xs">Unassigned</span>
+                }
+              </td>
+              <td>
+                <span class="text-xs text-secondary">{{ iss.resolutionNotes || 'Pending resolution' }}</span>
+              </td>
+              <td style="text-align: right">
+                <div class="d-flex justify-end gap-1">
+                  @if (auth.isManagerOrAbove() && iss.status !== 'RESOLVED' && iss.status !== 'CLOSED') {
+                    <button class="btn btn-secondary btn-sm" (click)="openResolveModal(iss)">
+                      <span class="material-symbols-outlined">task_alt</span>
+                      <span>Resolve</span>
+                    </button>
+                  }
+                  @if (auth.isAdmin()) {
+                    <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteIssue(iss)">
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- REPORT ISSUE MODAL                                                        -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="createModalOpen()" title="Report Site Issue or Hazard" size="md" (closed)="createModalOpen.set(false)">
+  <form [formGroup]="createForm" (ngSubmit)="submitCreate()">
+    <div class="form-group">
+      <label>Project / Site *</label>
+      <ss-custom-select
+        formControlName="projectId"
+        [options]="projects()"
+        placeholder="Select Project / Site"
+        valueKey="id"
+        labelKey="name"
+        subtextKey="city"
+        icon="construction"
+      ></ss-custom-select>
+      @if (projects().length === 0) {
+        <span class="text-xs text-amber mt-1 d-block">No projects found. Please create a project first.</span>
+      }
+    </div>
+
+    <div class="form-group">
+      <label>Issue Title *</label>
+      <input type="text" class="form-control" formControlName="title" placeholder="e.g. Perimeter safety barrier loose on Level 4 West Balcony" />
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Priority Severity *</label>
+        <ss-custom-select
+          formControlName="priority"
+          [options]="priorityOptions"
+          placeholder="Select Priority"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Assign To Personnel</label>
+        <ss-custom-select
+          formControlName="assignedTo"
+          [options]="workforce()"
+          placeholder="Unassigned"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="Unassigned"
+          valueKey="id"
+          labelKey="fullName"
+          subtextKey="role"
+          icon="person"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Detailed Description *</label>
+      <textarea class="form-textarea" rows="3" formControlName="description" placeholder="Exact location, safety risk, equipment involved..."></textarea>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
+        <span>Report Issue</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- RESOLVE ISSUE MODAL                                                       -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="resolveModalOpen()" [title]="'Resolve Issue — ' + (selectedIssue()?.title || '')" size="md" (closed)="resolveModalOpen.set(false)">
+  <form [formGroup]="resolveForm" (ngSubmit)="submitResolve()">
+    <div class="form-group">
+      <label>New Status *</label>
+      <ss-custom-select
+        formControlName="status"
+        [options]="resolveStatusOptions"
+        placeholder="Select New Status"
+      ></ss-custom-select>
+    </div>
+
+    <div class="form-group">
+      <label>Resolution Action & Notes *</label>
+      <textarea class="form-textarea" rows="3" formControlName="resolutionNotes" placeholder="Describe corrective measures taken, replacement parts, or structural fixes..."></textarea>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="resolveModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="resolveForm.invalid || actionLoading()">
+        <span>Save Resolution</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>

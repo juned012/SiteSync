@@ -1,0 +1,692 @@
+<!-- src/app/features/employees/employees.component.html -->
+<div class="employees-page animate-page">
+
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- HEADER CONTROLS & FILTERS                                                 -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Search Input -->
+      <div class="input-icon-wrapper search-box">
+        <span class="material-symbols-outlined input-icon">search</span>
+        <input type="text" class="form-control" placeholder="Search by name, skill, phone, ID..." [value]="searchTerm()"
+          (input)="onSearch($any($event.target).value)" />
+        @if (searchTerm()) {
+        <button class="btn-clear-search" (click)="clearSearch()" title="Clear search">
+          <span class="material-symbols-outlined">cancel</span>
+        </button>
+        }
+      </div>
+
+      <!-- Role Filter Pills -->
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedRole() === ''" (click)="onFilterRole('')">
+          <span>All Roles</span>
+        </button>
+        <button class="filter-pill" [class.active]="selectedRole() === 'MANAGER'" (click)="onFilterRole('MANAGER')">
+          <span class="material-symbols-outlined pill-icon">manage_accounts</span>
+          <span>Managers</span>
+        </button>
+        <button class="filter-pill" [class.active]="selectedRole() === 'SUPERVISOR'"
+          (click)="onFilterRole('SUPERVISOR')">
+          <span class="material-symbols-outlined pill-icon">badge</span>
+          <span>Supervisors</span>
+        </button>
+        <button class="filter-pill" [class.active]="selectedRole() === 'LABOUR'" (click)="onFilterRole('LABOUR')">
+          <span class="material-symbols-outlined pill-icon">engineering</span>
+          <span>Labourers</span>
+        </button>
+      </div>
+
+      <!-- Status Filter -->
+      <div class="status-select-wrap">
+        <ss-custom-select
+          [options]="statusFilterOptions"
+          [ngModel]="selectedStatus()"
+          (ngModelChange)="onFilterStatus($event)"
+          placeholder="All Statuses"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      @if (hasActiveFilters()) {
+      <button class="btn btn-ghost btn-sm reset-filter-btn" (click)="resetFilters()" title="Reset Filters">
+        <span class="material-symbols-outlined">filter_alt_off</span>
+        <span>Reset</span>
+      </button>
+      }
+    </div>
+
+    <div class="header-actions-right">
+      <!-- View Mode Toggle -->
+      <div class="view-mode-toggle">
+        <button type="button" class="view-btn" [class.active]="viewMode() === 'grid'" (click)="viewMode.set('grid')"
+          title="Grid Cards View">
+          <span class="material-symbols-outlined">grid_view</span>
+        </button>
+        <button type="button" class="view-btn" [class.active]="viewMode() === 'table'" (click)="viewMode.set('table')"
+          title="Table View">
+          <span class="material-symbols-outlined">table_rows</span>
+        </button>
+      </div>
+
+      @if (auth.isManagerOrAbove()) {
+      <button class="btn btn-primary" (click)="openCreateModal()">
+        <span class="material-symbols-outlined">person_add</span>
+        <span>Add Employee</span>
+      </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+  <div class="employees-grid">
+    @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+    <div class="ss-card">
+      <div class="d-flex align-center gap-3 mb-3">
+        <ss-skeleton height="48px" width="48px" borderRadius="50%"></ss-skeleton>
+        <div class="flex-1">
+          <ss-skeleton height="18px" width="60%" class="mb-1"></ss-skeleton>
+          <ss-skeleton height="14px" width="40%"></ss-skeleton>
+        </div>
+      </div>
+      <ss-skeleton height="14px" width="80%" class="mb-2"></ss-skeleton>
+      <ss-skeleton height="14px" width="50%" class="mb-4"></ss-skeleton>
+      <ss-skeleton height="36px" width="100%"></ss-skeleton>
+    </div>
+    }
+  </div>
+  }
+
+  <!-- Empty State -->
+  @if (!loading() && users().length === 0) {
+  <ss-empty icon="badge" title="No employees found"
+    subtitle="There are no workforce records matching your search or role filters."
+    [actionLabel]="auth.isManagerOrAbove() ? 'Add New Employee' : ''" (action)="openCreateModal()"></ss-empty>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- VIEW 1: MODERN WORKFORCE CARDS GRID                                       -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && users().length > 0 && viewMode() === 'grid') {
+  <div class="employees-grid">
+    @for (u of users(); track u.id) {
+    <div class="ss-card employee-card" [class.card-protected]="isProtectedAccount(u)"
+      (click)="!isProtectedAccount(u) && openEditModal(u)">
+      <!-- Top Card Row -->
+      <div class="emp-card-top">
+        <div class="avatar-status-wrapper">
+          <ss-avatar [name]="u.fullName" [size]="48"></ss-avatar>
+          <span class="status-indicator-dot" [class.active]="u.isActive"
+            [title]="u.isActive ? 'Active Worker' : 'Inactive Worker'"></span>
+        </div>
+
+        <div class="emp-identity min-w-0">
+          <div class="emp-name-row">
+            <h3 class="emp-name ellipsis">{{ u.fullName }}</h3>
+            <span class="emp-id-chip">#{{ u.id }}</span>
+          </div>
+          <span class="emp-handle text-xs text-muted">&#64;{{ u.username }}</span>
+        </div>
+
+        <div class="emp-role-badge-box">
+          @if (isProtectedAccount(u)) {
+          <span class="emp-role-pill role-protected"
+            title="This account is protected and cannot be managed from this page">
+            <span class="material-symbols-outlined role-icon">shield</span>
+            <span>{{ u.role === 'SUPER_ADMIN' ? 'SUPER ADMIN' : 'ADMIN' }}</span>
+          </span>
+          } @else {
+          <span class="emp-role-pill" [class.role-manager]="u.role === 'MANAGER'"
+            [class.role-supervisor]="u.role === 'SUPERVISOR'" [class.role-labour]="u.role === 'LABOUR'">
+            <span class="material-symbols-outlined role-icon">
+              {{ u.role === 'MANAGER' ? 'manage_accounts' : u.role === 'SUPERVISOR' ? 'badge' : 'engineering' }}
+            </span>
+            <span>{{ u.role }}</span>
+          </span>
+          }
+        </div>
+      </div>
+
+      <!-- Trade Skill & Assignment Strip -->
+      <div class="emp-tags-strip">
+        <div class="skill-tag">
+          <span class="material-symbols-outlined">handyman</span>
+          <span class="ellipsis">{{ u.skill || 'General Construction' }}</span>
+        </div>
+
+        @if (u.assignedProjects && u.assignedProjects.length > 0) {
+        <div class="projects-assigned-tag" [title]="u.assignedProjects.length + ' assigned projects'">
+          <span class="material-symbols-outlined">apartment</span>
+          <span>{{ u.assignedProjects.length }} {{ u.assignedProjects.length === 1 ? 'Site' : 'Sites' }}</span>
+        </div>
+        } @else {
+        <div class="projects-assigned-tag unassigned">
+          <span class="material-symbols-outlined">domain_disabled</span>
+          <span>Unassigned</span>
+        </div>
+        }
+      </div>
+
+      <!-- Contact Channels List -->
+      <div class="emp-contact-list">
+        @if (u.phone) {
+        <a [href]="'tel:' + u.phone" class="contact-item" (click)="$event.stopPropagation()" title="Call employee">
+          <span class="material-symbols-outlined">call</span>
+          <span class="ellipsis">{{ u.phone }}</span>
+        </a>
+        }
+        @if (u.email) {
+        <a [href]="'mailto:' + u.email" class="contact-item" (click)="$event.stopPropagation()" title="Send email">
+          <span class="material-symbols-outlined">mail</span>
+          <span class="ellipsis">{{ u.email }}</span>
+        </a>
+        }
+        @if (u.city || u.state) {
+        <div class="contact-item location" title="Location">
+          <span class="material-symbols-outlined">location_on</span>
+          <span class="ellipsis">{{ u.city || u.state }}</span>
+        </div>
+        }
+      </div>
+
+      <!-- Card Footer: Wage & Quick Actions -->
+      <div class="emp-card-footer">
+        <div class="wage-box">
+          <span class="wage-lbl">Daily Wage</span>
+          <span class="wage-val">{{ u.dailyWage | inrFormat }}<small>/day</small></span>
+        </div>
+
+        <div class="emp-actions-row" (click)="$event.stopPropagation()">
+          @if (isProtectedAccount(u)) {
+          <!-- Protected account — no actions available -->
+          <span class="protected-lock-badge" title="Protected system account">
+            <span class="material-symbols-outlined">lock</span>
+            <span>Protected</span>
+          </span>
+          } @else {
+          <!-- Quick Status Switch -->
+          <button class="status-toggle-pill" [class.active]="u.isActive" (click)="toggleUserStatus(u)"
+            [title]="'Click to ' + (u.isActive ? 'Deactivate' : 'Activate')">
+            <span class="toggle-dot"></span>
+            <span>{{ u.isActive ? 'Active' : 'Inactive' }}</span>
+          </button>
+
+          @if (auth.isManagerOrAbove()) {
+          <button class="btn-ghost btn-icon-sm" (click)="openEditModal(u)" title="Edit Profile">
+            <span class="material-symbols-outlined">edit</span>
+          </button>
+          }
+          @if (auth.isAdmin()) {
+          <button class="btn-ghost btn-icon-sm" (click)="openResetPwModal(u)" title="Reset Password">
+            <span class="material-symbols-outlined">lock_reset</span>
+          </button>
+          <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteUser(u)" title="Remove Member">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+          }
+          }
+        </div>
+      </div>
+    </div>
+    }
+  </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- VIEW 2: DIRECTORY DATA TABLE VIEW                                         -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && users().length > 0 && viewMode() === 'table') {
+  <div class="table-container ss-card p-0 overflow-hidden">
+    <table class="ss-table">
+      <thead>
+        <tr>
+          <th>Personnel</th>
+          <th>Role & Trade</th>
+          <th>Contact Channels</th>
+          <th>Assigned Sites</th>
+          <th>Daily Wage</th>
+          <th>Status</th>
+          <th style="text-align: right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of users(); track u.id) {
+        <tr class="clickable-row" [class.row-protected]="isProtectedAccount(u)"
+          (click)="!isProtectedAccount(u) && openEditModal(u)">
+          <td>
+            <div class="d-flex align-center gap-3">
+              <div class="avatar-status-wrapper">
+                <ss-avatar [name]="u.fullName" [size]="36"></ss-avatar>
+                <span class="status-indicator-dot small" [class.active]="u.isActive"></span>
+              </div>
+              <div class="d-flex flex-column">
+                <span class="fw-700 text-sm">{{ u.fullName }}</span>
+                <span class="text-muted text-xs">&#64;{{ u.username }} • #{{ u.id }}</span>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div class="d-flex flex-column gap-1">
+              @if (isProtectedAccount(u)) {
+              <span class="emp-role-pill table-pill role-protected">
+                <span class="material-symbols-outlined" style="font-size:13px">shield</span>
+                {{ u.role === 'SUPER_ADMIN' ? 'SUPER ADMIN' : 'ADMIN' }}
+              </span>
+              } @else {
+              <span class="emp-role-pill table-pill" [class.role-manager]="u.role === 'MANAGER'"
+                [class.role-supervisor]="u.role === 'SUPERVISOR'" [class.role-labour]="u.role === 'LABOUR'">
+                {{ u.role }}
+              </span>
+              }
+              <span class="text-muted text-xs">{{ u.skill || 'General' }}</span>
+            </div>
+          </td>
+          <td>
+            <div class="d-flex flex-column gap-0.5 text-xs">
+              @if (u.phone) {
+              <span class="text-primary">{{ u.phone }}</span>
+              }
+              @if (u.email) {
+              <span class="text-muted">{{ u.email }}</span>
+              }
+              @if (!u.phone && !u.email) {
+              <span class="text-muted">—</span>
+              }
+            </div>
+          </td>
+          <td>
+            @if (u.assignedProjects && u.assignedProjects.length > 0) {
+            <span class="badge badge-neutral">{{ u.assignedProjects.length }} Sites</span>
+            } @else {
+            <span class="text-muted text-xs">Unassigned</span>
+            }
+          </td>
+          <td>
+            <span class="fw-700 text-amber">{{ u.dailyWage | inrFormat }}</span>
+            <span class="text-muted text-xs">/day</span>
+          </td>
+          <td>
+            @if (isProtectedAccount(u)) {
+            <span class="protected-lock-badge" title="Protected system account">
+              <span class="material-symbols-outlined">lock</span>
+              <span>Protected</span>
+            </span>
+            } @else {
+            <button class="status-toggle-pill" [class.active]="u.isActive"
+              (click)="toggleUserStatus(u); $event.stopPropagation()"
+              [title]="'Click to ' + (u.isActive ? 'Deactivate' : 'Activate')">
+              <span class="toggle-dot"></span>
+              <span>{{ u.isActive ? 'Active' : 'Inactive' }}</span>
+            </button>
+            }
+          </td>
+          <td style="text-align: right" (click)="$event.stopPropagation()">
+            <div class="d-flex justify-end gap-1">
+              @if (!isProtectedAccount(u)) {
+              @if (auth.isManagerOrAbove()) {
+              <button class="btn-ghost btn-icon-sm" (click)="openEditModal(u)" title="Edit Profile">
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+              }
+              @if (auth.isAdmin()) {
+              <button class="btn-ghost btn-icon-sm" (click)="openResetPwModal(u)" title="Reset Password">
+                <span class="material-symbols-outlined">lock_reset</span>
+              </button>
+              <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteUser(u)" title="Delete User">
+                <span class="material-symbols-outlined">delete</span>
+              </button>
+              }
+              }
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- CREATE EMPLOYEE MODAL                                                     -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="createModalOpen()" title="Add New Employee / Worker" size="lg" (closed)="createModalOpen.set(false)">
+  <form [formGroup]="createForm" (ngSubmit)="submitCreate()">
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Full Name *</label>
+        <input type="text" class="form-control" formControlName="fullName" placeholder="e.g. Alex Wright" />
+      </div>
+
+      <div class="form-group">
+        <label>Username * (Login Identifier)</label>
+        <input type="text" class="form-control" formControlName="username" placeholder="e.g. alex.wright" />
+      </div>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>Role in Company *</label>
+        <ss-custom-select formControlName="role" [options]="roleOptions" placeholder="Select Role"></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Trade / Skill</label>
+        <input type="text" class="form-control" formControlName="skill"
+          placeholder="e.g. Master Mason, Lead Electrician, Structural Carpenter" />
+      </div>
+
+      <div class="form-group">
+        <label>Daily Wage Rate ($ / ₹) *</label>
+        <input type="number" class="form-control" formControlName="dailyWage" placeholder="e.g. 650" />
+      </div>
+    </div>
+
+    <!-- Row 3: Assigned Construction Projects / Sites Multi-Selector -->
+    <div class="form-group mb-3">
+      <div class="d-flex align-center justify-between mb-2">
+        <label class="mb-0 font-bold">Assigned Construction Projects / Sites ({{ createSelectedProjectIds().length }} selected)</label>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn-link text-xs text-amber" (click)="selectAllCreateProjects()">Select All</button>
+          <span class="text-muted text-xs">•</span>
+          <button type="button" class="btn-link text-xs text-muted" (click)="clearCreateProjects()">Clear All</button>
+        </div>
+      </div>
+
+      @if (projects().length === 0) {
+      <div class="text-xs text-muted p-2 border rounded bg-subtle">No active projects available to assign.</div>
+      } @else {
+      <div class="site-chips-grid">
+        @for (p of projects(); track p.id) {
+        <button
+          type="button"
+          class="site-select-chip"
+          [class.selected]="isCreateProjectSelected(p.id)"
+          (click)="toggleCreateProject(p.id)"
+        >
+          <span class="material-symbols-outlined chip-icon">
+            {{ isCreateProjectSelected(p.id) ? 'check_circle' : 'apartment' }}
+          </span>
+          <span class="chip-name">{{ p.name }}</span>
+          <span class="chip-code">{{ p.projectCode || ('PRJ-' + p.id) }}</span>
+        </button>
+        }
+      </div>
+      }
+    </div>
+
+    <!-- Row 4: Mobile Number & Email Address -->
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <ss-phone-input formControlName="phone"></ss-phone-input>
+      </div>
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" class="form-control" formControlName="email" placeholder="alex.wright@buildgroup.com" />
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Initial Login Password * (Auto-Generated)</label>
+        <div class="input-with-action">
+          <input
+            [type]="showCreatePassword() ? 'text' : 'password'"
+            class="form-control font-mono font-bold text-amber cursor-default"
+            formControlName="password"
+            readonly
+            placeholder="Generating password..."
+          />
+          <div class="input-action-buttons">
+            <button
+              type="button"
+              class="btn-input-action"
+              (click)="showCreatePassword.set(!showCreatePassword())"
+              [title]="showCreatePassword() ? 'Hide password' : 'Show password'"
+            >
+              <span class="material-symbols-outlined">{{ showCreatePassword() ? 'visibility_off' : 'visibility' }}</span>
+            </button>
+            <button
+              type="button"
+              class="btn-input-action"
+              (click)="copyToClipboard(createForm.value.password, 'Initial password')"
+              title="Copy password to clipboard"
+            >
+              <span class="material-symbols-outlined">content_copy</span>
+            </button>
+            <button
+              type="button"
+              class="btn-input-action text-amber"
+              (click)="generateCreatePassword()"
+              title="Generate new secure password"
+            >
+              <span class="material-symbols-outlined">refresh</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Joining Date</label>
+        <input type="date" class="form-control" formControlName="joiningDate" />
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Emergency Contact Name / Phone</label>
+        <input type="text" class="form-control" formControlName="emergencyContact"
+          placeholder="Sarah Wright +1 (555) 987-6543" />
+      </div>
+
+      <div class="form-group">
+        <label>City & State</label>
+        <input type="text" class="form-control" formControlName="city" placeholder="e.g. Seattle, WA" />
+      </div>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
+        @if (actionLoading()) {
+        <span class="material-symbols-outlined spin-icon">progress_activity</span>
+        <span>Creating Employee...</span>
+        } @else {
+        <span>Add Employee</span>
+        }
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- EDIT EMPLOYEE MODAL                                                       -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="editModalOpen()" [title]="'Edit Profile — ' + (selectedUser()?.fullName || '')" size="lg"
+  (closed)="editModalOpen.set(false)">
+  <form [formGroup]="editForm" (ngSubmit)="submitEdit()">
+    <!-- Row 0: Assigned Construction Projects / Sites Multi-Selector -->
+    <div class="form-group mb-4">
+      <div class="d-flex align-center justify-between mb-2">
+        <label class="mb-0 font-bold">Assigned Construction Projects / Sites ({{ editSelectedProjectIds().length }} assigned)</label>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn-link text-xs text-amber" (click)="selectAllEditProjects()">Select All</button>
+          <span class="text-muted text-xs">•</span>
+          <button type="button" class="btn-link text-xs text-muted" (click)="clearEditProjects()">Clear All</button>
+        </div>
+      </div>
+
+      @if (projects().length === 0) {
+      <div class="text-xs text-muted p-2 border rounded bg-subtle">No active projects available to assign.</div>
+      } @else {
+      <div class="site-chips-grid">
+        @for (p of projects(); track p.id) {
+        <button
+          type="button"
+          class="site-select-chip"
+          [class.selected]="isEditProjectSelected(p.id)"
+          (click)="toggleEditProject(p.id)"
+        >
+          <span class="material-symbols-outlined chip-icon">
+            {{ isEditProjectSelected(p.id) ? 'check_circle' : 'apartment' }}
+          </span>
+          <span class="chip-name">{{ p.name }}</span>
+          <span class="chip-code">{{ p.projectCode || ('PRJ-' + p.id) }}</span>
+        </button>
+        }
+      </div>
+      }
+    </div>
+
+    <!-- Row 1: Full Name + Role in Company -->
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Full Name *</label>
+        <input type="text" class="form-control" formControlName="fullName" placeholder="e.g. Alex Wright" />
+      </div>
+
+      <div class="form-group">
+        <label>Role in Company *</label>
+        <ss-custom-select formControlName="role" [options]="roleOptions" placeholder="Select Role"></ss-custom-select>
+      </div>
+    </div>
+
+    <!-- Row 2: Skill + Daily Wage -->
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Trade / Skill</label>
+        <input type="text" class="form-control" formControlName="skill"
+          placeholder="e.g. Electrician, Mason, Carpenter" />
+      </div>
+
+      <div class="form-group">
+        <label>Daily Wage Rate (₹ / Day) *</label>
+        <input type="number" class="form-control" formControlName="dailyWage" placeholder="e.g. 650" />
+      </div>
+    </div>
+
+    <!-- Row 3: Phone + Email -->
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <ss-phone-input formControlName="phone"></ss-phone-input>
+      </div>
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" class="form-control" formControlName="email" placeholder="e.g. alex@company.com" />
+      </div>
+    </div>
+
+    <!-- Row 4: City + State -->
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>City</label>
+        <input type="text" class="form-control" formControlName="city" placeholder="e.g. Mumbai" />
+      </div>
+
+      <div class="form-group">
+        <label>State</label>
+        <input type="text" class="form-control" formControlName="state" placeholder="e.g. Maharashtra" />
+      </div>
+    </div>
+
+    <!-- Row 5: Emergency Contact + Joining Date -->
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Emergency Contact</label>
+        <input type="text" class="form-control" formControlName="emergencyContact"
+          placeholder="Name & phone of emergency contact" />
+      </div>
+
+      <div class="form-group">
+        <label>Joining Date</label>
+        <input type="date" class="form-control" formControlName="joiningDate" />
+      </div>
+    </div>
+
+    <!-- Row 6: Full-width Address -->
+    <div class="form-group">
+      <label>Address</label>
+      <input type="text" class="form-control" formControlName="address" placeholder="Full residential address" />
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="editModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid || actionLoading()">
+        @if (actionLoading()) {
+        <span class="material-symbols-outlined spin-icon">progress_activity</span>
+        <span>Saving Changes...</span>
+        } @else {
+        <span>Save Changes</span>
+        }
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- RESET PASSWORD MODAL                                                      -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="resetPwModalOpen()" [title]="'Reset Password for ' + (selectedUser()?.fullName || '')" size="md"
+  (closed)="resetPwModalOpen.set(false)">
+  <form [formGroup]="resetPwForm" (ngSubmit)="submitResetPw()">
+    <div class="form-group">
+      <label>New Password (Auto-Generated) *</label>
+      <div class="input-with-action">
+        <input
+          [type]="showResetPassword() ? 'text' : 'password'"
+          class="form-control font-mono font-bold text-amber cursor-default"
+          formControlName="newPassword"
+          readonly
+          placeholder="Generating password..."
+        />
+        <div class="input-action-buttons">
+          <button
+            type="button"
+            class="btn-input-action"
+            (click)="showResetPassword.set(!showResetPassword())"
+            [title]="showResetPassword() ? 'Hide password' : 'Show password'"
+          >
+            <span class="material-symbols-outlined">{{ showResetPassword() ? 'visibility_off' : 'visibility' }}</span>
+          </button>
+          <button
+            type="button"
+            class="btn-input-action"
+            (click)="copyToClipboard(resetPwForm.value.newPassword, 'Reset password')"
+            title="Copy password to clipboard"
+          >
+            <span class="material-symbols-outlined">content_copy</span>
+          </button>
+          <button
+            type="button"
+            class="btn-input-action text-amber"
+            (click)="generateResetPassword()"
+            title="Generate new secure password"
+          >
+            <span class="material-symbols-outlined">refresh</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="d-flex align-center gap-2 cursor-pointer">
+        <input type="checkbox" formControlName="forceChangeOnLogin" />
+        <span>Require user to change password on their next login</span>
+      </label>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="resetPwModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="resetPwForm.invalid || actionLoading()">
+        <span>Reset Password</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>

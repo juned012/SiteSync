@@ -1,0 +1,325 @@
+<!-- src/app/features/attendance/attendance.component.html -->
+<div class="attendance-page animate-page">
+
+  <!-- Summary KPI Cards -->
+  @if (summary(); as s) {
+    <div class="kpi-grid">
+      <ss-kpi label="Present Days (Month)" [value]="s.presentDays" icon="check_circle" iconColor="#10b981" iconBg="rgba(16, 185, 129, 0.12)"></ss-kpi>
+      <ss-kpi label="Absent Days (Month)" [value]="s.absentDays" icon="cancel" iconColor="#ef4444" iconBg="rgba(239, 68, 68, 0.12)"></ss-kpi>
+      <ss-kpi label="Half Days / Leave" [value]="s.halfDays + s.leaveDays" icon="hourglass_bottom" iconColor="#f59e0b" iconBg="rgba(245, 158, 11, 0.12)"></ss-kpi>
+      <ss-kpi label="Total Hours Worked" [value]="s.totalHoursWorked + ' hrs'" icon="timer" iconColor="#3b82f6" iconBg="rgba(59, 130, 246, 0.12)"></ss-kpi>
+    </div>
+  }
+
+  <!-- Header Controls Bar -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Date Picker -->
+      <div class="input-icon-wrapper date-picker-box">
+        <span class="material-symbols-outlined input-icon">calendar_today</span>
+        <input
+          type="date"
+          class="form-control date-input"
+          [value]="selectedDate()"
+          (change)="onDateChange($any($event.target).value)"
+          title="Filter by Attendance Date"
+        />
+      </div>
+
+      <!-- Project Filter -->
+      <div class="project-filter-wrap">
+        <ss-custom-select
+          class="project-filter-custom"
+          [options]="projects()"
+          [ngModel]="selectedProjectId()"
+          (ngModelChange)="onProjectChange($event)"
+          placeholder="All Sites & Projects"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="All Sites & Projects"
+          icon="construction"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="city"
+          badgeKey="status"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      <!-- Status Filter Tabs -->
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedStatus() === ''" (click)="onStatusFilter('')">All</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'PRESENT'" (click)="onStatusFilter('PRESENT')">Present</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'ABSENT'" (click)="onStatusFilter('ABSENT')">Absent</button>
+        <button class="filter-pill" [class.active]="selectedStatus() === 'HALF_DAY'" (click)="onStatusFilter('HALF_DAY')">Half Day</button>
+      </div>
+    </div>
+
+    <div class="header-actions-right">
+      @if (auth.isSupervisorOrAbove()) {
+        <button class="btn btn-secondary" (click)="openSingleMarkModal()">
+          <span class="material-symbols-outlined">edit_note</span>
+          <span>Mark Individual</span>
+        </button>
+        <button class="btn btn-primary" (click)="openBulkModal()">
+          <span class="material-symbols-outlined">checklist</span>
+          <span>Bulk Attendance Roll</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="table-responsive">
+      <div class="p-4">
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+      </div>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!loading() && attendanceList().length === 0) {
+    <ss-empty
+      icon="fact_check"
+      title="No attendance records for this date"
+      subtitle="Attendance has not been logged for the selected date and project filter."
+      [actionLabel]="auth.isSupervisorOrAbove() ? 'Mark Bulk Roll-Call' : ''"
+      (action)="openBulkModal()"
+    ></ss-empty>
+  }
+
+  <!-- Attendance Table -->
+  @if (!loading() && attendanceList().length > 0) {
+    <div class="table-responsive">
+      <table class="ss-table">
+        <thead>
+          <tr>
+            <th>Personnel</th>
+            <th>Project Site</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Hours</th>
+            <th>Marked By</th>
+            <th>Notes</th>
+            <th style="text-align: right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (att of attendanceList(); track att.id) {
+            <tr>
+              <td>
+                <div class="d-flex align-center gap-3">
+                  <ss-avatar [name]="att.userName || 'Worker'" [size]="34"></ss-avatar>
+                  <span class="fw-700">{{ att.userName }}</span>
+                </div>
+              </td>
+              <td>{{ att.projectName || 'General / Unassigned' }}</td>
+              <td>{{ att.date | ssDate:'short' }}</td>
+              <td>
+                <ss-badge [status]="att.status"></ss-badge>
+              </td>
+              <td>
+                <span class="fw-600">{{ att.hoursWorked }} hrs</span>
+              </td>
+              <td>
+                <span class="text-muted text-xs">{{ att.markedByName || 'Supervisor' }}</span>
+              </td>
+              <td>
+                <span class="text-muted text-xs">{{ att.notes || '—' }}</span>
+              </td>
+              <td style="text-align: right">
+                @if (auth.isSupervisorOrAbove()) {
+                  <button class="btn-ghost btn-icon-sm" (click)="openSingleMarkModal(att)" title="Edit Attendance">
+                    <span class="material-symbols-outlined">edit</span>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- BULK ATTENDANCE MODAL WORKFLOW                                             -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="bulkModalOpen()" title="Bulk Labour Attendance Roll-Call" size="xl" (closed)="bulkModalOpen.set(false)">
+  <div class="bulk-modal-header-row mb-4">
+    <div class="d-flex gap-3 align-center flex-wrap flex-1">
+      <div>
+        <label class="filter-lbl">Attendance Date *</label>
+        <input type="date" class="form-control" [value]="bulkDate()" (change)="bulkDate.set($any($event.target).value)" />
+      </div>
+
+      <div>
+        <label class="filter-lbl">Site / Project *</label>
+        <ss-custom-select
+          [options]="projects()"
+          [ngModel]="bulkProjectId()"
+          (ngModelChange)="onBulkProjectChange($event)"
+          placeholder="Select Project Site..."
+          valueKey="id"
+          labelKey="name"
+          icon="construction"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <!-- Quick Batch Actions -->
+    <div class="d-flex gap-2 align-center">
+      <span class="text-xs text-muted fw-700">1-CLICK BATCH:</span>
+      <button type="button" class="btn btn-sm btn-secondary" (click)="setAllBulkStatus('PRESENT')">
+        <span class="material-symbols-outlined text-success">done_all</span>
+        <span>Mark All Present</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-secondary" (click)="setAllBulkStatus('HALF_DAY')">
+        <span>All Half Day</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-secondary" (click)="setAllBulkStatus('ABSENT')">
+        <span>All Absent</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Personnel Rows -->
+  <div class="table-responsive max-h-400 custom-scroll mb-4">
+    <table class="ss-table">
+      <thead>
+        <tr>
+          <th>Worker Name</th>
+          <th>Role & Trade</th>
+          <th>Attendance Status</th>
+          <th>Hours Worked</th>
+          <th>Notes / Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of bulkRows(); track row.userId; let i = $index) {
+          <tr>
+            <td>
+              <div class="d-flex align-center gap-2">
+                <ss-avatar [name]="row.userName" [size]="28"></ss-avatar>
+                <span class="fw-700">{{ row.userName }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="text-xs text-muted">{{ row.role }} • {{ row.skill || 'General' }}</span>
+            </td>
+            <td>
+              <div class="bulk-status-radio-group">
+                <label class="status-radio-opt" [class.selected]="row.status === 'PRESENT'">
+                  <input type="radio" [name]="'status_' + i" value="PRESENT" [checked]="row.status === 'PRESENT'" (change)="updateBulkRowStatus(i, 'PRESENT')" />
+                  <span>Present</span>
+                </label>
+                <label class="status-radio-opt" [class.selected]="row.status === 'HALF_DAY'">
+                  <input type="radio" [name]="'status_' + i" value="HALF_DAY" [checked]="row.status === 'HALF_DAY'" (change)="updateBulkRowStatus(i, 'HALF_DAY')" />
+                  <span>Half Day</span>
+                </label>
+                <label class="status-radio-opt" [class.selected]="row.status === 'ABSENT'">
+                  <input type="radio" [name]="'status_' + i" value="ABSENT" [checked]="row.status === 'ABSENT'" (change)="updateBulkRowStatus(i, 'ABSENT')" />
+                  <span>Absent</span>
+                </label>
+                <label class="status-radio-opt" [class.selected]="row.status === 'LEAVE'">
+                  <input type="radio" [name]="'status_' + i" value="LEAVE" [checked]="row.status === 'LEAVE'" (change)="updateBulkRowStatus(i, 'LEAVE')" />
+                  <span>Leave</span>
+                </label>
+              </div>
+            </td>
+            <td style="width: 110px">
+              <input type="number" class="form-control form-control-sm" min="0" max="24" [value]="row.hoursWorked" (input)="updateBulkRowHours(i, +$any($event.target).value)" />
+            </td>
+            <td>
+              <input type="text" class="form-control form-control-sm" placeholder="Optional notes" [(ngModel)]="row.notes" />
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="modal-actions-clean">
+    <button type="button" class="btn btn-secondary" (click)="bulkModalOpen.set(false)">Cancel</button>
+    <button type="button" class="btn btn-primary btn-lg" (click)="submitBulkAttendance()" [disabled]="bulkLoading() || bulkRows().length === 0">
+      @if (bulkLoading()) {
+        <span class="material-symbols-outlined spin-icon">progress_activity</span>
+        <span>Saving Roll-Call...</span>
+      } @else {
+        <span class="material-symbols-outlined">save</span>
+        <span>Submit Roll-Call for {{ bulkRows().length }} Personnel</span>
+      }
+    </button>
+  </div>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- SINGLE ATTENDANCE MARK MODAL                                              -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="markModalOpen()" title="Mark Individual Attendance" size="md" (closed)="markModalOpen.set(false)">
+  <form [formGroup]="markForm" (ngSubmit)="submitSingleMark()">
+    <div class="form-group">
+      <label>Employee / Worker *</label>
+      <ss-custom-select
+        formControlName="userId"
+        [options]="workforce()"
+        placeholder="Select Worker / Labourer"
+        valueKey="id"
+        labelKey="fullName"
+        subtextKey="role"
+        icon="person"
+      ></ss-custom-select>
+    </div>
+
+    <div class="form-group">
+      <label>Project / Site</label>
+      <ss-custom-select
+        formControlName="projectId"
+        [options]="projects()"
+        placeholder="General / No specific site"
+        [allowEmptyOption]="true"
+        emptyOptionLabel="General / No specific site"
+        valueKey="id"
+        labelKey="name"
+        subtextKey="city"
+        icon="construction"
+      ></ss-custom-select>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Date *</label>
+        <input type="date" class="form-control" formControlName="date" />
+      </div>
+
+      <div class="form-group">
+        <label>Status *</label>
+        <ss-custom-select
+          formControlName="status"
+          [options]="statusOptions"
+          placeholder="Select Status"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Hours Worked</label>
+      <input type="number" class="form-control" formControlName="hoursWorked" />
+    </div>
+
+    <div class="form-group">
+      <label>Notes</label>
+      <input type="text" class="form-control" formControlName="notes" placeholder="Notes on overtime, site area, or half day..." />
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="markModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="markForm.invalid || actionLoading()">
+        <span>Save Attendance</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>

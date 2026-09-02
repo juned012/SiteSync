@@ -1,0 +1,137 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  inject,
+  signal,
+} from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
+import { Router, RouterLink } from "@angular/router";
+import { AuthService } from "../../../core/services/auth.service";
+import { ThemeService } from "../../../core/services/theme.service";
+import { ToastService, SsPhoneInputComponent, LogoComponent } from "../../../shared/components/ui.components";
+import { strongPasswordValidator, PASSWORD_REQUIREMENTS_MSG } from "../../../core/utils/password.validator";
+
+@Component({
+  selector: "ss-register",
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, SsPhoneInputComponent, LogoComponent],
+  templateUrl: "./register.component.html",
+  styleUrl: "./register.component.scss",
+})
+export class RegisterComponent implements OnInit {
+  private auth = inject(AuthService);
+  private router = inject(Router);
+  theme = inject(ThemeService);
+  private toast = inject(ToastService);
+  private fb = inject(FormBuilder);
+
+  loading = signal(false);
+  error = signal("");
+  showPassword = signal(false);
+  step = signal<1 | 2>(1);
+
+  form = this.fb.group({
+    fullName: ["", [Validators.required, Validators.maxLength(200)]],
+    email: ["", [Validators.required, Validators.email, Validators.maxLength(200)]],
+    phone: ["", [Validators.required, Validators.maxLength(50)]],
+    password: [
+      "",
+      [
+        Validators.required,
+        Validators.minLength(8),
+        strongPasswordValidator(),
+        Validators.maxLength(100),
+      ],
+    ],
+    confirmPassword: ["", [Validators.required]],
+    companyName: ["", [Validators.required, Validators.maxLength(200)]],
+    businessAddress: ["", [Validators.maxLength(500)]],
+    city: ["", [Validators.maxLength(100)]],
+    state: ["", [Validators.maxLength(100)]],
+    gstNumber: ["", [Validators.maxLength(50)]],
+  });
+
+  ngOnInit() {
+    if (this.auth.isLoggedIn()) {
+      this.auth.redirectByRole(this.auth.role()!);
+    }
+  }
+
+  toggleShowPassword() {
+    this.showPassword.update((v) => !v);
+  }
+
+  nextStep() {
+    // Validate Step 1 fields
+    const { fullName, email, phone, password, confirmPassword } = this.form.controls;
+    if (fullName.invalid || email.invalid || phone.invalid || password.invalid || confirmPassword.invalid) {
+      fullName.markAsTouched();
+      email.markAsTouched();
+      phone.markAsTouched();
+      password.markAsTouched();
+      confirmPassword.markAsTouched();
+      if (password.invalid) {
+        this.error.set(PASSWORD_REQUIREMENTS_MSG);
+      } else {
+        this.error.set("Please complete all personal and security fields correctly.");
+      }
+      return;
+    }
+    if (this.form.value.password !== this.form.value.confirmPassword) {
+      this.error.set("Passwords do not match.");
+      return;
+    }
+    this.error.set("");
+    this.step.set(2);
+  }
+
+  prevStep() {
+    this.error.set("");
+    this.step.set(1);
+  }
+
+  submit() {
+    if (this.form.invalid) {
+      this.error.set("Please complete all required fields.");
+      return;
+    }
+    if (this.form.value.password !== this.form.value.confirmPassword) {
+      this.error.set("Passwords do not match.");
+      return;
+    }
+
+    this.loading.set(true);
+    this.error.set("");
+
+    const val = this.form.value;
+
+    this.auth
+      .registerContractor({
+        fullName: val.fullName!,
+        email: val.email!,
+        phone: val.phone!,
+        password: val.password!,
+        companyName: val.companyName!,
+        businessAddress: val.businessAddress || undefined,
+        city: val.city || undefined,
+        state: val.state || undefined,
+        gstNumber: val.gstNumber || undefined,
+      })
+      .subscribe({
+        next: () => {
+          this.loading.set(false);
+          this.toast.success("Welcome to SiteSync! Your organization and trial account are ready.");
+        },
+        error: (e) => {
+          this.loading.set(false);
+          this.error.set(
+            e?.error?.message ||
+              "Registration failed. Please verify that this email isn't already registered."
+          );
+        },
+      });
+  }
+}

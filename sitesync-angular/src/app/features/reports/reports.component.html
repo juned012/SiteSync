@@ -1,0 +1,298 @@
+<!-- src/app/features/reports/reports.component.html -->
+<div class="reports-page animate-page">
+
+  <!-- Header & Export Actions -->
+  <div class="page-actions-header no-print">
+    <div class="header-filters-left">
+      <!-- Report Type Tabs -->
+      <div class="tabs-nav-row">
+        <button class="tab-btn" [class.active]="selectedReportType() === 'projects'" (click)="setReportType('projects')">
+          <span class="material-symbols-outlined">construction</span>
+          <span>Projects</span>
+        </button>
+        <button class="tab-btn" [class.active]="selectedReportType() === 'wages'" (click)="setReportType('wages')">
+          <span class="material-symbols-outlined">payments</span>
+          <span>Wages</span>
+        </button>
+        <button class="tab-btn" [class.active]="selectedReportType() === 'expenses'" (click)="setReportType('expenses')">
+          <span class="material-symbols-outlined">receipt_long</span>
+          <span>Expenses</span>
+        </button>
+        <button class="tab-btn" [class.active]="selectedReportType() === 'attendance'" (click)="setReportType('attendance')">
+          <span class="material-symbols-outlined">fact_check</span>
+          <span>Attendance</span>
+        </button>
+        <button class="tab-btn" [class.active]="selectedReportType() === 'materials'" (click)="setReportType('materials')">
+          <span class="material-symbols-outlined">inventory_2</span>
+          <span>Inventory</span>
+        </button>
+      </div>
+
+      <!-- Custom Project Site Filter Dropdown -->
+      <ss-custom-select
+        class="project-select-custom"
+        [options]="projects()"
+        [ngModel]="selectedProjectId()"
+        (ngModelChange)="selectedProjectId.set($event); generateReport()"
+        placeholder="All Project Sites"
+        [allowEmptyOption]="true"
+        emptyOptionLabel="All Project Sites"
+        icon="construction"
+        valueKey="id"
+        labelKey="name"
+        subtextKey="city"
+        badgeKey="status"
+        size="sm"
+      ></ss-custom-select>
+    </div>
+
+    <!-- Export Buttons -->
+    <div class="header-actions-right">
+      <button class="btn btn-secondary" (click)="exportCsv()" [disabled]="loading() || isCurrentDataEmpty()" [title]="isCurrentDataEmpty() ? 'No data available to export' : 'Export CSV data'">
+        <span class="material-symbols-outlined">table_view</span>
+        <span>Export CSV</span>
+      </button>
+      <button class="btn btn-primary" (click)="exportPdf()" [disabled]="loading() || isCurrentDataEmpty()" [title]="isCurrentDataEmpty() ? 'No data available to print' : 'Export or print PDF report'">
+        <span class="material-symbols-outlined">picture_as_pdf</span>
+        <span>Export / Print PDF</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Printable Header Section (Shown when printing) -->
+  <div class="print-header">
+    <div class="print-brand">
+      <span class="brand-title">SiteSync Construction Management</span>
+      <span class="report-subtitle">Official Analytical Statement • Generated on {{ '' | ssDate }}</span>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="table-responsive ss-card">
+      <div class="p-4">
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 1. PROJECTS REPORT TABLE                                                  -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && selectedReportType() === 'projects') {
+    @if (projectsData().length === 0) {
+      <ss-empty
+        icon="construction"
+        title="No project records found"
+        subtitle="There are no active construction site projects matching your criteria."
+        actionLabel="Create First Project"
+        (action)="navigateTo('/projects')"
+      ></ss-empty>
+    } @else {
+      <div class="table-responsive ss-card">
+        <table class="ss-table">
+          <thead>
+            <tr>
+              <th>Project Site</th>
+              <th>Client</th>
+              <th>City</th>
+              <th>Total Budget</th>
+              <th>Actual Spent</th>
+              <th>Progress</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of projectsData(); track p.id) {
+              <tr>
+                <td class="fw-700">{{ p.name }}</td>
+                <td>{{ p.clientName || '—' }}</td>
+                <td>{{ p.city || '—' }}</td>
+                <td class="fw-700">{{ p.budget | inrFormat }}</td>
+                <td class="fw-700 text-amber">{{ p.totalExpenses | inrFormat }}</td>
+                <td style="min-width: 110px">
+                  <ss-progress [progress]="p.progress" [status]="p.status"></ss-progress>
+                </td>
+                <td><ss-badge [status]="p.status"></ss-badge></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 2. WAGES REPORT TABLE                                                     -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && selectedReportType() === 'wages') {
+    @if (wageData().length === 0) {
+      <ss-empty
+        icon="payments"
+        title="No wage records found"
+        subtitle="No workforce attendance or earned wages have been recorded for the selected site."
+        actionLabel="Manage Payments & Wages"
+        (action)="navigateTo('/payments')"
+      ></ss-empty>
+    } @else {
+      <div class="table-responsive ss-card">
+        <table class="ss-table">
+          <thead>
+            <tr>
+              <th>Worker</th>
+              <th>Trade / Skill</th>
+              <th>Daily Rate</th>
+              <th>Days Worked</th>
+              <th>Total Gross Earned</th>
+              <th>Paid Disbursed</th>
+              <th>Advance</th>
+              <th>Pending Wage Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (w of wageData(); track w.userId) {
+              <tr>
+                <td class="fw-700">{{ w.userName }}</td>
+                <td>Active Labour</td>
+                <td>{{ w.dailyWage | inrFormat }}/day</td>
+                <td>{{ w.daysWorked }} Present, {{ w.halfDays }} Half</td>
+                <td class="fw-700">{{ w.totalEarned | inrFormat }}</td>
+                <td class="fw-600 text-success">{{ w.totalPaid | inrFormat }}</td>
+                <td class="fw-600 text-warning">{{ w.advancePaid | inrFormat }}</td>
+                <td class="fw-800 text-danger">{{ w.pendingAmount | inrFormat }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 3. EXPENSES REPORT TABLE                                                  -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && selectedReportType() === 'expenses') {
+    @if (expenseData().length === 0) {
+      <ss-empty
+        icon="receipt_long"
+        title="No expense records found"
+        subtitle="No site expenditures or vendor invoices recorded for this project."
+        actionLabel="Record New Expense"
+        (action)="navigateTo('/expenses')"
+      ></ss-empty>
+    } @else {
+      <div class="table-responsive ss-card">
+        <table class="ss-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Project Site</th>
+              <th>Amount (₹)</th>
+              <th>Date</th>
+              <th>Payment Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of expenseData(); track e.id) {
+              <tr>
+                <td><span class="badge badge-amber">{{ e.category }}</span></td>
+                <td>{{ e.projectName }}</td>
+                <td class="fw-700 text-amber">{{ e.amount | inrFormat }}</td>
+                <td>{{ e.date | ssDate:'short' }}</td>
+                <td>{{ e.paymentMethod || 'CASH' }}</td>
+                <td>{{ e.description || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 4. ATTENDANCE REPORT TABLE                                                -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && selectedReportType() === 'attendance') {
+    @if (attendanceData().length === 0) {
+      <ss-empty
+        icon="fact_check"
+        title="No attendance records found"
+        subtitle="No labour attendance records marked within this date range."
+        actionLabel="Mark Attendance"
+        (action)="navigateTo('/attendance')"
+      ></ss-empty>
+    } @else {
+      <div class="table-responsive ss-card">
+        <table class="ss-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Worker</th>
+              <th>Project</th>
+              <th>Status</th>
+              <th>Hours Worked</th>
+              <th>Marked By</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of attendanceData(); track a.id) {
+              <tr>
+                <td>{{ a.date | ssDate:'short' }}</td>
+                <td class="fw-700">{{ a.userName }}</td>
+                <td>{{ a.projectName || 'General' }}</td>
+                <td><ss-badge [status]="a.status"></ss-badge></td>
+                <td>{{ a.hoursWorked }} hrs</td>
+                <td>{{ a.markedByName || 'Supervisor' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 5. INVENTORY REPORT TABLE                                                 -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && selectedReportType() === 'materials') {
+    @if (materialData().length === 0) {
+      <ss-empty
+        icon="inventory_2"
+        title="No material inventory found"
+        subtitle="No construction materials or stock records have been added to your inventory."
+        actionLabel="Add Materials"
+        (action)="navigateTo('/materials')"
+      ></ss-empty>
+    } @else {
+      <div class="table-responsive ss-card">
+        <table class="ss-table">
+          <thead>
+            <tr>
+              <th>Material SKU</th>
+              <th>Category</th>
+              <th>Available Quantity</th>
+              <th>Min Stock Level</th>
+              <th>Unit Price (₹)</th>
+              <th>Total Valuation (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of materialData(); track m.id) {
+              <tr>
+                <td class="fw-700">{{ m.name }}</td>
+                <td>{{ m.category }}</td>
+                <td class="fw-700 text-amber">{{ m.availableQty }} {{ m.unit }}</td>
+                <td>{{ m.minStockLevel }} {{ m.unit }}</td>
+                <td>{{ m.unitPrice | inrFormat }}</td>
+                <td class="fw-800 text-success">{{ (m.availableQty * m.unitPrice) | inrFormat }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

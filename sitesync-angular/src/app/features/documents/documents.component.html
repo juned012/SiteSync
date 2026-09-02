@@ -1,0 +1,324 @@
+<!-- src/app/features/documents/documents.component.html -->
+<div class="documents-page animate-page">
+
+  <!-- Header Controls -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Search Input -->
+      <div class="input-icon-wrapper search-box">
+        <span class="material-symbols-outlined input-icon">search</span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search documents, blueprints..."
+          [value]="searchTerm()"
+          (input)="onSearch($any($event.target).value)"
+        />
+        @if (searchTerm()) {
+          <button class="btn-clear-search" (click)="onSearch('')" title="Clear search">
+            <span class="material-symbols-outlined">cancel</span>
+          </button>
+        }
+      </div>
+
+      <!-- Project Filter -->
+      <div class="project-filter-wrap">
+        <ss-custom-select
+          class="project-filter-custom"
+          [options]="projects()"
+          [ngModel]="selectedProjectId()"
+          (ngModelChange)="onProjectFilter($event)"
+          placeholder="All Project Sites"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="All Project Sites"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="city"
+          badgeKey="status"
+          icon="construction"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedCategory() === ''" (click)="onCategoryFilter('')">All Categories</button>
+        @for (c of categories.slice(0, 5); track c) {
+          <button class="filter-pill" [class.active]="selectedCategory() === c" (click)="onCategoryFilter(c)">{{ c }}</button>
+        }
+      </div>
+    </div>
+
+    <div class="header-actions-right">
+      @if (auth.isSupervisorOrAbove()) {
+        <button class="btn btn-primary" (click)="openUploadModal()">
+          <span class="material-symbols-outlined">upload_file</span>
+          <span>Upload Document</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="documents-grid">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="ss-card">
+          <ss-skeleton height="24px" width="70%" class="mb-2"></ss-skeleton>
+          <ss-skeleton height="16px" width="40%" class="mb-4"></ss-skeleton>
+          <ss-skeleton height="40px" width="100%"></ss-skeleton>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!loading() && documents().length === 0) {
+    <ss-empty
+      icon="folder_open"
+      title="No documents or blueprints found"
+      subtitle="Store and organize architectural drawings, contracts, vendor bills, and site photos."
+      [actionLabel]="auth.isSupervisorOrAbove() ? 'Upload First Document' : ''"
+      (action)="openUploadModal()"
+    ></ss-empty>
+  }
+
+  <!-- Documents Grid -->
+  @if (!loading() && documents().length > 0) {
+    <div class="documents-grid">
+      @for (d of documents(); track d.id) {
+        <div class="ss-card doc-card" (click)="openPreview(d, $event)">
+          
+          <!-- Card Top: Uniform Square Asset Box & Category / Cloud Badges -->
+          <div class="doc-card-top">
+            <div class="doc-visual-wrap">
+              @if (isImage(d) && d.fileUrl) {
+                <div class="doc-thumb-preview">
+                  <img [src]="d.fileUrl" [alt]="d.fileName" loading="lazy" />
+                </div>
+              } @else if (isPdf(d) && getPdfThumbnailUrl(d)) {
+                <div class="doc-thumb-preview pdf-thumb">
+                  <img [src]="getPdfThumbnailUrl(d)!" [alt]="d.fileName" loading="lazy" />
+                  <span class="pdf-tag-overlay">PDF</span>
+                </div>
+              } @else {
+                <div class="doc-icon-box" [class.pdf]="isPdf(d)" [class.img]="isImage(d)">
+                  <span class="material-symbols-outlined">
+                    {{ isPdf(d) ? 'picture_as_pdf' : d.category === 'DRAWING' ? 'architecture' : d.category === 'PHOTO' ? 'photo_camera' : d.category === 'CONTRACT' ? 'contract' : 'description' }}
+                  </span>
+                </div>
+              }
+            </div>
+
+            <div class="doc-badges-wrap">
+              <span class="cloud-badge" title="Stored on Cloudinary CDN">
+                <span class="material-symbols-outlined cloud-icon">cloud_done</span>
+                <span>CDN</span>
+              </span>
+              <ss-badge [status]="d.category || 'INFO'" [label]="d.category || 'OTHER'"></ss-badge>
+            </div>
+          </div>
+
+          <!-- Card Body: Title, Project Name & File Metrics -->
+          <div class="doc-card-body">
+            <h3 class="doc-title" [title]="d.fileName">{{ d.fileName }}</h3>
+            <div class="doc-project-badge">
+              <span class="material-symbols-outlined project-mini-icon">location_city</span>
+              <span class="project-name-text">{{ d.projectName || 'General Site' }}</span>
+            </div>
+
+            <div class="doc-meta-row">
+              <span class="meta-pill">{{ d.fileSizeBytes | fileSize }}</span>
+              <span class="meta-dot">•</span>
+              <span class="meta-pill">{{ d.createdAt | ssDate:'short' }}</span>
+            </div>
+          </div>
+
+          <!-- Card Footer: Author & Action Buttons -->
+          <div class="doc-card-footer" (click)="$event.stopPropagation()">
+            <div class="doc-author-info" [title]="'Uploaded by ' + (d.uploadedByName || 'Team')">
+              <span class="material-symbols-outlined author-mini-icon">person</span>
+              <span class="author-name-text">{{ d.uploadedByName || 'Team' }}</span>
+            </div>
+
+            <div class="doc-actions-group">
+              <button class="btn-ghost btn-icon-sm" (click)="openPreview(d, $event)" title="Preview Drawing / Document">
+                <span class="material-symbols-outlined">visibility</span>
+              </button>
+              <button class="btn-ghost btn-icon-sm" (click)="openInNewTab(d, $event)" title="Open in New Tab">
+                <span class="material-symbols-outlined">open_in_new</span>
+              </button>
+              <button class="btn-ghost btn-icon-sm" (click)="copyCdnLink(d.fileUrl, $event)" title="Copy Cloudinary CDN URL">
+                <span class="material-symbols-outlined">link</span>
+              </button>
+              <button class="btn-ghost btn-icon-sm btn-download-action" (click)="downloadAsset(d, $event)" title="Download File Directly">
+                <span class="material-symbols-outlined">download</span>
+              </button>
+              @if (auth.isAdmin()) {
+                <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteDocument(d, $event)" title="Delete Document">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              }
+            </div>
+          </div>
+
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- ASSET PREVIEW MODAL                                                       -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="previewModalOpen()" [title]="previewDoc()?.fileName || 'Asset Preview'" size="lg" (closed)="closePreview()">
+  @if (previewDoc(); as doc) {
+    <div class="asset-preview-container">
+      <div class="preview-meta-bar">
+        <div class="meta-item">
+          <span class="meta-label">Category:</span>
+          <span class="meta-val">{{ doc.category || 'OTHER' }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Size:</span>
+          <span class="meta-val">{{ doc.fileSizeBytes | fileSize }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Uploaded:</span>
+          <span class="meta-val">{{ doc.createdAt | ssDate:'short' }}</span>
+        </div>
+        <div class="meta-actions">
+          <button class="btn btn-secondary btn-sm" (click)="openInNewTab(doc, $event)" title="Open Full Document in New Tab">
+            <span class="material-symbols-outlined">open_in_new</span>
+            <span>Open in Tab</span>
+          </button>
+          <button class="btn btn-secondary btn-sm" (click)="copyCdnLink(doc.fileUrl)">
+            <span class="material-symbols-outlined">link</span>
+            <span>Copy Link</span>
+          </button>
+          <button class="btn btn-primary btn-sm" (click)="downloadAsset(doc)">
+            <span class="material-symbols-outlined">download</span>
+            <span>Download</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="preview-viewport" [class.pdf-viewport]="isPdf(doc)">
+        @if (isImage(doc)) {
+          <img [src]="getAssetViewUrl(doc)" [alt]="doc.fileName" class="full-preview-image" />
+        } @else if (isPdf(doc)) {
+          <div class="pdf-viewer-wrapper">
+            <iframe [src]="getPdfPreviewUrl(doc) | safeUrl" class="pdf-preview-frame" title="PDF Document Viewer"></iframe>
+            <div class="pdf-fallback-hint">
+              <span>PDF not loading inside frame?</span>
+              <button type="button" class="btn-link-action" (click)="openInNewTab(doc, $event)">
+                <span class="material-symbols-outlined">open_in_new</span>
+                <span>Open in Full Tab</span>
+              </button>
+              <button type="button" class="btn-link-action" (click)="downloadAsset(doc, $event)">
+                <span class="material-symbols-outlined">download</span>
+                <span>Download PDF</span>
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="file-preview-fallback">
+            <span class="material-symbols-outlined fallback-icon">draft</span>
+            <h3>{{ doc.fileName }}</h3>
+            <p class="text-sm text-muted">This document format can be downloaded or inspected directly via the Cloudinary CDN link.</p>
+            <div class="fallback-actions mt-3">
+              <button class="btn btn-secondary" (click)="openInNewTab(doc, $event)">
+                <span class="material-symbols-outlined">open_in_new</span>
+                <span>Open Link</span>
+              </button>
+              <button class="btn btn-primary" (click)="downloadAsset(doc)">
+                <span class="material-symbols-outlined">download</span>
+                <span>Download File</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- UPLOAD DOCUMENT MODAL                                                     -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="uploadModalOpen()" title="Upload to Cloudinary CDN" size="md" (closed)="uploadModalOpen.set(false)">
+  <form [formGroup]="uploadForm" (ngSubmit)="submitUpload()">
+    
+    <!-- Drag & Drop Zone -->
+    <div
+      class="upload-dropzone"
+      [class.drag-over]="isDragOver()"
+      [class.has-file]="!!selectedFile()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      (click)="fileInput.click()"
+    >
+      <input #fileInput type="file" class="hidden-file-input" (change)="onFileSelected($event)" />
+      
+      @if (selectedFile(); as file) {
+        <div class="selected-file-info">
+          <span class="material-symbols-outlined file-ready-icon">task_alt</span>
+          <div class="file-details">
+            <div class="file-name">{{ file.name }}</div>
+            <div class="file-size text-xs text-muted">{{ file.size | fileSize }} • Ready for Cloudinary Upload</div>
+          </div>
+          <button type="button" class="btn-remove-file" (click)="$event.stopPropagation(); selectedFile.set(null)" title="Change file">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      } @else {
+        <div class="dropzone-content">
+          <div class="cloud-upload-icon-wrap">
+            <span class="material-symbols-outlined">cloud_upload</span>
+          </div>
+          <div class="dropzone-title">Click to upload or drag and drop</div>
+          <div class="dropzone-subtitle">Blueprints (PDF, DWG, CAD), Contracts, Spreadsheets, or Photos (Max 50 MB)</div>
+        </div>
+      }
+    </div>
+
+    <!-- Form Inputs -->
+    <div class="mt-4 form-grid-2">
+      <div class="form-group">
+        <label class="form-label">Project / Site <span class="required-star">*</span></label>
+        <ss-custom-select
+          [options]="projects()"
+          formControlName="projectId"
+          placeholder="Select Site / Project"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="city"
+          icon="location_city"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Category <span class="required-star">*</span></label>
+        <select class="form-select" formControlName="category">
+          @for (c of categories; track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="modal-actions-footer mt-4">
+      <button type="button" class="btn btn-secondary" (click)="uploadModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="!selectedFile() || uploadForm.invalid || actionLoading()">
+        @if (actionLoading()) {
+          <span class="spinner-sm"></span>
+          <span>Uploading to Cloud...</span>
+        } @else {
+          <span class="material-symbols-outlined">cloud_upload</span>
+          <span>Upload Asset</span>
+        }
+      </button>
+    </div>
+  </form>
+</ss-modal>

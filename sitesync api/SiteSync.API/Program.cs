@@ -1,0 +1,223 @@
+using DotNetEnv;
+using SiteSync.API.Auth;
+using SiteSync.API.Authorization;
+using SiteSync.API.Data;
+using SiteSync.API.Middleware;
+using SiteSync.API.Repositories.Interfaces;
+using SiteSync.API.Repositories.Implementations;
+using SiteSync.API.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using System.Text.Json.Serialization;
+
+Env.Load();
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ══════════════════════════════════════════════════════════════
+//  CORS (Production & Development Origins)
+// ══════════════════════════════════════════════════════════════
+var defaultOrigins = new[]
+{
+    "http://localhost:4200",
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://localhost:63234",
+    "http://localhost:63235"
+};
+
+var configOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+var envOrigins = (Environment.GetEnvironmentVariable("ALLOWED_ORIGINS") ?? "")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+var allowedOrigins = defaultOrigins
+    .Concat(configOrigins)
+    .Concat(envOrigins)
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy.WithOrigins(allowedOrigins)
+            .SetIsOriginAllowedToAllowWildcardSubdomains()
+            .AllowAnyMethod()
+            .AllowAnyHeader()
+            .AllowCredentials();
+    });
+});
+
+// ══════════════════════════════════════════════════════════════
+//  JSON + Controllers
+// ══════════════════════════════════════════════════════════════
+builder.Services.AddControllers()
+    .AddJsonOptions(opts =>
+    {
+        opts.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+        opts.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new() { Title = "SiteSync API", Version = "v1",
+        Description = "Construction & Civil Contract Management SaaS Platform API" });
+
+    // JWT auth in Swagger
+    c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Description = "Enter your JWT token"
+    });
+    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    {
+        {
+            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+            {
+                Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                {
+                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
+
+// ══════════════════════════════════════════════════════════════
+//  JWT Authentication
+// ══════════════════════════════════════════════════════════════
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? Environment.GetEnvironmentVariable("JWT_SECRET")
+    ?? Environment.GetEnvironmentVariable("Jwt__Key")
+    ?? "SiteSyncSuperSecretKey2026!@#$%^&*";
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "SiteSyncAPI";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "SiteSyncApp";
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
+
+// ── Authorization Policies ──────────────────────────────────
+builder.Services.AddAuthorization(Policies.ConfigurePolicies);
+
+// ══════════════════════════════════════════════════════════════
+//  Dependency Injection
+// ══════════════════════════════════════════════════════════════
+builder.Services.AddHttpContextAccessor();
+
+// Data Connection Factory
+builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
+
+// Core Auth & Identity
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddScoped<IPasswordService, PasswordService>();
+
+// Data Repositories
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IOrganizationRepository, OrganizationRepository>();
+builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
+builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+builder.Services.AddScoped<ITaskRepository, TaskRepository>();
+builder.Services.AddScoped<IExpenseRepository, ExpenseRepository>();
+builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
+builder.Services.AddScoped<IMaterialRepository, MaterialRepository>();
+builder.Services.AddScoped<IMaterialRequestRepository, MaterialRequestRepository>();
+builder.Services.AddScoped<IDailyReportRepository, DailyReportRepository>();
+builder.Services.AddScoped<ISiteIssueRepository, SiteIssueRepository>();
+builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
+builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+
+// Business Logic Services
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IOrganizationService, OrganizationService>();
+builder.Services.AddScoped<IProjectService, ProjectService>();
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<ITaskService, TaskService>();
+builder.Services.AddScoped<IExpenseService, ExpenseService>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IMaterialService, MaterialService>();
+builder.Services.AddScoped<IDailyReportService, DailyReportService>();
+builder.Services.AddScoped<ISiteIssueService, SiteIssueService>();
+builder.Services.AddScoped<ICloudinaryService, CloudinaryService>();
+builder.Services.AddScoped<IFileCompressorService, FileCompressorService>();
+builder.Services.AddScoped<IDocumentService, DocumentService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+
+// ══════════════════════════════════════════════════════════════
+//  BUILD APP
+// ══════════════════════════════════════════════════════════════
+var app = builder.Build();
+
+// ── Security Headers Middleware ─────────────────────────────
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
+    context.Response.Headers.Append("X-Frame-Options", "SAMEORIGIN");
+    context.Response.Headers.Append("X-XSS-Protection", "1; mode=block");
+    context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
+    await next();
+});
+
+// ── Middleware Pipeline ─────────────────────────────────────
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "SiteSync API v1"));
+}
+else
+{
+    app.UseHsts();
+}
+
+app.UseMiddleware<ExceptionMiddleware>();
+app.UseCors("AllowFrontend");
+app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
+
+// ── Health Check Endpoints (For Render / Monitoring) ────────
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow, service = "SiteSync API" }));
+app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow, service = "SiteSync API" }));
+
+app.MapControllers();
+
+// ── PostgreSQL Database Initialization & Seeding ────────────
+try
+{
+    DatabaseInitializer.Initialize(app.Configuration, app.Environment);
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"[DatabaseInitializer Warning]: {ex.Message}");
+}
+
+app.Run();

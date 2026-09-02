@@ -1,0 +1,406 @@
+<!-- src/app/features/materials/materials.component.html -->
+<div class="materials-page animate-page">
+
+  <!-- Header Controls & Filters -->
+  <div class="page-actions-header">
+    <div class="header-filters-left">
+      <!-- Tabs Switcher -->
+      <div class="tabs-nav-row">
+        <button class="tab-btn" [class.active]="activeTab() === 'stock'" (click)="activeTab.set('stock')">
+          <span class="material-symbols-outlined">inventory_2</span>
+          <span>Stock Inventory ({{ materials().length }})</span>
+        </button>
+        <button class="tab-btn" [class.active]="activeTab() === 'movements'" (click)="activeTab.set('movements')">
+          <span class="material-symbols-outlined">swap_vert</span>
+          <span>Movements In / Out ({{ movements().length }})</span>
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="input-icon-wrapper search-box">
+        <span class="material-symbols-outlined input-icon">search</span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search materials, codes, suppliers..."
+          [value]="searchTerm()"
+          (input)="onSearch($any($event.target).value)"
+        />
+        @if (searchTerm()) {
+          <button class="btn-clear-search" (click)="onSearch('')" title="Clear search">
+            <span class="material-symbols-outlined">cancel</span>
+          </button>
+        }
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedCategory() === ''" (click)="onCategoryFilter('')">All</button>
+        @for (c of categories.slice(0, 6); track c) {
+          <button class="filter-pill" [class.active]="selectedCategory() === c" (click)="onCategoryFilter(c)">{{ c }}</button>
+        }
+      </div>
+
+      @if (hasActiveFilters()) {
+        <button class="btn btn-ghost btn-sm reset-filter-btn" (click)="resetFilters()" title="Reset Filters">
+          <span class="material-symbols-outlined">filter_alt_off</span>
+          <span>Reset</span>
+        </button>
+      }
+    </div>
+
+    <div class="header-actions-right">
+      @if (auth.isManagerOrAbove()) {
+        <button class="btn btn-secondary" (click)="openMovementModal()">
+          <span class="material-symbols-outlined">swap_horiz</span>
+          <span>Stock In / Out</span>
+        </button>
+        <button class="btn btn-primary" (click)="openCreateModal()">
+          <span class="material-symbols-outlined">add_box</span>
+          <span>Add Material</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="table-responsive">
+      <div class="p-4">
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+      </div>
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 1. INVENTORY STOCK TAB                                                    -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && activeTab() === 'stock') {
+    @if (materials().length === 0) {
+      <ss-empty
+        icon="inventory_2"
+        title="No inventory materials found"
+        subtitle="Add materials to keep track of stock levels, minimum reorder thresholds, and movements."
+        [actionLabel]="auth.isManagerOrAbove() ? 'Add New Material' : ''"
+        (action)="openCreateModal()"
+      ></ss-empty>
+    } @else {
+      <div class="table-responsive">
+        <table class="ss-table">
+          <thead>
+            <tr>
+              <th>Material SKU</th>
+              <th>Category</th>
+              <th>Available Stock</th>
+              <th>Min Reorder Level</th>
+              <th>Unit Rate (₹)</th>
+              <th>Total Value (₹)</th>
+              <th>Storage Location</th>
+              <th>Stock Status</th>
+              <th style="text-align: right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of materials(); track m.id) {
+              <tr>
+                <td>
+                  <div class="d-flex flex-column">
+                    <span class="fw-700">{{ m.name }}</span>
+                    <span class="text-xs text-muted">{{ m.materialCode || ('MAT-' + m.id) }}</span>
+                  </div>
+                </td>
+                <td><span class="badge badge-neutral">{{ m.category }}</span></td>
+                <td>
+                  <span class="fw-800 text-amber">{{ m.availableQty }}</span>
+                  <span class="text-xs text-muted ml-1">{{ m.unit }}</span>
+                </td>
+                <td>{{ m.minStockLevel }} {{ m.unit }}</td>
+                <td>{{ m.unitPrice | inrFormat }}/{{ m.unit }}</td>
+                <td>
+                  <span class="fw-700">{{ (m.availableQty * m.unitPrice) | inrFormat }}</span>
+                </td>
+                <td>{{ m.storageLocation || 'Central Yard' }}</td>
+                <td>
+                  @if (m.isLowStock) {
+                    <span class="badge badge-danger">
+                      <span class="badge-dot"></span>
+                      Low Stock
+                    </span>
+                  } @else {
+                    <span class="badge badge-success">
+                      <span class="badge-dot"></span>
+                      In Stock
+                    </span>
+                  }
+                </td>
+                <td style="text-align: right">
+                  <div class="d-flex justify-end gap-1">
+                    @if (auth.isManagerOrAbove()) {
+                      <button class="btn-ghost btn-icon-sm" (click)="openMovementModal(m)" title="Record IN/OUT">
+                        <span class="material-symbols-outlined">swap_horiz</span>
+                      </button>
+                      <button class="btn-ghost btn-icon-sm" (click)="openEditModal(m)" title="Edit Material">
+                        <span class="material-symbols-outlined">edit</span>
+                      </button>
+                      <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteMaterial(m)" title="Delete Material">
+                        <span class="material-symbols-outlined">delete</span>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 2. MOVEMENTS AUDIT TAB                                                    -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (!loading() && activeTab() === 'movements') {
+    @if (movements().length === 0) {
+      <ss-empty
+        icon="history"
+        title="No stock movements recorded"
+        subtitle="Stock inwards and outwards movements will appear here for auditing."
+      ></ss-empty>
+    } @else {
+      <div class="table-responsive">
+        <table class="ss-table">
+          <thead>
+            <tr>
+              <th>Material</th>
+              <th>Movement Type</th>
+              <th>Quantity</th>
+              <th>Project Site</th>
+              <th>Date & Time</th>
+              <th>Recorded By</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (mv of movements(); track mv.id) {
+              <tr>
+                <td>
+                  <span class="fw-700">{{ mv.materialName || 'Material' }}</span>
+                </td>
+                <td>
+                  <span class="badge" [class.badge-success]="mv.movementType === 'IN'" [class.badge-danger]="mv.movementType === 'OUT'">
+                    {{ mv.movementType === 'IN' ? 'STOCK IN (+)' : 'STOCK OUT (-)' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="fw-800" [class.text-success]="mv.movementType === 'IN'" [class.text-danger]="mv.movementType === 'OUT'">
+                    {{ mv.movementType === 'IN' ? '+' : '-' }}{{ mv.quantity }}
+                  </span>
+                </td>
+                <td>{{ mv.projectName || 'Central Warehouse' }}</td>
+                <td>{{ mv.createdAt | ssDate:'short' }}</td>
+                <td>{{ mv.movedByName || 'Supervisor' }}</td>
+                <td>
+                  <span class="text-xs text-muted">{{ mv.notes || '—' }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- ADD MATERIAL MODAL                                                        -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="createModalOpen()" title="Add Material to Inventory" size="lg" (closed)="createModalOpen.set(false)">
+  <form [formGroup]="createForm" (ngSubmit)="submitCreate()">
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Material Name *</label>
+        <input type="text" class="form-control" formControlName="name" placeholder="e.g. Portland Composite Cement (Type I/II)" />
+      </div>
+
+      <div class="form-group">
+        <label>Material Code / SKU</label>
+        <input type="text" class="form-control" formControlName="materialCode" placeholder="e.g. CEM-PORT-01" />
+      </div>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>Category *</label>
+        <ss-custom-select
+          formControlName="category"
+          [options]="categories"
+          placeholder="Select Category"
+          icon="category"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Unit of Measure *</label>
+        <ss-custom-select
+          formControlName="unit"
+          [options]="unitOptions"
+          placeholder="Select Unit"
+          icon="straighten"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Unit Price ($ / ₹) *</label>
+        <input type="number" class="form-control" formControlName="unitPrice" />
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Initial Available Quantity *</label>
+        <input type="number" class="form-control" formControlName="availableQuantity" />
+      </div>
+
+      <div class="form-group">
+        <label>Minimum Reorder Stock Level *</label>
+        <input type="number" class="form-control" formControlName="minStockLevel" />
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Supplier / Vendor Name</label>
+        <input type="text" class="form-control" formControlName="supplierName" placeholder="e.g. Keystone Commercial Building Materials Inc." />
+      </div>
+
+      <div class="form-group">
+        <label>Storage Yard / Location</label>
+        <input type="text" class="form-control" formControlName="storageLocation" placeholder="e.g. North Terminal Logistics Yard B" />
+      </div>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
+        <span>Add Material</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- EDIT MATERIAL MODAL                                                       -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="editModalOpen()" title="Edit Material Specifications" size="lg" (closed)="editModalOpen.set(false)">
+  <form [formGroup]="editForm" (ngSubmit)="submitEdit()">
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Material Name *</label>
+        <input type="text" class="form-control" formControlName="name" />
+      </div>
+
+      <div class="form-group">
+        <label>Category *</label>
+        <ss-custom-select
+          formControlName="category"
+          [options]="categories"
+          placeholder="Select Category"
+          icon="category"
+        ></ss-custom-select>
+      </div>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label>Unit of Measure *</label>
+        <ss-custom-select
+          formControlName="unit"
+          [options]="unitOptions"
+          placeholder="Select Unit"
+          icon="straighten"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Min Stock Level *</label>
+        <input type="number" class="form-control" formControlName="minStockLevel" />
+      </div>
+
+      <div class="form-group">
+        <label>Unit Price (₹) *</label>
+        <input type="number" class="form-control" formControlName="unitPrice" />
+      </div>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="editModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid || actionLoading()">
+        <span>Save Changes</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- STOCK MOVEMENT (IN/OUT) MODAL                                             -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="movementModalOpen()" title="Record Stock In / Stock Out Movement" size="md" (closed)="movementModalOpen.set(false)">
+  <form [formGroup]="movementForm" (ngSubmit)="submitMovement()">
+    <div class="form-group">
+      <label>Material *</label>
+      <ss-custom-select
+        formControlName="materialId"
+        [options]="materials()"
+        placeholder="Select Material SKU"
+        valueKey="id"
+        labelKey="name"
+        subtextKey="category"
+        icon="inventory_2"
+      ></ss-custom-select>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Movement Type *</label>
+        <ss-custom-select
+          formControlName="movementType"
+          [options]="movementTypeOptions"
+          placeholder="Select Movement Type"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group">
+        <label>Quantity *</label>
+        <input type="number" class="form-control" formControlName="quantity" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Destination / Site Project (for OUT movements)</label>
+      <ss-custom-select
+        formControlName="projectId"
+        [options]="projects()"
+        placeholder="Central Yard / Unassigned"
+        [allowEmptyOption]="true"
+        emptyOptionLabel="Central Yard / Unassigned"
+        valueKey="id"
+        labelKey="name"
+        subtextKey="city"
+        icon="construction"
+      ></ss-custom-select>
+    </div>
+
+    <div class="form-group">
+      <label>Challan / Bill / Reference #</label>
+      <input type="text" class="form-control" formControlName="referenceNumber" placeholder="e.g. CH-2026-881" />
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="movementModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="movementForm.invalid || actionLoading()">
+        <span>Record Movement</span>
+      </button>
+    </div>
+  </form>
+</ss-modal>
