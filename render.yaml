@@ -2,8 +2,8 @@ services:
   - type: web
     name: sitesync-api
     runtime: docker
-    dockerfilePath: sitesync api/SiteSync.API/Dockerfile
-    dockerContext: sitesync api/SiteSync.API
+    dockerfilePath: Dockerfile
+    dockerContext: .
     plan: free
     region: oregon
     healthCheckPath: /health
@@ -16,5 +16,9 @@ services:
         generateValue: true
       - key: ALLOWED_ORIGINS
         sync: false
-      - key: CLOUDINARY_URL
+      - key: Cloudinary__CloudName
+        sync: false
+      - key: Cloudinary__ApiKey
+        sync: false
+      - key: Cloudinary__ApiSecret
         sync: false

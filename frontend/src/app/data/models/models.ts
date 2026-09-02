@@ -130,6 +130,7 @@ export interface Invoice {
   siteId?: number;
   siteName: string;
   amount: number;
+  issueDate?: string;
   dueDate: string;
   paidDate?: string;
   status: 'sent' | 'paid' | 'pending' | 'overdue';

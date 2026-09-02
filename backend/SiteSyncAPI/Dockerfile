@@ -2,12 +2,13 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# Copy project files and restore dependencies
-COPY ["SiteSync.API.csproj", "./"]
-RUN dotnet restore "SiteSync.API.csproj"
+# Copy project file and restore dependencies
+COPY ["backend/SiteSyncAPI/SiteSync.API.csproj", "backend/SiteSyncAPI/"]
+RUN dotnet restore "backend/SiteSyncAPI/SiteSync.API.csproj"
 
-# Copy source and publish
-COPY . .
+# Copy full backend source and publish
+COPY backend/SiteSyncAPI/ backend/SiteSyncAPI/
+WORKDIR "/src/backend/SiteSyncAPI"
 RUN dotnet publish "SiteSync.API.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 # ── Runtime Stage ─────────────────────────────────────────────
