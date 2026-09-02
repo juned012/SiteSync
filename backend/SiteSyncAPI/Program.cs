@@ -226,8 +226,37 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // ── Health Check Endpoints (For Render / Monitoring) ────────
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow, service = "SiteSync API" }));
-app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow, service = "SiteSync API" }));
+app.MapGet("/health", (IDbConnectionFactory dbFactory) =>
+{
+    try
+    {
+        using var conn = dbFactory.Create();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT 1";
+        cmd.ExecuteScalar();
+        return Results.Ok(new { status = "healthy", database = "connected", timestamp = DateTime.UtcNow, service = "SiteSync API" });
+    }
+    catch (Exception ex)
+    {
+        return Results.Json(new { status = "unhealthy", database = "failed", error = ex.Message, timestamp = DateTime.UtcNow }, statusCode: 503);
+    }
+});
+
+app.MapGet("/api/health", (IDbConnectionFactory dbFactory) =>
+{
+    try
+    {
+        using var conn = dbFactory.Create();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT 1";
+        cmd.ExecuteScalar();
+        return Results.Ok(new { status = "healthy", database = "connected", timestamp = DateTime.UtcNow, service = "SiteSync API" });
+    }
+    catch (Exception ex)
+    {
+        return Results.Json(new { status = "unhealthy", database = "failed", error = ex.Message, timestamp = DateTime.UtcNow }, statusCode: 503);
+    }
+});
 
 app.MapControllers();
 

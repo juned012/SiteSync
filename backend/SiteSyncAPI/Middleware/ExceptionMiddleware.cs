@@ -53,7 +53,7 @@ public class ExceptionMiddleware
         context.Response.StatusCode = statusCode;
 
         var response = ApiResponse<string>.Fail(
-            statusCode >= 500 ? "An internal server error occurred." : ex.Message
+            statusCode >= 500 ? $"Server error: {ex.Message}" : ex.Message
         );
 
         var json = JsonSerializer.Serialize(response, new JsonSerializerOptions
