@@ -16,8 +16,10 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 
-# Expose standard ASP.NET / Render port
+# Expose standard ASP.NET / Render port and prevent inotify exhaustion
 ENV ASPNETCORE_HTTP_PORTS=8080
+ENV DOTNET_USE_POLLING_FILE_WATCHER=1
+ENV DOTNET_EnableDiagnostics=0
 EXPOSE 8080
 
 ENTRYPOINT ["dotnet", "SiteSync.API.dll"]

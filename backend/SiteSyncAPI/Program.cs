@@ -11,6 +11,10 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Text.Json.Serialization;
 
+// Prevent Linux container inotify instance exhaustion (Render / Docker limit)
+Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "1");
+Environment.SetEnvironmentVariable("DOTNET_EnableDiagnostics", "0");
+
 Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
