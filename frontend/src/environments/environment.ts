@@ -1,5 +1,5 @@
-// src/environments/environment.ts
+// Auto-generated environment file - Do not edit directly
 export const environment = {
   production: false,
-  apiUrl: 'https://localhost:63234/api'   // proxied via proxy.conf.json → http://localhost:5000/api
+  apiUrl: 'https://localhost:63234/api'
 };
