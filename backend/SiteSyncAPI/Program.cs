@@ -42,8 +42,24 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins(allowedOrigins)
-            .SetIsOriginAllowedToAllowWildcardSubdomains()
+        policy.SetIsOriginAllowed(origin =>
+            {
+                if (string.IsNullOrWhiteSpace(origin)) return false;
+                try
+                {
+                    var uri = new Uri(origin);
+                    var host = uri.Host.ToLowerInvariant();
+                    return host == "localhost" ||
+                           host == "127.0.0.1" ||
+                           host.EndsWith("vercel.app") ||
+                           host.EndsWith("onrender.com") ||
+                           allowedOrigins.Any(ao => ao.TrimEnd('/').Equals(origin.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
+                }
+                catch
+                {
+                    return false;
+                }
+            })
             .AllowAnyMethod()
             .AllowAnyHeader()
             .AllowCredentials();
@@ -177,6 +193,9 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 // ══════════════════════════════════════════════════════════════
 var app = builder.Build();
 
+// ── Middleware Pipeline ─────────────────────────────────────
+app.UseCors("AllowFrontend");
+
 // ── Security Headers Middleware ─────────────────────────────
 app.Use(async (context, next) =>
 {
@@ -187,7 +206,6 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// ── Middleware Pipeline ─────────────────────────────────────
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -199,7 +217,6 @@ else
 }
 
 app.UseMiddleware<ExceptionMiddleware>();
-app.UseCors("AllowFrontend");
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
