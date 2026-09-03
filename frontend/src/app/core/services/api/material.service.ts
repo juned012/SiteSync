@@ -33,6 +33,10 @@ export class MaterialService {
     );
   }
 
+  getNextCode(): Observable<ApiResponse<string>> {
+    return this.http.get<ApiResponse<string>>(`${BASE}/materials/next-code`);
+  }
+
   create(dto: CreateMaterialDto): Observable<MaterialResponseDto> {
     return this.http.post<ApiResponse<MaterialResponseDto>>(`${BASE}/materials`, dto).pipe(
       map((res: any) => (res && res.data !== undefined ? res.data : res))

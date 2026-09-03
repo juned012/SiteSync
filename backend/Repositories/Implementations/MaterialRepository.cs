@@ -128,6 +128,27 @@ public class MaterialRepository : IMaterialRepository
         if (!string.IsNullOrEmpty(f.Search)) w += " AND (Name ILIKE '%' || @Search || '%' OR MaterialCode ILIKE '%' || @Search || '%')";
         return w;
     }
+
+    public async Task<string> GenerateNextMaterialCodeAsync(int orgId)
+    {
+        using var conn = _db.Create();
+        var year = DateTime.UtcNow.Year;
+        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        var rng = new Random();
+        string code;
+        int exists;
+
+        do
+        {
+            var randPart = new string(Enumerable.Range(0, 4).Select(_ => chars[rng.Next(chars.Length)]).ToArray());
+            code = $"MAT-{year}-{randPart}";
+            exists = await conn.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM Materials WHERE OrgId = @OrgId AND MaterialCode = @Code",
+                new { OrgId = orgId, Code = code });
+        } while (exists > 0);
+
+        return code;
+    }
 }
 
 public class MaterialRequestRepository : IMaterialRequestRepository

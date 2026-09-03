@@ -123,6 +123,7 @@ export class MaterialsComponent implements OnInit {
   editModalOpen = signal(false);
   movementModalOpen = signal(false);
   actionLoading = signal(false);
+  generatingCode = signal(false);
   selectedMaterial = signal<MaterialResponseDto | null>(null);
 
   // Forms
@@ -208,6 +209,40 @@ export class MaterialsComponent implements OnInit {
     this.loadMaterials();
   }
 
+  generateRandomMaterialCode(): string {
+    const year = new Date().getFullYear();
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let rand = "";
+    for (let i = 0; i < 4; i++) {
+      rand += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return `MAT-${year}-${rand}`;
+  }
+
+  loadNextMaterialCode() {
+    this.generatingCode.set(true);
+    this.matSvc.getNextCode().subscribe({
+      next: (res: any) => {
+        const finalCode =
+          typeof res === "string" && res.trim()
+            ? res.trim()
+            : res && res.data
+            ? res.data
+            : this.generateRandomMaterialCode();
+
+        this.createForm.controls.materialCode.setValue(finalCode);
+        this.createForm.controls.materialCode.markAsDirty();
+        this.generatingCode.set(false);
+      },
+      error: () => {
+        const fallbackCode = this.generateRandomMaterialCode();
+        this.createForm.controls.materialCode.setValue(fallbackCode);
+        this.createForm.controls.materialCode.markAsDirty();
+        this.generatingCode.set(false);
+      },
+    });
+  }
+
   openCreateModal() {
     this.createForm.reset({
       category: "Cement",
@@ -216,6 +251,7 @@ export class MaterialsComponent implements OnInit {
       minStockLevel: 20,
       unitPrice: 380,
     });
+    this.loadNextMaterialCode();
     this.createModalOpen.set(true);
   }
 

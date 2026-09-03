@@ -225,7 +225,26 @@
 
       <div class="form-group">
         <label>Material Code / SKU</label>
-        <input type="text" class="form-control" formControlName="materialCode" placeholder="e.g. CEM-PORT-01" />
+        <div class="input-with-action">
+          <input
+            type="text"
+            class="form-control font-mono font-bold text-amber cursor-default"
+            formControlName="materialCode"
+            readonly
+            [placeholder]="generatingCode() ? 'Generating SKU...' : 'e.g. MAT-2026-001'"
+          />
+          <div class="input-action-buttons">
+            <button
+              type="button"
+              class="btn-input-action text-amber"
+              (click)="loadNextMaterialCode()"
+              [title]="generatingCode() ? 'Generating SKU...' : 'Generate / Refresh Material Code'"
+              [disabled]="generatingCode()"
+            >
+              <span class="material-symbols-outlined" [class.spin-icon]="generatingCode()">refresh</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 

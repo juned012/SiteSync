@@ -45,6 +45,13 @@ public class MaterialsController : ControllerBase
         return Ok(ApiResponse<IEnumerable<StockMovementResponseDto>>.Ok(movements));
     }
 
+    [HttpGet("next-code")]
+    public async Task<IActionResult> GetNextCode()
+    {
+        var code = await _materialService.GetNextMaterialCodeAsync(_currentUser);
+        return Ok(ApiResponse<string>.Ok(code, "Next material code generated"));
+    }
+
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {

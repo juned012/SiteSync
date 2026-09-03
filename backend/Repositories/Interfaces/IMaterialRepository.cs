@@ -17,6 +17,7 @@ public interface IMaterialRepository
     Task<int> CreateMovementAsync(StockMovement movement);
     Task<int> GetLowStockCountAsync(int orgId);
     Task<IEnumerable<Material>> GetLowStockAsync(int orgId);
+    Task<string> GenerateNextMaterialCodeAsync(int orgId);
 }
 
 public interface IMaterialRequestRepository

@@ -13,6 +13,7 @@ public interface IMaterialService
     Task<(IEnumerable<MaterialResponseDto> Items, int Total)> GetAllAsync(MaterialFilterDto filter, ICurrentUserService currentUser);
     Task<MaterialResponseDto> GetByIdAsync(int id);
     Task<MaterialResponseDto> CreateAsync(CreateMaterialDto dto, ICurrentUserService currentUser);
+    Task<string> GetNextMaterialCodeAsync(ICurrentUserService currentUser);
     Task UpdateAsync(int id, UpdateMaterialDto dto, ICurrentUserService currentUser);
     Task DeleteAsync(int id, ICurrentUserService currentUser);
     Task RecordMovementAsync(StockMovementDto dto, ICurrentUserService currentUser);
@@ -43,6 +44,12 @@ public class MaterialService : IMaterialService
         _audit = audit;
     }
 
+    public async Task<string> GetNextMaterialCodeAsync(ICurrentUserService currentUser)
+    {
+        var orgId = currentUser.OrgId ?? 1;
+        return await _materials.GenerateNextMaterialCodeAsync(orgId);
+    }
+
     public async Task<(IEnumerable<MaterialResponseDto> Items, int Total)> GetAllAsync(MaterialFilterDto filter, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
@@ -61,11 +68,15 @@ public class MaterialService : IMaterialService
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
 
+        var materialCode = !string.IsNullOrWhiteSpace(dto.MaterialCode)
+            ? dto.MaterialCode.Trim()
+            : await _materials.GenerateNextMaterialCodeAsync(orgId);
+
         var material = new Material
         {
             OrgId = orgId,
             Name = dto.Name,
-            MaterialCode = dto.MaterialCode,
+            MaterialCode = materialCode,
             Category = dto.Category,
             Unit = dto.Unit,
             AvailableQty = dto.AvailableQty,
