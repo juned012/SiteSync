@@ -214,7 +214,7 @@ export const routes: Routes = [
       {
         path: "audit",
         canActivate: [roleGuard],
-        data: { roles: ["SUPER_ADMIN", "ADMIN", "MANAGER"] },
+        data: { roles: ["ADMIN", "MANAGER"] },
         loadComponent: () =>
           import("./features/audit/audit.component").then(
             (m) => m.AuditComponent
@@ -223,7 +223,7 @@ export const routes: Routes = [
       {
         path: "audit-logs",
         canActivate: [roleGuard],
-        data: { roles: ["SUPER_ADMIN", "ADMIN", "MANAGER"] },
+        data: { roles: ["ADMIN", "MANAGER"] },
         loadComponent: () =>
           import("./features/audit/audit.component").then(
             (m) => m.AuditComponent

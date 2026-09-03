@@ -72,7 +72,7 @@ public class NotificationService : INotificationService
 
     public async Task<int> CreateAnnouncementAsync(CreateAnnouncementDto dto, ICurrentUserService currentUser)
     {
-        var orgId = ResourceGuard.RequireOrgId(currentUser);
+        var orgId = currentUser.IsSuperAdmin ? (currentUser.OrgId ?? 1) : ResourceGuard.RequireOrgId(currentUser);
         var targetRole = string.IsNullOrWhiteSpace(dto.TargetRole) || dto.TargetRole == "ALL" ? null : dto.TargetRole;
 
         var announcement = new Announcement
@@ -155,7 +155,7 @@ public class NotificationService : INotificationService
 
     public async Task DeleteAnnouncementAsync(int id, ICurrentUserService currentUser)
     {
-        var orgId = ResourceGuard.RequireOrgId(currentUser);
+        var orgId = currentUser.IsSuperAdmin ? (currentUser.OrgId ?? 0) : ResourceGuard.RequireOrgId(currentUser);
         await _notifications.DeleteAnnouncementAsync(id, orgId);
 
         await _audit.CreateAsync(new AuditLog
