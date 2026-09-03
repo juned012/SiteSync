@@ -1,7 +1,7 @@
 // src/app/core/services/api/notification.service.ts
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, Subject, map, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ApiResponse } from '../../models/common.models';
 import { NotificationResponseDto, AnnouncementResponseDto, CreateAnnouncementDto } from '../../models/notification.models';
@@ -12,6 +12,29 @@ const BASE = environment.apiUrl;
 export class NotificationService {
   private http = inject(HttpClient);
 
+  // Global reactive unread count signal across all components and dashboard
+  private _unreadCount = signal<number>(0);
+  readonly unreadCount = this._unreadCount.asReadonly();
+
+  // Observable event stream for notification mutations
+  private _changed$ = new Subject<void>();
+  readonly changed$ = this._changed$.asObservable();
+
+  refreshUnreadCount(): void {
+    this.getUnreadCount().subscribe({
+      next: (count) => this._unreadCount.set(count || 0),
+      error: () => {},
+    });
+  }
+
+  setUnreadCount(count: number): void {
+    this._unreadCount.set(Math.max(0, count));
+  }
+
+  decrementUnreadCount(amount: number = 1): void {
+    this._unreadCount.update((c) => Math.max(0, c - amount));
+  }
+
   getMyNotifications(limit: number = 50): Observable<NotificationResponseDto[]> {
     const params = new HttpParams().set('limit', limit.toString());
     return this.http.get<ApiResponse<NotificationResponseDto[]>>(`${BASE}/notifications`, { params }).pipe(
@@ -21,31 +44,52 @@ export class NotificationService {
 
   getUnreadCount(): Observable<number> {
     return this.http.get<ApiResponse<number>>(`${BASE}/notifications/unread-count`).pipe(
-      map((res: any) => (res && res.data !== undefined ? res.data : res))
+      map((res: any) => (res && res.data !== undefined ? res.data : res)),
+      tap((count) => {
+        if (typeof count === 'number') {
+          this._unreadCount.set(count);
+        }
+      })
     );
   }
 
   markAsRead(id: number): Observable<string> {
     return this.http.patch<ApiResponse<string>>(`${BASE}/notifications/${id}/read`, {}).pipe(
-      map((res: any) => (res && res.data !== undefined ? res.data : res))
+      map((res: any) => (res && res.data !== undefined ? res.data : res)),
+      tap(() => {
+        this.decrementUnreadCount(1);
+        this._changed$.next();
+      })
     );
   }
 
   markAllAsRead(): Observable<string> {
     return this.http.patch<ApiResponse<string>>(`${BASE}/notifications/read-all`, {}).pipe(
-      map((res: any) => (res && res.data !== undefined ? res.data : res))
+      map((res: any) => (res && res.data !== undefined ? res.data : res)),
+      tap(() => {
+        this._unreadCount.set(0);
+        this._changed$.next();
+      })
     );
   }
 
   deleteNotification(id: number): Observable<string> {
     return this.http.delete<ApiResponse<string>>(`${BASE}/notifications/${id}`).pipe(
-      map((res: any) => (res && res.data !== undefined ? res.data : res))
+      map((res: any) => (res && res.data !== undefined ? res.data : res)),
+      tap(() => {
+        this.refreshUnreadCount();
+        this._changed$.next();
+      })
     );
   }
 
   clearAllNotifications(): Observable<string> {
     return this.http.delete<ApiResponse<string>>(`${BASE}/notifications/clear-all`).pipe(
-      map((res: any) => (res && res.data !== undefined ? res.data : res))
+      map((res: any) => (res && res.data !== undefined ? res.data : res)),
+      tap(() => {
+        this._unreadCount.set(0);
+        this._changed$.next();
+      })
     );
   }
 
@@ -57,7 +101,11 @@ export class NotificationService {
 
   sendAnnouncement(dto: CreateAnnouncementDto): Observable<number> {
     return this.http.post<ApiResponse<number>>(`${BASE}/notifications/announcements`, dto).pipe(
-      map((res: any) => (res && res.data !== undefined ? res.data : res))
+      map((res: any) => (res && res.data !== undefined ? res.data : res)),
+      tap(() => {
+        this.refreshUnreadCount();
+        this._changed$.next();
+      })
     );
   }
 
@@ -67,7 +115,10 @@ export class NotificationService {
 
   deleteAnnouncement(id: number): Observable<string> {
     return this.http.delete<ApiResponse<string>>(`${BASE}/notifications/announcements/${id}`).pipe(
-      map((res: any) => (res && res.data !== undefined ? res.data : res))
+      map((res: any) => (res && res.data !== undefined ? res.data : res)),
+      tap(() => {
+        this._changed$.next();
+      })
     );
   }
 }

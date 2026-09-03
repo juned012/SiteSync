@@ -66,13 +66,29 @@ export class NotificationsComponent implements OnInit {
   activeTab = signal<"all" | "announcements">("all");
   selectedCategory = signal<"ALL" | "UNREAD" | "ANNOUNCEMENT" | "SITE_ISSUE" | "TASK" | "PAYMENT">("ALL");
 
-  targetRoleOptions: CustomSelectOption[] = [
-    { value: "ALL", label: "All Platform Roles (Everyone)", icon: "public" },
-    { value: "ADMIN", label: "Company Admins Only", icon: "admin_panel_settings" },
-    { value: "MANAGER", label: "Project Managers Only", icon: "manage_accounts" },
-    { value: "SUPERVISOR", label: "Site Supervisors Only", icon: "badge" },
-    { value: "LABOUR", label: "Labour Workforce Only", icon: "engineering" },
-  ];
+  canBroadcast = computed(() => {
+    const r = this.auth.role();
+    return r === "SUPER_ADMIN" || r === "ADMIN" || r === "MANAGER";
+  });
+
+  targetRoleOptions = computed<CustomSelectOption[]>(() => {
+    const r = this.auth.role();
+    if (r === "SUPER_ADMIN") {
+      return [
+        { value: "ALL", label: "All Platform Roles (Global Broadcast)", icon: "public" },
+        { value: "ADMIN", label: "Company Admins Only", icon: "admin_panel_settings" },
+        { value: "MANAGER", label: "Project Managers Only", icon: "manage_accounts" },
+        { value: "SUPERVISOR", label: "Site Supervisors Only", icon: "badge" },
+        { value: "LABOUR", label: "Labour Workforce Only", icon: "engineering" },
+      ];
+    }
+    return [
+      { value: "ALL", label: "All Organization Workforce (Everyone)", icon: "apartment" },
+      { value: "MANAGER", label: "Project Managers Only", icon: "manage_accounts" },
+      { value: "SUPERVISOR", label: "Site Supervisors Only", icon: "badge" },
+      { value: "LABOUR", label: "Labour Workforce Only", icon: "engineering" },
+    ];
+  });
 
   unreadCount = computed(() => {
     return this.notifications().filter((n) => !n.isRead).length;
@@ -196,7 +212,13 @@ export class NotificationsComponent implements OnInit {
   }
 
   openAnnouncementModal() {
+    if (!this.canBroadcast()) {
+      this.toast.error("Only administrators and managers are authorized to broadcast announcements.");
+      return;
+    }
     this.announcementForm.reset({
+      title: "",
+      message: "",
       targetRole: "ALL",
       projectId: null,
     });
@@ -204,6 +226,10 @@ export class NotificationsComponent implements OnInit {
   }
 
   submitAnnouncement() {
+    if (!this.canBroadcast()) {
+      this.toast.error("Only administrators and managers are authorized to broadcast announcements.");
+      return;
+    }
     if (this.announcementForm.invalid) return;
     this.actionLoading.set(true);
 

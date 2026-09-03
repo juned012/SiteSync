@@ -86,7 +86,7 @@ public class UserService : IUserService
         if (!string.IsNullOrEmpty(dto.Email) && await _users.EmailExistsAsync(dto.Email))
             throw new ConflictException($"Email '{dto.Email}' is already registered.");
 
-        var orgId = currentUser.IsSuperAdmin ? null : currentUser.OrgId;
+        var orgId = currentUser.IsSuperAdmin ? (dto.OrgId ?? currentUser.OrgId) : currentUser.OrgId;
         var employeeId = orgId.HasValue ? await _users.GenerateEmployeeIdAsync(orgId.Value) : null;
         var passwordHash = _password.Hash(dto.Password);
 

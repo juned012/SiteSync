@@ -39,7 +39,7 @@
         </button>
       }
 
-      @if (auth.isManagerOrAbove()) {
+      @if (canBroadcast()) {
         <button class="btn btn-primary btn-sm" (click)="openAnnouncementModal()">
           <span class="material-symbols-outlined">campaign</span>
           <span>Broadcast Announcement</span>
@@ -253,7 +253,7 @@
         <label class="font-bold">Target Audience Role</label>
         <ss-custom-select
           formControlName="targetRole"
-          [options]="targetRoleOptions"
+          [options]="targetRoleOptions()"
           placeholder="Select Target Role"
         ></ss-custom-select>
       </div>

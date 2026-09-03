@@ -44,6 +44,9 @@ public class CreateUserDto
 
     public DateTime? JoiningDate { get; set; }
 
+    /// <summary>Optional Organization ID (SuperAdmin only)</summary>
+    public int? OrgId { get; set; }
+
     /// <summary>Optional single Project ID to assign on creation (immutable after create)</summary>
     public int? ProjectId { get; set; }
 

@@ -26,15 +26,18 @@ public class NotificationService : INotificationService
     private readonly INotificationRepository _notifications;
     private readonly IUserRepository _users;
     private readonly IAuditLogRepository _audit;
+    private readonly IProjectRepository _projects;
 
     public NotificationService(
         INotificationRepository notifications,
         IUserRepository users,
-        IAuditLogRepository audit)
+        IAuditLogRepository audit,
+        IProjectRepository projects)
     {
         _notifications = notifications;
         _users = users;
         _audit = audit;
+        _projects = projects;
     }
 
     public async Task<IEnumerable<NotificationResponseDto>> GetMyNotificationsAsync(int limit, ICurrentUserService currentUser)
@@ -72,8 +75,24 @@ public class NotificationService : INotificationService
 
     public async Task<int> CreateAnnouncementAsync(CreateAnnouncementDto dto, ICurrentUserService currentUser)
     {
+        // Enforce role restriction: Only SuperAdmin, Admin, and Manager can create broadcast announcements
+        if (!currentUser.IsSuperAdmin && !currentUser.IsAdmin && !currentUser.IsManager)
+        {
+            throw new ForbiddenException("Only administrators and managers are authorized to broadcast announcements.");
+        }
+
         var orgId = currentUser.IsSuperAdmin ? (currentUser.OrgId ?? 1) : ResourceGuard.RequireOrgId(currentUser);
         var targetRole = string.IsNullOrWhiteSpace(dto.TargetRole) || dto.TargetRole == "ALL" ? null : dto.TargetRole;
+
+        // Verify that Admin / Manager can only broadcast within their own organization
+        if (!currentUser.IsSuperAdmin && dto.ProjectId.HasValue && dto.ProjectId.Value > 0)
+        {
+            var project = await _projects.GetByIdAsync(dto.ProjectId.Value);
+            if (project == null || project.OrgId != orgId)
+            {
+                throw new ForbiddenException("You can only broadcast announcements to projects within your own organization.");
+            }
+        }
 
         var announcement = new Announcement
         {
@@ -103,11 +122,11 @@ public class NotificationService : INotificationService
             var projectUsers = (await _users.GetByProjectIdAsync(dto.ProjectId.Value)).ToList();
             if (!string.IsNullOrEmpty(targetRole))
             {
-                targetUsers = projectUsers.Where(u => string.Equals(u.Role, targetRole, StringComparison.OrdinalIgnoreCase));
+                targetUsers = projectUsers.Where(u => string.Equals(u.Role, targetRole, StringComparison.OrdinalIgnoreCase) && u.OrgId == orgId);
             }
             else
             {
-                targetUsers = projectUsers;
+                targetUsers = projectUsers.Where(u => u.OrgId == orgId);
             }
         }
         else

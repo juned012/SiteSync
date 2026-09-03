@@ -72,7 +72,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   changePasswordModalOpen = signal(false);
 
   // ── Notification State ──────────────────────────────
-  unreadCount = signal(0);
+  unreadCount = this.notifSvc.unreadCount;
   notifications = signal<NotificationResponseDto[]>([]);
   loadingNotifs = signal(false);
 
@@ -271,7 +271,7 @@ export class ShellComponent implements OnInit, OnDestroy {
       })
     );
 
-    // Update page title on route change
+    // Update page title and refresh notifications on route change
     this.subs.push(
       this.router.events
         .pipe(filter((e) => e instanceof NavigationEnd))
@@ -280,7 +280,17 @@ export class ShellComponent implements OnInit, OnDestroy {
           this.mobileDrawerOpen.set(false);
           this.notifDropdownOpen.set(false);
           this.profileDropdownOpen.set(false);
+          this.notifSvc.refreshUnreadCount();
         })
+    );
+
+    // Subscribe to notification mutations to refresh feed
+    this.subs.push(
+      this.notifSvc.changed$.subscribe(() => {
+        if (this.auth.isLoggedIn()) {
+          this.fetchNotificationsFeed();
+        }
+      })
     );
 
     this.updatePageMeta();
@@ -350,6 +360,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     const willOpen = !this.notifDropdownOpen();
     this.notifDropdownOpen.set(willOpen);
     if (willOpen) {
+      this.notifSvc.refreshUnreadCount();
       this.fetchNotificationsFeed();
     }
   }
@@ -383,17 +394,15 @@ export class ShellComponent implements OnInit, OnDestroy {
   // ── Notification Actions ────────────────────────────
   fetchUnreadNotifications() {
     if (!this.auth.isLoggedIn()) return;
-    this.notifSvc.getUnreadCount().subscribe({
-      next: (count) => this.unreadCount.set(count),
-      error: () => {},
-    });
+    this.notifSvc.refreshUnreadCount();
   }
 
   fetchNotificationsFeed() {
+    if (!this.auth.isLoggedIn()) return;
     this.loadingNotifs.set(true);
     this.notifSvc.getMyNotifications(15).subscribe({
       next: (list) => {
-        this.notifications.set(list);
+        this.notifications.set(list || []);
         this.loadingNotifs.set(false);
       },
       error: () => this.loadingNotifs.set(false),
@@ -407,7 +416,6 @@ export class ShellComponent implements OnInit, OnDestroy {
         this.notifications.update((list) =>
           list.map((n) => (n.id === item.id ? { ...n, isRead: true } : n))
         );
-        this.unreadCount.update((c) => Math.max(0, c - 1));
       },
     });
   }
@@ -418,7 +426,6 @@ export class ShellComponent implements OnInit, OnDestroy {
         this.notifications.update((list) =>
           list.map((n) => ({ ...n, isRead: true }))
         );
-        this.unreadCount.set(0);
         this.toastSvc.success("All notifications marked as read");
       },
     });
