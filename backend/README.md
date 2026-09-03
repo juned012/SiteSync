@@ -49,10 +49,10 @@ dotnet run
 ```
 
 * **Local URLs**:
-  * HTTPS: `https://localhost:63234`
-  * HTTP: `http://localhost:63235`
-* **Swagger API Docs**: `https://localhost:63234/swagger`
-* **Health Check**: `https://localhost:63234/api/health`
+  * Unified Port: `http://localhost:8080` (Docker & local)
+  * Alternative Ports: `https://localhost:63234`, `http://localhost:63235`
+* **Swagger API Docs**: `http://localhost:8080/swagger`
+* **Health Check**: `http://localhost:8080/api/health`
 
 ---
 

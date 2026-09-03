@@ -49,7 +49,7 @@ npm install
 npm start
 ```
 * **Local Web App**: [http://localhost:4200](http://localhost:4200)
-* **API Proxy**: Automatically proxies `/api/*` calls to the local backend on `https://localhost:63234`.
+* **API Proxy**: Automatically proxies `/api/*` calls to the backend on `http://localhost:8080`.
 
 ### Build for Production
 ```bash
