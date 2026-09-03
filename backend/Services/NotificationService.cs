@@ -65,8 +65,8 @@ public class NotificationService : INotificationService
 
     public async Task<IEnumerable<AnnouncementResponseDto>> GetAnnouncementsAsync(ICurrentUserService currentUser)
     {
-        var orgId = ResourceGuard.RequireOrgId(currentUser);
-        var items = await _notifications.GetAnnouncementsAsync(orgId, currentUser.Role);
+        var orgId = currentUser.IsSuperAdmin ? 0 : ResourceGuard.RequireOrgId(currentUser);
+        var items = await _notifications.GetAnnouncementsAsync(orgId, currentUser.IsSuperAdmin ? null : currentUser.Role);
         return items.Select(NotificationMapper.ToAnnouncementResponse);
     }
 
@@ -87,9 +87,18 @@ public class NotificationService : INotificationService
 
         var announcementId = await _notifications.CreateAnnouncementAsync(announcement);
 
-        // Fetch targeted recipients across the organization
+        // Fetch targeted recipients across organization or entire platform for SuperAdmin
         IEnumerable<User> targetUsers;
-        if (dto.ProjectId.HasValue && dto.ProjectId.Value > 0)
+        if (currentUser.IsSuperAdmin)
+        {
+            var filter = new DTOs.Users.UserFilterDto
+            {
+                IsActive = true,
+                Role = targetRole
+            };
+            targetUsers = await _users.GetAllAsync(filter);
+        }
+        else if (dto.ProjectId.HasValue && dto.ProjectId.Value > 0)
         {
             var projectUsers = (await _users.GetByProjectIdAsync(dto.ProjectId.Value)).ToList();
             if (!string.IsNullOrEmpty(targetRole))
@@ -118,7 +127,7 @@ public class NotificationService : INotificationService
         {
             var notifs = userList.Select(u => new Notification
             {
-                OrgId = orgId,
+                OrgId = u.OrgId ?? orgId,
                 UserId = u.Id,
                 Title = $"📢 {dto.Title}",
                 Message = dto.Message,

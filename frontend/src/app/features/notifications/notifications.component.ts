@@ -67,10 +67,11 @@ export class NotificationsComponent implements OnInit {
   selectedCategory = signal<"ALL" | "UNREAD" | "ANNOUNCEMENT" | "SITE_ISSUE" | "TASK" | "PAYMENT">("ALL");
 
   targetRoleOptions: CustomSelectOption[] = [
-    { value: "ALL", label: "All Roles (Everyone in Company)", icon: "public" },
-    { value: "LABOUR", label: "Labour Workforce Only", icon: "engineering" },
-    { value: "SUPERVISOR", label: "Site Supervisors Only", icon: "badge" },
+    { value: "ALL", label: "All Platform Roles (Everyone)", icon: "public" },
+    { value: "ADMIN", label: "Company Admins Only", icon: "admin_panel_settings" },
     { value: "MANAGER", label: "Project Managers Only", icon: "manage_accounts" },
+    { value: "SUPERVISOR", label: "Site Supervisors Only", icon: "badge" },
+    { value: "LABOUR", label: "Labour Workforce Only", icon: "engineering" },
   ];
 
   unreadCount = computed(() => {

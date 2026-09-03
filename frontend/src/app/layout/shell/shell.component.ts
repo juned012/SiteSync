@@ -124,19 +124,9 @@ export class ShellComponent implements OnInit, OnDestroy {
       ],
     },
     {
-      title: "Operations Command",
+      title: "Communications & Alerts",
       items: [
-        { path: "/projects", label: "All Projects & Sites", icon: "construction" },
-        { path: "/employees", label: "Workforce Directory", icon: "badge" },
-        { path: "/tasks", label: "Tasks & Work Orders", icon: "task_alt" },
-        { path: "/attendance", label: "Attendance & Roll", icon: "fact_check" },
-        { path: "/daily-reports", label: "Daily Progress", icon: "history_edu" },
-        { path: "/materials", label: "Materials & Inventory", icon: "inventory_2" },
-        { path: "/expenses", label: "Expenses & Budgets", icon: "receipt_long" },
-        { path: "/site-issues", label: "Issues & Safety", icon: "report_problem" },
-        { path: "/documents", label: "Documents & Drawings", icon: "folder" },
-        { path: "/reports", label: "Reports & Analytics", icon: "analytics" },
-        { path: "/notifications", label: "Notification Center", icon: "notifications" },
+        { path: "/notifications", label: "Broadcast & Notifications", icon: "campaign" },
       ],
     },
   ];

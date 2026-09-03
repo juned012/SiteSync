@@ -81,10 +81,17 @@ public class NotificationRepository : INotificationRepository
         var sql = @"SELECT a.*, u.FullName AS CreatedByName, p.Name AS ProjectName
                     FROM Announcements a
                     INNER JOIN Users u ON u.Id = a.CreatedBy
-                    LEFT JOIN Projects p ON p.Id = a.ProjectId
-                    WHERE a.OrgId = @OrgId";
-        if (!string.IsNullOrEmpty(role)) sql += " AND (a.TargetRole IS NULL OR a.TargetRole = @Role)";
-        if (projectId.HasValue) sql += " AND (a.ProjectId IS NULL OR a.ProjectId = @ProjectId)";
+                    LEFT JOIN Projects p ON p.Id = a.ProjectId";
+        if (orgId > 0)
+        {
+            sql += " WHERE a.OrgId = @OrgId";
+            if (!string.IsNullOrEmpty(role)) sql += " AND (a.TargetRole IS NULL OR a.TargetRole = @Role)";
+            if (projectId.HasValue) sql += " AND (a.ProjectId IS NULL OR a.ProjectId = @ProjectId)";
+        }
+        else
+        {
+            if (!string.IsNullOrEmpty(role)) sql += " WHERE (a.TargetRole IS NULL OR a.TargetRole = @Role)";
+        }
         sql += " ORDER BY a.CreatedAt DESC";
         return await conn.QueryAsync<Announcement>(sql, new { OrgId = orgId, Role = role, ProjectId = projectId });
     }
@@ -115,8 +122,7 @@ public class NotificationRepository : INotificationRepository
         await conn.ExecuteAsync(
             "DELETE FROM Notifications WHERE ReferenceEntity = 'Announcement' AND ReferenceId = @Id",
             new { Id = id });
-        return await conn.ExecuteAsync(
-            "DELETE FROM Announcements WHERE Id = @Id AND OrgId = @OrgId",
-            new { Id = id, OrgId = orgId }) > 0;
+        var sql = "DELETE FROM Announcements WHERE Id = @Id" + (orgId > 0 ? " AND OrgId = @OrgId" : "");
+        return await conn.ExecuteAsync(sql, new { Id = id, OrgId = orgId }) > 0;
     }
 }
