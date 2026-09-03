@@ -1,4 +1,4 @@
-// Auto-generated environment file - Do not edit directly
+// src/environments/environment.ts
 export const environment = {
   production: false,
   apiUrl: 'https://localhost:63234/api'

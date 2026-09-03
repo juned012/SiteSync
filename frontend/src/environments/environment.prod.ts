@@ -1,5 +1,5 @@
-// Auto-generated environment file - Do not edit directly
+// src/environments/environment.prod.ts
 export const environment = {
   production: true,
-  apiUrl: 'https://sitesync-api.onrender.com/api'
+  apiUrl: 'https://localhost:63234/api'
 };
