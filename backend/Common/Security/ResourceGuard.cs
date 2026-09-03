@@ -44,6 +44,9 @@ public static class ResourceGuard
     /// </summary>
     public static int RequireOrgId(ICurrentUserService currentUser)
     {
+        if (currentUser.IsSuperAdmin)
+            return currentUser.OrgId ?? 1;
+
         if (!currentUser.OrgId.HasValue)
             throw new BadRequestException("No organization context found for this request.");
 

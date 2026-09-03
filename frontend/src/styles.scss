@@ -1398,3 +1398,114 @@ select,
   overflow: hidden;
   line-height: 1.45;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CROSS-DEVICE RESPONSIVENESS (MOBILE, TABLET & SMALL LAPTOPS)
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 1024px) {
+  .dashboard-grid-2 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-actions-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  .header-filters-left {
+    flex-direction: column !important;
+    width: 100% !important;
+    align-items: stretch !important;
+
+    .search-box {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+  }
+
+  .filter-pills-row {
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    padding-bottom: 4px !important;
+    -webkit-overflow-scrolling: touch !important;
+    width: 100% !important;
+
+    &::-webkit-scrollbar {
+      display: none !important;
+    }
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .table-container,
+  .table-responsive {
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    border-radius: var(--r-md) !important;
+  }
+
+  .ss-table {
+    min-width: 600px !important;
+  }
+
+  .quick-actions-bar {
+    padding-bottom: 6px !important;
+    gap: 8px !important;
+
+    .quick-action-pill {
+      padding: 6px 12px !important;
+      font-size: 12px !important;
+      flex-shrink: 0 !important;
+    }
+  }
+
+  .content-body {
+    padding: 14px 12px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .welcome-banner {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+
+    .welcome-right {
+      width: 100% !important;
+      display: flex !important;
+      justify-content: flex-end !important;
+    }
+  }
+
+  .header-actions-right {
+    flex-direction: column !important;
+    width: 100% !important;
+
+    button,
+    a {
+      width: 100% !important;
+      justify-content: center !important;
+    }
+  }
+
+  .status-hero-card {
+    padding: 12px 14px !important;
+  }
+}

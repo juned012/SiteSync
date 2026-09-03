@@ -1,5 +1,4 @@
-// src/environments/environment.prod.ts
-// Centralized production environment configuration
+// Auto-configured during build from environment variables
 export const environment = {
   production: true,
   apiUrl: '/api'

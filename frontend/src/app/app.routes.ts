@@ -83,6 +83,15 @@ export const routes: Routes = [
             "./features/super-admin/super-admin-audit.component"
           ).then((m) => m.SuperAdminAuditComponent),
       },
+      {
+        path: "super-admin/system-health",
+        canActivate: [roleGuard],
+        data: { roles: ["SUPER_ADMIN"] },
+        loadComponent: () =>
+          import(
+            "./features/super-admin/super-admin-health.component"
+          ).then((m) => m.SuperAdminHealthComponent),
+      },
 
       // Core Feature Modules
       {

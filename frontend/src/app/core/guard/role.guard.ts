@@ -15,15 +15,15 @@ export const roleGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   }
 
   const userRole = auth.role();
+  if (userRole === 'SUPER_ADMIN') {
+    return true;
+  }
+
   if (userRole && allowedRoles.includes(userRole)) {
     return true;
   }
 
   // If unauthorized for this specific route, navigate to root/role landing
-  if (userRole === 'SUPER_ADMIN') {
-    router.navigate(['/super-admin']);
-  } else {
-    router.navigate(['/']);
-  }
+  router.navigate(['/']);
   return false;
 };
