@@ -208,17 +208,27 @@
           ></ss-empty>
         } @else {
           <div class="activity-feed">
-            @for (act of sd.recentActivities.slice(0, 5); track act.createdAt) {
-              <div class="activity-item">
-                <div class="activity-icon-wrap" [class]="'icon-' + act.action.toLowerCase()">
+            @for (act of sd.recentActivities.slice(0, 5); track (act.id || act.createdAt)) {
+              <div class="activity-item" (click)="navigateTo('/super-admin/audit-logs')">
+                <div class="activity-icon-wrap" [ngClass]="getActionBadgeClass(act.action, act.status)">
                   <span class="material-symbols-outlined">{{ getEntityIcon(act.entity) }}</span>
                 </div>
                 <div class="activity-body">
-                  <div class="activity-title">{{ act.summary }}</div>
+                  <div class="activity-top-line">
+                    <span class="activity-title">{{ act.summary }}</span>
+                    <span class="action-tag" [ngClass]="getActionBadgeClass(act.action, act.status)">{{ act.action }}</span>
+                  </div>
                   <div class="activity-meta">
-                    <span class="activity-user">{{ act.userName || 'System' }}</span>
+                    <span class="activity-user font-medium">{{ act.userName || 'System' }}</span>
+                    @if (act.orgName) {
+                      <span class="dot-sep">•</span>
+                      <span class="activity-org">{{ act.orgName }}</span>
+                    }
                     <span class="dot-sep">•</span>
-                    <span class="activity-time">{{ act.timeAgo || (act.createdAt | ssDate:'short') }}</span>
+                    <span class="activity-time">
+                      <span class="material-symbols-outlined time-icon">schedule</span>
+                      <span>{{ act.timeAgo || (act.createdAt | ssDate:'short') }}</span>
+                    </span>
                   </div>
                 </div>
               </div>

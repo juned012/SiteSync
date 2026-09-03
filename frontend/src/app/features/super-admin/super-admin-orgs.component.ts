@@ -63,15 +63,58 @@ import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
 
       <!-- Loading State -->
       @if (loading()) {
-        <div class="ss-card">
-          @for (i of [1, 2, 3, 4, 5]; track i) {
-            <div class="d-flex align-center gap-3 p-3 border-b">
-              <ss-skeleton height="20px" width="30%"></ss-skeleton>
-              <ss-skeleton height="20px" width="20%"></ss-skeleton>
-              <ss-skeleton height="20px" width="20%"></ss-skeleton>
-              <ss-skeleton height="20px" width="15%"></ss-skeleton>
-            </div>
-          }
+        <div class="table-container">
+          <table class="ss-table">
+            <thead>
+              <tr>
+                <th>Company / Tenant</th>
+                <th>Current Plan</th>
+                <th>Limits Usage</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th style="text-align: right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of [1, 2, 3, 4, 5]; track i) {
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-3">
+                      <ss-skeleton width="38px" height="38px" radius="8px"></ss-skeleton>
+                      <div class="d-flex flex-column gap-1 flex-1">
+                        <ss-skeleton width="140px" height="14px"></ss-skeleton>
+                        <ss-skeleton width="90px" height="11px"></ss-skeleton>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="d-flex flex-column gap-1">
+                      <ss-skeleton width="100px" height="14px"></ss-skeleton>
+                      <ss-skeleton width="70px" height="11px"></ss-skeleton>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <ss-skeleton width="55px" height="18px" radius="4px"></ss-skeleton>
+                      <ss-skeleton width="55px" height="18px" radius="4px"></ss-skeleton>
+                    </div>
+                  </td>
+                  <td>
+                    <ss-skeleton width="75px" height="22px" radius="12px"></ss-skeleton>
+                  </td>
+                  <td>
+                    <ss-skeleton width="80px" height="13px"></ss-skeleton>
+                  </td>
+                  <td style="text-align: right">
+                    <div class="d-flex justify-end gap-2">
+                      <ss-skeleton width="95px" height="30px" radius="6px"></ss-skeleton>
+                      <ss-skeleton width="75px" height="30px" radius="6px"></ss-skeleton>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
         </div>
       }
 

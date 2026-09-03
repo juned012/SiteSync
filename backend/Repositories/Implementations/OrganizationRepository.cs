@@ -19,7 +19,13 @@ public class OrganizationRepository : IOrganizationRepository
                sp.DisplayName AS PlanName,
                s.Status AS SubscriptionStatus
         FROM Organizations o
-        LEFT JOIN Subscriptions s ON s.OrgId = o.Id
+        LEFT JOIN LATERAL (
+            SELECT PlanId, Status
+            FROM Subscriptions
+            WHERE OrgId = o.Id
+            ORDER BY Id DESC
+            LIMIT 1
+        ) s ON true
         LEFT JOIN SubscriptionPlans sp ON sp.Id = s.PlanId";
 
     public async Task<Organization?> GetByIdAsync(int id)

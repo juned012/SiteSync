@@ -9,7 +9,7 @@ import {
 import { CommonModule } from "@angular/common";
 import { HttpClient } from "@angular/common/http";
 import { environment } from "../../../environments/environment";
-import { ToastService } from "../../shared/components/ui.components";
+import { ToastService, SkeletonComponent } from "../../shared/components/ui.components";
 
 interface SystemHealthData {
   status: string;
@@ -43,7 +43,7 @@ interface SystemHealthData {
   selector: "ss-super-admin-health",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [CommonModule, SkeletonComponent],
   template: `
     <div class="health-page animate-page">
       <!-- Top Action Bar -->
@@ -68,12 +68,59 @@ interface SystemHealthData {
 
       <!-- Loading Skeleton -->
       @if (loading() && !data()) {
-        <div class="health-grid-cards">
-          @for (i of [1, 2, 3, 4]; track i) {
-            <div class="ss-card skeleton-card">
-              <div class="skeleton-shimmer"></div>
+        <div class="status-hero-card">
+          <div class="d-flex align-items-center gap-3">
+            <ss-skeleton width="24px" height="24px" radius="50%"></ss-skeleton>
+            <div class="d-flex flex-column gap-2">
+              <ss-skeleton width="220px" height="18px"></ss-skeleton>
+              <ss-skeleton width="320px" height="13px"></ss-skeleton>
+            </div>
+          </div>
+          <div class="d-flex gap-4">
+            <ss-skeleton width="110px" height="38px" radius="6px"></ss-skeleton>
+            <ss-skeleton width="110px" height="38px" radius="6px"></ss-skeleton>
+          </div>
+        </div>
+
+        <div class="section-title">
+          <span class="material-symbols-outlined">database</span>
+          <h3>Database Table Row Counts</h3>
+        </div>
+
+        <div class="kpi-grid">
+          @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
+            <div class="ss-card metric-card">
+              <ss-skeleton width="42px" height="42px" radius="8px"></ss-skeleton>
+              <div class="d-flex flex-column gap-2 flex-1">
+                <ss-skeleton width="50px" height="22px"></ss-skeleton>
+                <ss-skeleton width="110px" height="12px"></ss-skeleton>
+              </div>
             </div>
           }
+        </div>
+
+        <div class="section-title mt-6">
+          <span class="material-symbols-outlined">terminal</span>
+          <h3>Runtime & Infrastructure</h3>
+        </div>
+
+        <div class="runtime-grid">
+          <div class="ss-card runtime-card">
+            <div class="d-flex flex-column gap-3">
+              <ss-skeleton width="100%" height="18px"></ss-skeleton>
+              <ss-skeleton width="100%" height="18px"></ss-skeleton>
+              <ss-skeleton width="100%" height="18px"></ss-skeleton>
+              <ss-skeleton width="100%" height="18px"></ss-skeleton>
+            </div>
+          </div>
+          <div class="ss-card runtime-card">
+            <div class="d-flex flex-column gap-3">
+              <ss-skeleton width="100%" height="18px"></ss-skeleton>
+              <ss-skeleton width="100%" height="18px"></ss-skeleton>
+              <ss-skeleton width="100%" height="18px"></ss-skeleton>
+              <ss-skeleton width="100%" height="18px"></ss-skeleton>
+            </div>
+          </div>
         </div>
       }
 
@@ -114,7 +161,7 @@ interface SystemHealthData {
           </div>
         </div>
 
-        <!-- Database Table Records Grid -->
+        <!-- Database Table Records Grid (All 10 Tables) -->
         <div class="section-title">
           <span class="material-symbols-outlined">database</span>
           <h3>Database Table Row Counts</h3>
@@ -142,6 +189,26 @@ interface SystemHealthData {
           </div>
 
           <div class="ss-card metric-card">
+            <div class="card-icon-wrap icon-teal">
+              <span class="material-symbols-outlined">card_membership</span>
+            </div>
+            <div class="metric-content">
+              <div class="metric-number">{{ d.database.tableCounts.activeSubscriptions }}</div>
+              <div class="metric-name">Active Subscriptions</div>
+            </div>
+          </div>
+
+          <div class="ss-card metric-card">
+            <div class="card-icon-wrap icon-gold">
+              <span class="material-symbols-outlined">layers</span>
+            </div>
+            <div class="metric-content">
+              <div class="metric-number">{{ d.database.tableCounts.subscriptionPlans }}</div>
+              <div class="metric-name">Subscription Plans</div>
+            </div>
+          </div>
+
+          <div class="ss-card metric-card">
             <div class="card-icon-wrap icon-amber">
               <span class="material-symbols-outlined">construction</span>
             </div>
@@ -162,7 +229,7 @@ interface SystemHealthData {
           </div>
 
           <div class="ss-card metric-card">
-            <div class="card-icon-wrap icon-teal">
+            <div class="card-icon-wrap icon-cyan">
               <span class="material-symbols-outlined">inventory_2</span>
             </div>
             <div class="metric-content">
@@ -182,7 +249,7 @@ interface SystemHealthData {
           </div>
 
           <div class="ss-card metric-card">
-            <div class="card-icon-wrap icon-cyan">
+            <div class="card-icon-wrap icon-purple">
               <span class="material-symbols-outlined">history_edu</span>
             </div>
             <div class="metric-content">
@@ -202,7 +269,7 @@ interface SystemHealthData {
           </div>
         </div>
 
-        <!-- Runtime & Environment Specifications -->
+        <!-- Runtime & Environment Specifications (No Repetition) -->
         <div class="section-title mt-6">
           <span class="material-symbols-outlined">terminal</span>
           <h3>Runtime & Infrastructure</h3>
@@ -219,23 +286,31 @@ interface SystemHealthData {
               <span class="runtime-val">{{ d.server.osVersion }}</span>
             </div>
             <div class="runtime-row">
-              <span class="runtime-lbl">Server UTC Time</span>
+              <span class="runtime-lbl">Process Working Memory</span>
+              <span class="runtime-val">{{ d.server.processMemoryMb }} MB Allocated</span>
+            </div>
+            <div class="runtime-row">
+              <span class="runtime-lbl">Server UTC Clock</span>
               <span class="runtime-val">{{ d.server.serverTimeUtc | date:'medium' }}</span>
             </div>
           </div>
 
           <div class="ss-card runtime-card">
             <div class="runtime-row">
+              <span class="runtime-lbl">Database Cluster</span>
+              <span class="runtime-val text-success">Supabase Pooler</span>
+            </div>
+            <div class="runtime-row">
               <span class="runtime-lbl">Database Engine</span>
               <span class="runtime-val">{{ d.database.engine }}</span>
             </div>
             <div class="runtime-row">
-              <span class="runtime-lbl">Active Subscriptions</span>
-              <span class="runtime-val text-success font-bold">{{ d.database.tableCounts.activeSubscriptions }} active tenants</span>
+              <span class="runtime-lbl">Ping Latency</span>
+              <span class="runtime-val text-success">{{ d.database.latencyMs }} ms (Operational)</span>
             </div>
             <div class="runtime-row">
-              <span class="runtime-lbl">Available Plans</span>
-              <span class="runtime-val">{{ d.database.tableCounts.subscriptionPlans }} tiered plans</span>
+              <span class="runtime-lbl">Total Service Uptime</span>
+              <span class="runtime-val text-amber">{{ d.server.uptimeFormatted }}</span>
             </div>
           </div>
         </div>

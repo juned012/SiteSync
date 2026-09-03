@@ -125,6 +125,12 @@ public class SubscriptionService : ISubscriptionService
 
     public async Task<int> AssignSubscriptionAsync(AssignSubscriptionDto dto)
     {
+        var existing = await _subs.GetByOrgIdAsync(dto.OrgId);
+        if (existing != null && existing.Status == AppConstants.SubscriptionStatus.Active)
+        {
+            await _subs.UpdateSubscriptionStatusAsync(existing.Id, AppConstants.SubscriptionStatus.Cancelled);
+        }
+
         var subId = await _subs.CreateSubscriptionAsync(new Subscription
         {
             OrgId = dto.OrgId,
