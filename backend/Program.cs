@@ -24,6 +24,8 @@ var defaultOrigins = new[]
     "http://localhost:3000",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:8080",
+    "https://localhost:8080",
     "https://localhost:63234",
     "http://localhost:63235"
 };

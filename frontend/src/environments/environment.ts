@@ -1,5 +1,6 @@
 // src/environments/environment.ts
+// Centralized local development environment configuration
 export const environment = {
   production: false,
-  apiUrl: 'https://localhost:63234/api'
+  apiUrl: 'http://localhost:8080/api'
 };
