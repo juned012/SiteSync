@@ -1,129 +1,79 @@
-# SiteSync — Interior Contractor Platform
+# SiteSync Backend API
 
-## Project Structure
+A high-performance ASP.NET Core Web API with Dapper and PostgreSQL for the SiteSync construction and civil contract management SaaS platform.
+
+---
+
+## 📁 Clean Folder Structure
 
 ```
-SiteSync/
-├── SiteSync.DB/
-│   └── 001_Schema.sql          ← Run this first on MSSQL
-└── SiteSync.API/
-    ├── SiteSync.API.csproj
-    ├── Program.cs               ← DI, CORS, Swagger
-    ├── appsettings.json         ← Set your connection string here
-    ├── Controllers/
-    │   └── Controllers.cs       ← All 6 controllers
-    ├── Models/
-    │   └── Models.cs            ← Domain models
-    ├── DTOs/
-    │   └── DTOs.cs              ← Request/Response shapes
-    ├── Data/
-    │   └── DbConnectionFactory.cs  ← ADO/Dapper connection
-    ├── Repositories/
-    │   └── Repositories.cs      ← All Dapper queries
-    └── wwwroot/
-        └── index.html           ← Frontend (wired to API)
+backend/
+├── Auth/                      # Authentication logic (JWT handlers, token generation)
+├── Authorization/             # Permission & role-based policies
+├── Common/                    # Global constants, exceptions, response envelopes, helpers
+├── Controllers/               # REST API endpoints (Auth, Projects, Tasks, Users, etc.)
+├── Data/                      # Database connection factory & schema initializers
+│   ├── 001_Postgres_Schema.sql# Auto-executing PostgreSQL database schema
+│   └── Scripts/               # Additional SQL migration & seed scripts
+├── DTOs/                      # Request & response data shapes
+├── Mappers/                   # Data transfer object mappings
+├── Middleware/                # Global exception handling & security middleware
+├── Models/                    # Core domain entities
+├── Properties/
+│   └── launchSettings.json    # Local development server ports & profiles
+├── Repositories/              # High-performance Dapper repository layer
+│   ├── Implementations/       # SQL queries and repository implementations
+│   └── Interfaces/            # Repository contracts
+├── Services/                  # Business logic services
+├── wwwroot/                   # Static web assets
+├── appsettings.json           # Application configuration & connection strings
+├── appsettings.Example.json   # Configuration template
+├── Program.cs                 # Application bootstrap, DI, CORS & middleware pipeline
+├── SiteSync.API.csproj        # .NET project configuration
+└── SiteSync.API.sln           # Visual Studio solution file
 ```
 
 ---
 
-## 1. Database Setup (MSSQL)
+## 🚀 Running Locally
 
-Open SSMS or Azure Data Studio and run:
-```
-SiteSync.DB/001_Schema.sql
-```
-This creates `SiteSyncDB` with all tables, indexes, and seed data.
+### Prerequisites
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- PostgreSQL database (Local or Cloud like Supabase, Neon, Render)
 
----
-
-## 2. Configure Connection String
-
-Edit `appsettings.json`:
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost;Database=SiteSyncDB;User Id=sa;Password=YOUR_PASSWORD;TrustServerCertificate=True;"
-  }
-}
-```
-
-For Windows Auth:
-```
-Server=localhost;Database=SiteSyncDB;Integrated Security=True;TrustServerCertificate=True;
-```
-
----
-
-## 3. Run the API
-
+### Run the API
 ```bash
-cd SiteSync.API
+cd backend
 dotnet restore
 dotnet run
 ```
 
-API runs at: `http://localhost:5000`
-Swagger UI:  `http://localhost:5000/swagger`
+* **Local URLs**:
+  * HTTPS: `https://localhost:63234`
+  * HTTP: `http://localhost:63235`
+* **Swagger API Docs**: `https://localhost:63234/swagger`
+* **Health Check**: `https://localhost:63234/api/health`
 
 ---
 
-## 4. Frontend
+## 🔑 Default Credentials (SuperAdmin)
 
-The frontend (`wwwroot/index.html`) is served by the API itself.
-Open `http://localhost:5000` in your browser.
+When the backend starts up, the database schema and default super administrator are automatically seeded:
 
-If using a separate dev server, update `API_BASE` in `index.html`:
-```js
-const API_BASE = 'http://localhost:5000/api';
-```
+* **Username**: `superadmin`
+* **Password**: `SuperAdmin@123`
+* **Email**: `superadmin@sitesync.com`
 
 ---
 
-## API Endpoints
+## 🌐 Deploying Anywhere
 
-| Method | Endpoint                        | Description              |
-|--------|---------------------------------|--------------------------|
-| GET    | /api/dashboard                  | All KPIs + recent data   |
-| GET    | /api/sites?status=active        | All sites (filterable)   |
-| POST   | /api/sites                      | Create site              |
-| PUT    | /api/sites/{id}                 | Update site              |
-| PATCH  | /api/sites/{id}/progress        | Update progress only     |
-| DELETE | /api/sites/{id}                 | Delete site              |
-| GET    | /api/clients                    | All clients              |
-| POST   | /api/clients                    | Create client            |
-| PUT    | /api/clients/{id}               | Update client            |
-| DELETE | /api/clients/{id}               | Delete client            |
-| GET    | /api/workers                    | All workers + today att. |
-| POST   | /api/workers                    | Create worker            |
-| PUT    | /api/workers/{id}               | Update worker            |
-| DELETE | /api/workers/{id}               | Delete worker            |
-| GET    | /api/attendance?date=2026-04-12 | Attendance by date       |
-| GET    | /api/attendance/worker/{id}     | Worker history           |
-| POST   | /api/attendance                 | Upsert attendance        |
-| GET    | /api/invoices?status=pending    | All invoices             |
-| POST   | /api/invoices                   | Create invoice           |
-| PATCH  | /api/invoices/{id}/status       | Update status            |
-| DELETE | /api/invoices/{id}              | Delete invoice           |
+Because `SiteSync.API.csproj` and `Program.cs` are placed directly in the `backend/` root directory, deploying to any cloud provider is straightforward:
 
----
-
-## Tech Stack
-
-| Layer      | Technology                   |
-|------------|------------------------------|
-| API        | .NET 8 Web API               |
-| ORM        | Dapper + ADO.NET             |
-| Database   | Microsoft SQL Server (MSSQL) |
-| Frontend   | Vanilla JS (Flutter-ready)   |
-| Auth (next)| ASP.NET Identity / JWT       |
-| Docs       | Swagger / OpenAPI            |
-
----
-
-## Next Steps
-
-1. **Add JWT Auth** — `AddAuthentication().AddJwtBearer()` in Program.cs
-2. **Flutter App** — consume the same REST API from Flutter
-3. **Azure Deploy** — publish to Azure App Service + Azure SQL
-4. **File uploads** — add Azure Blob Storage for site photos
-5. **Push notifications** — Firebase Cloud Messaging for attendance alerts
+| Platform | Root Directory | Build Command | Start Command |
+| :--- | :--- | :--- | :--- |
+| **Render** | `backend` | `dotnet publish -c Release -o ./publish /p:UseAppHost=false` | `dotnet ./publish/SiteSync.API.dll` |
+| **Railway** | `backend` | Auto-detected | Auto-detected |
+| **Fly.io** | `backend` | Auto-detected | Auto-detected |
+| **Azure App Service** | `backend` | Auto-detected | Auto-detected |
+| **Docker** | `backend` | Simple 1-stage or multi-stage from `./` | `dotnet SiteSync.API.dll` |
