@@ -55,6 +55,7 @@ builder.Services.AddCors(options =>
                     var host = uri.Host.ToLowerInvariant();
                     return host == "localhost" ||
                            host == "127.0.0.1" ||
+                           host.EndsWith("vercel.app") ||
                            allowedOrigins.Any(ao => ao.TrimEnd('/').Equals(origin.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
                 }
                 catch
