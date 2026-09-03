@@ -19,15 +19,25 @@
         "build": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/sitesync",
+            "outputPath": {
+              "base": "dist/sitesync",
+              "browser": ""
+            },
             "index": "src/index.html",
             "browser": "src/main.ts",
-            "polyfills": ["zone.js"],
+            "polyfills": [
+              "zone.js"
+            ],
             "tsConfig": "tsconfig.app.json",
             "assets": [
-              { "glob": "**/*", "input": "public" }
+              {
+                "glob": "**/*",
+                "input": "public"
+              }
             ],
-            "styles": ["src/styles.scss"],
+            "styles": [
+              "src/styles.scss"
+            ],
             "scripts": []
           },
           "configurations": {
@@ -39,8 +49,16 @@
                 }
               ],
               "budgets": [
-                { "type": "initial", "maximumWarning": "1.5MB", "maximumError": "3MB" },
-                { "type": "anyComponentStyle", "maximumWarning": "20kB", "maximumError": "40kB" }
+                {
+                  "type": "initial",
+                  "maximumWarning": "1.5MB",
+                  "maximumError": "3MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "20kB",
+                  "maximumError": "40kB"
+                }
               ],
               "outputHashing": "all"
             },
@@ -55,8 +73,12 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
-            "production": { "buildTarget": "sitesync:build:production" },
-            "development": { "buildTarget": "sitesync:build:development" }
+            "production": {
+              "buildTarget": "sitesync:build:production"
+            },
+            "development": {
+              "buildTarget": "sitesync:build:development"
+            }
           },
           "defaultConfiguration": "development"
         }

@@ -1,153 +1,73 @@
-# SiteSync Angular 21 Frontend
+# SiteSync Angular Frontend
 
-## Tech Stack
-| Layer | Technology |
-|---|---|
-| Framework | Angular 21 (Standalone components) |
-| State | Angular Signals (`signal`, `computed`) |
-| HTTP | Angular `HttpClient` + functional interceptors |
-| Routing | `@angular/router` with lazy-loaded routes + View Transitions |
-| Forms | Angular Reactive Forms |
-| Styling | SCSS + CSS custom properties (dark theme) |
-| Icons | Google Material Symbols |
-| Fonts | Syne (headings) + DM Sans (body) |
+An enterprise construction and civil contractor management SaaS web application built with Angular 21 (standalone components, signals, lazy-loaded routes).
 
 ---
 
-## Project Structure
+## 📁 Clean Folder Structure
 
 ```
-src/
-├── main.ts                              ← Bootstrap (standalone)
-├── index.html
-├── styles.scss                          ← Global dark theme tokens
-└── app/
-    ├── app.component.ts                 ← Shell: sidebar + topbar + toast
-    ├── app.config.ts                    ← provideRouter, provideHttpClient
-    ├── app.routes.ts                    ← Lazy-loaded routes
-    ├── core/
-    │   └── interceptors/
-    │       └── api.interceptor.ts       ← Functional HTTP interceptor
-    ├── data/
-    │   ├── models/models.ts             ← All TS interfaces (mirrors .NET DTOs)
-    │   └── services/api.service.ts      ← DashboardService, SiteService, etc.
-    ├── shared/
-    │   ├── pipes/format.pipe.ts         ← inrFormat, ssDate, initials pipes
-    │   └── components/ui.components.ts  ← PillComponent, KpiCard, Avatar, Modal, Toast
-    └── features/
-        ├── dashboard/dashboard.component.ts   ← KPIs, charts, activity
-        ├── sites/sites.component.ts           ← Table, filter, add, delete
-        ├── clients/clients.component.ts       ← Directory, add, delete
-        ├── labour/labour.component.ts         ← Workers + attendance toggle
-        ├── finance/finance.component.ts       ← Invoices, mark paid
-        ├── analytics/analytics.component.ts   ← Charts, breakdowns
-        └── settings/settings.component.ts     ← Profile, company, notifs, roles
+frontend/
+├── public/                       # Static public assets (copied directly to dist root)
+│   ├── favicon.svg               # Site icon
+│   └── robots.txt                # Search engine crawler instructions
+├── src/
+│   ├── index.html                # Single-page app HTML host
+│   ├── main.ts                   # Angular standalone application bootstrapper
+│   ├── styles.scss               # Global design tokens, themes, utilities & styles
+│   ├── environments/             # Environment configurations
+│   │   ├── environment.ts        # Development environment (localhost API)
+│   │   └── environment.prod.ts   # Production environment
+│   └── app/
+│       ├── app.component.ts      # Root shell component
+│       ├── app.config.ts         # Providers (router, httpClient, animations, interceptors)
+│       ├── app.routes.ts         # Lazy-loaded feature routes
+│       ├── core/                 # Singleton services, guards, interceptors, models
+│       ├── data/                 # API services & data transfer models
+│       ├── features/             # Lazy-loaded domain pages (Dashboard, Projects, etc.)
+│       ├── layout/               # App layout shell (sidebar, navigation, header)
+│       └── shared/               # Reusable UI components, modals, widgets & pipes
+├── angular.json                  # Angular CLI workspace config (clean output: dist/sitesync)
+├── package.json                  # Dependencies & npm scripts
+├── proxy.conf.json               # Local API reverse-proxy configuration
+├── tsconfig.json                 # Base TypeScript compiler options & clean path aliases
+└── tsconfig.app.json             # App TypeScript configuration
 ```
 
 ---
 
-## Setup & Run
+## 🚀 Running Locally
 
 ### Prerequisites
-```bash
-node --version   # 20+
-npm --version    # 10+
-```
+- Node.js 20+
+- npm 10+
 
-### 1. Install dependencies
+### Start the Development Server
 ```bash
-cd sitesync-angular
+cd frontend
 npm install
-```
-
-### 2. Make sure your .NET API is running
-```bash
-cd SiteSync.API
-dotnet run
-# Runs at http://localhost:5000
-```
-
-### 3. Start Angular dev server
-```bash
 npm start
-# Runs at http://localhost:4200
-# API calls proxied to http://localhost:5000 via proxy.conf.json
 ```
+* **Local Web App**: [http://localhost:4200](http://localhost:4200)
+* **API Proxy**: Automatically proxies `/api/*` calls to the local backend on `https://localhost:63234`.
 
-### 4. Production build
+### Build for Production
 ```bash
-npm run build:prod
-# Output in dist/sitesync/
-# Drop into wwwroot of your .NET API to serve together
+npm run build
 ```
+Output directory: **`dist/sitesync`** (all bundle files and `index.html` are generated directly in `dist/sitesync`).
 
 ---
 
-## API Proxy (Development)
+## 🌐 Deploying Anywhere
 
-`proxy.conf.json` maps `/api/*` → `http://localhost:5000/api/*`  
-So Angular calls `/api/dashboard` and the proxy forwards it to the .NET backend.  
-In production, Angular and .NET are served from the same origin — no proxy needed.
+Because `angular.json` is configured with direct output (`dist/sitesync` instead of nested subfolders), deploying to any static hosting provider works out-of-the-box:
 
----
-
-## Angular 21 Features Used
-
-| Feature | Where |
-|---|---|
-| Standalone components | Every component — no NgModules |
-| Signals (`signal`, `computed`) | All state in feature components |
-| `@if`, `@for`, `@switch` | All templates — new control flow syntax |
-| Functional HTTP interceptor | `api.interceptor.ts` |
-| `provideHttpClient(withFetch())` | `app.config.ts` — uses Fetch API |
-| `withViewTransitions()` | Smooth page transitions on route change |
-| Lazy-loaded routes | Each feature loaded on demand |
-| `inject()` function | Used everywhere — no constructor DI |
-| `OnPush` change detection | All components for performance |
-| Reactive Forms | All forms with validation |
-
----
-
-## API Endpoints Consumed
-
-| Service | Method | Endpoint |
-|---|---|---|
-| DashboardService | GET | `/api/dashboard` |
-| SiteService | GET | `/api/sites?status=active` |
-| SiteService | POST | `/api/sites` |
-| SiteService | PATCH | `/api/sites/:id/progress` |
-| SiteService | DELETE | `/api/sites/:id` |
-| ClientService | GET | `/api/clients` |
-| ClientService | POST | `/api/clients` |
-| ClientService | DELETE | `/api/clients/:id` |
-| WorkerService | GET | `/api/workers` |
-| WorkerService | POST | `/api/workers` |
-| WorkerService | DELETE | `/api/workers/:id` |
-| AttendanceService | POST | `/api/attendance` (MERGE upsert) |
-| InvoiceService | GET | `/api/invoices?status=pending` |
-| InvoiceService | POST | `/api/invoices` |
-| InvoiceService | PATCH | `/api/invoices/:id/status` |
-
----
-
-## Deploying to Production with .NET API
-
-1. Build Angular: `npm run build:prod`
-2. Copy `dist/sitesync/browser/*` into `SiteSync.API/wwwroot/`
-3. Add in `Program.cs`:
-```csharp
-app.UseDefaultFiles();
-app.UseStaticFiles();
-// After MapControllers():
-app.MapFallbackToFile("index.html");
-```
-4. Angular routing works — all `/sites`, `/clients` etc. fall back to `index.html`
-
----
-
-## Next Steps
-- JWT Auth guard (`canActivate`) + login screen
-- `HttpContext` token for auth headers
-- Angular PWA (`@angular/pwa`) for offline support
-- Unit tests with Jasmine + Angular Testing Utilities
-- Deploy to Azure Static Web Apps + Azure App Service (API)
+| Provider | Root Directory | Build Command | Publish / Output Directory |
+| :--- | :--- | :--- | :--- |
+| **Vercel** | `frontend` | `npm run build` | `dist/sitesync` |
+| **Netlify** | `frontend` | `npm run build` | `dist/sitesync` |
+| **Cloudflare Pages**| `frontend` | `npm run build` | `dist/sitesync` |
+| **Render Static Site**| `frontend` | `npm run build` | `dist/sitesync` |
+| **GitHub Pages** | `frontend` | `npm run build` | `dist/sitesync` |
+| **Docker / Nginx** | `frontend` | `npm run build` | `/usr/share/nginx/html` |
