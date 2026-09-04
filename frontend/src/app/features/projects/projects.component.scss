@@ -512,3 +512,48 @@
     color: var(--text-muted);
   }
 }
+
+.supervisor-mode-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 18px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: var(--r-lg);
+
+  .banner-icon-cluster {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--r-md);
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--brand-amber);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    .material-symbols-outlined {
+      font-size: 20px;
+    }
+  }
+
+  .banner-content {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.field-locked {
+  background-color: var(--bg-subtle, #141b2d) !important;
+  color: var(--text-muted) !important;
+  cursor: not-allowed !important;
+  border-color: var(--border) !important;
+  opacity: 0.85;
+
+  &:focus {
+    outline: none !important;
+    border-color: var(--border) !important;
+    box-shadow: none !important;
+  }
+}

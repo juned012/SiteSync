@@ -73,8 +73,13 @@ export class RegisterComponent implements OnInit {
       phone.markAsTouched();
       password.markAsTouched();
       confirmPassword.markAsTouched();
-      if (password.invalid) {
+      if (phone.invalid) {
+        const phoneErr = phone.errors?.['message'] || "Please enter a valid mobile number.";
+        this.error.set(phoneErr);
+      } else if (password.invalid) {
         this.error.set(PASSWORD_REQUIREMENTS_MSG);
+      } else if (email.invalid) {
+        this.error.set("Please enter a valid email address.");
       } else {
         this.error.set("Please complete all personal and security fields correctly.");
       }
@@ -95,7 +100,7 @@ export class RegisterComponent implements OnInit {
 
   submit() {
     if (this.form.invalid) {
-      this.error.set("Please complete all required fields.");
+      this.error.set("Please complete all required fields correctly.");
       return;
     }
     if (this.form.value.password !== this.form.value.confirmPassword) {
@@ -127,10 +132,18 @@ export class RegisterComponent implements OnInit {
         },
         error: (e) => {
           this.loading.set(false);
-          this.error.set(
-            e?.error?.message ||
-              "Registration failed. Please verify that this email isn't already registered."
-          );
+          const serverMsg = e?.error?.message;
+          if (serverMsg) {
+            this.error.set(serverMsg);
+            // If the error was duplicate email or phone, jump back to step 1 so the user sees and fixes it
+            if (serverMsg.toLowerCase().includes("email") || serverMsg.toLowerCase().includes("phone")) {
+              this.step.set(1);
+            }
+          } else {
+            this.error.set(
+              "Registration failed. Please verify that this email or phone number isn't already registered."
+            );
+          }
         },
       });
   }

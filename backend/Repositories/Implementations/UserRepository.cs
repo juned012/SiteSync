@@ -72,7 +72,7 @@ public class UserRepository : IUserRepository
         using var conn = _db.Create();
         var rows = await conn.ExecuteAsync(@"
             UPDATE Users SET
-                FullName = @FullName, Email = @Email, Phone = @Phone,
+                FullName = @FullName, Role = @Role, Email = @Email, Phone = @Phone,
                 Skill = @Skill, DailyWage = @DailyWage, Address = @Address,
                 City = @City, State = @State, EmergencyContact = @EmergencyContact,
                 IsActive = @IsActive, UpdatedAt = CURRENT_TIMESTAMP
@@ -201,12 +201,38 @@ public class UserRepository : IUserRepository
             new { U = username });
     }
 
-    public async Task<bool> EmailExistsAsync(string email)
+    public async Task<bool> EmailExistsAsync(string email, int? excludeUserId = null)
     {
+        if (string.IsNullOrWhiteSpace(email)) return false;
         using var conn = _db.Create();
-        return await conn.ExecuteScalarAsync<bool>(
-            "SELECT EXISTS(SELECT 1 FROM Users WHERE Email = @E)",
-            new { E = email });
+        var sql = excludeUserId.HasValue
+            ? "SELECT EXISTS(SELECT 1 FROM Users WHERE LOWER(Email) = LOWER(@E) AND Id != @ExcludeId)"
+            : "SELECT EXISTS(SELECT 1 FROM Users WHERE LOWER(Email) = LOWER(@E))";
+        return await conn.ExecuteScalarAsync<bool>(sql, new { E = email.Trim(), ExcludeId = excludeUserId });
+    }
+
+    public async Task<bool> PhoneExistsAsync(string phone, int? excludeUserId = null)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return false;
+        using var conn = _db.Create();
+        var digitsOnly = System.Text.RegularExpressions.Regex.Replace(phone, @"[^\d]", "");
+        var national10 = digitsOnly.Length >= 10 ? digitsOnly.Substring(digitsOnly.Length - 10) : digitsOnly;
+
+        var sql = excludeUserId.HasValue
+            ? @"SELECT EXISTS(
+                    SELECT 1 FROM Users 
+                    WHERE Phone IS NOT NULL AND Phone != '' 
+                      AND Id != @ExcludeId
+                      AND (Phone = @P 
+                           OR regexp_replace(Phone, '[^\d]', '', 'g') = @Digits
+                           OR (LENGTH(@National10) = 10 AND RIGHT(regexp_replace(Phone, '[^\d]', '', 'g'), 10) = @National10)))"
+            : @"SELECT EXISTS(
+                    SELECT 1 FROM Users 
+                    WHERE Phone IS NOT NULL AND Phone != '' 
+                      AND (Phone = @P 
+                           OR regexp_replace(Phone, '[^\d]', '', 'g') = @Digits
+                           OR (LENGTH(@National10) = 10 AND RIGHT(regexp_replace(Phone, '[^\d]', '', 'g'), 10) = @National10)))";
+        return await conn.ExecuteScalarAsync<bool>(sql, new { P = phone.Trim(), Digits = digitsOnly, National10 = national10, ExcludeId = excludeUserId });
     }
 
     public async Task<string> GenerateEmployeeIdAsync(int orgId)

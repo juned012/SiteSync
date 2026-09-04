@@ -151,9 +151,13 @@
             </button>
 
             <div class="card-action-buttons">
-              @if (auth.isManagerOrAbove()) {
-                <button class="btn-ghost btn-icon-sm action-edit-btn" (click)="openEditModal(p, $event)" title="Edit Project">
-                  <span class="material-symbols-outlined">edit</span>
+              @if (auth.isSupervisorOrAbove()) {
+                <button
+                  class="btn-ghost btn-icon-sm action-edit-btn"
+                  (click)="openEditModal(p, $event)"
+                  [title]="auth.isSupervisor() ? 'Update Site Progress & Status' : 'Edit Project Details'"
+                >
+                  <span class="material-symbols-outlined">{{ auth.isSupervisor() ? 'edit_note' : 'edit' }}</span>
                 </button>
               }
               @if (auth.isAdmin()) {
@@ -217,11 +221,17 @@
               </td>
               <td style="text-align: right">
                 <div class="d-flex justify-end gap-1">
-                  <button class="btn-ghost btn-icon-sm" (click)="openEditModal(p, $event)">
-                    <span class="material-symbols-outlined">edit</span>
-                  </button>
+                  @if (auth.isSupervisorOrAbove()) {
+                    <button
+                      class="btn-ghost btn-icon-sm"
+                      (click)="openEditModal(p, $event)"
+                      [title]="auth.isSupervisor() ? 'Update Site Progress & Status' : 'Edit Project Details'"
+                    >
+                      <span class="material-symbols-outlined">{{ auth.isSupervisor() ? 'edit_note' : 'edit' }}</span>
+                    </button>
+                  }
                   @if (auth.isAdmin()) {
-                    <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteProject(p, $event)">
+                    <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteProject(p, $event)" title="Delete Project">
                       <span class="material-symbols-outlined">delete</span>
                     </button>
                   }
@@ -349,12 +359,12 @@
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 <!-- EDIT PROJECT MODAL                                                        -->
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
-<ss-modal [open]="editModalOpen()" title="Edit Project Details" size="lg" (closed)="editModalOpen.set(false)">
+<ss-modal [open]="editModalOpen()" [title]="auth.isSupervisor() ? ('Update Site Progress & Status — ' + (selectedProject()?.name || '')) : 'Edit Project Details'" size="lg" (closed)="editModalOpen.set(false)">
   <form [formGroup]="editForm" (ngSubmit)="submitEdit()">
     <div class="form-grid-3">
       <div class="form-group">
         <label>Project Name *</label>
-        <input type="text" class="form-control" formControlName="name" />
+        <input type="text" class="form-control" [class.field-locked]="auth.isSupervisor()" formControlName="name" />
       </div>
       <div class="form-group">
         <label class="d-flex align-center justify-between">
@@ -373,7 +383,7 @@
         <label>Status *</label>
         <ss-custom-select
           formControlName="status"
-          [options]="statusOptions"
+          [options]="getAvailableStatuses()"
           placeholder="Select Status"
         ></ss-custom-select>
       </div>
@@ -382,23 +392,26 @@
     <div class="form-grid-2">
       <div class="form-group">
         <label>Progress Milestone (%): {{ editForm.value.progress }}%</label>
-        <input type="range" class="w-full" min="0" max="100" formControlName="progress" />
+        <div class="d-flex align-center gap-3">
+          <input type="range" class="flex-1" min="0" max="100" formControlName="progress" />
+          <span class="badge badge-amber font-mono font-bold" style="min-width: 48px; text-align: center;">{{ editForm.value.progress }}%</span>
+        </div>
       </div>
 
       <div class="form-group">
         <label>Budget (₹) *</label>
-        <input type="number" class="form-control" formControlName="budget" />
+        <input type="number" class="form-control" [class.field-locked]="auth.isSupervisor()" formControlName="budget" />
       </div>
     </div>
 
     <div class="form-grid-3">
       <div class="form-group">
         <label>Start Date</label>
-        <input type="date" class="form-control" formControlName="startDate" />
+        <input type="date" class="form-control" [class.field-locked]="auth.isSupervisor()" formControlName="startDate" />
       </div>
       <div class="form-group">
         <label>Expected Completion</label>
-        <input type="date" class="form-control" formControlName="expectedEndDate" />
+        <input type="date" class="form-control" [class.field-locked]="auth.isSupervisor()" formControlName="expectedEndDate" />
       </div>
       <div class="form-group">
         <label>Actual End Date</label>
@@ -409,17 +422,22 @@
     <div class="form-grid-2">
       <div class="form-group">
         <label>Client Name</label>
-        <input type="text" class="form-control" formControlName="clientName" />
+        <input type="text" class="form-control" [class.field-locked]="auth.isSupervisor()" formControlName="clientName" />
       </div>
       <div class="form-group">
         <label>City</label>
-        <input type="text" class="form-control" formControlName="city" />
+        <input type="text" class="form-control" [class.field-locked]="auth.isSupervisor()" formControlName="city" />
       </div>
     </div>
 
     <div class="form-group">
-      <label>Description & Remarks</label>
-      <textarea class="form-textarea" formControlName="description"></textarea>
+      <label>Description & Site Remarks</label>
+      <textarea
+        class="form-textarea"
+        formControlName="description"
+        [placeholder]="auth.isSupervisor() ? 'Enter site progress notes, milestone accomplishments, delay notes, or handover status...' : 'Project deliverables, structural notes, client requirements...'"
+        rows="4"
+      ></textarea>
     </div>
 
     <div class="modal-actions-clean mt-6">
@@ -429,7 +447,8 @@
           <span class="material-symbols-outlined spin-icon">progress_activity</span>
           <span>Saving...</span>
         } @else {
-          <span>Save Changes</span>
+          <span class="material-symbols-outlined">{{ auth.isSupervisor() ? 'check_circle' : 'save' }}</span>
+          <span>{{ auth.isSupervisor() ? 'Save Site Updates' : 'Save Changes' }}</span>
         }
       </button>
     </div>

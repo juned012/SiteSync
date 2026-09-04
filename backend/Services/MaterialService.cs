@@ -31,17 +31,20 @@ public class MaterialService : IMaterialService
     private readonly IMaterialRequestRepository _requests;
     private readonly INotificationRepository _notifications;
     private readonly IAuditLogRepository _audit;
+    private readonly ISubscriptionEnforcementService _enforcement;
 
     public MaterialService(
         IMaterialRepository materials,
         IMaterialRequestRepository requests,
         INotificationRepository notifications,
-        IAuditLogRepository audit)
+        IAuditLogRepository audit,
+        ISubscriptionEnforcementService enforcement)
     {
         _materials = materials;
         _requests = requests;
         _notifications = notifications;
         _audit = audit;
+        _enforcement = enforcement;
     }
 
     public async Task<string> GetNextMaterialCodeAsync(ICurrentUserService currentUser)
@@ -67,6 +70,9 @@ public class MaterialService : IMaterialService
     public async Task<MaterialResponseDto> CreateAsync(CreateMaterialDto dto, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
+
+        if (!currentUser.IsSuperAdmin)
+            await _enforcement.EnforceFeatureAccessAsync(orgId, "materials");
 
         var materialCode = !string.IsNullOrWhiteSpace(dto.MaterialCode)
             ? dto.MaterialCode.Trim()
@@ -172,6 +178,9 @@ public class MaterialService : IMaterialService
         var material = await _materials.GetByIdAsync(dto.MaterialId)
             ?? throw new NotFoundException("Material", dto.MaterialId);
 
+        if (!currentUser.IsSuperAdmin)
+            await _enforcement.EnforceFeatureAccessAsync(material.OrgId, "materials");
+
         var oldQty = material.AvailableQty;
         var newQty = dto.MovementType == "IN"
             ? material.AvailableQty + dto.Quantity
@@ -242,6 +251,9 @@ public class MaterialService : IMaterialService
     public async Task<MaterialRequestResponseDto> CreateRequestAsync(CreateMaterialRequestDto dto, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
+
+        if (!currentUser.IsSuperAdmin)
+            await _enforcement.EnforceFeatureAccessAsync(orgId, "materials");
 
         var request = new MaterialRequest
         {

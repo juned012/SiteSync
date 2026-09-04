@@ -22,12 +22,18 @@ public class PaymentService : IPaymentService
     private readonly IPaymentRepository _payments;
     private readonly INotificationRepository _notifications;
     private readonly IAuditLogRepository _audit;
+    private readonly ISubscriptionEnforcementService _enforcement;
 
-    public PaymentService(IPaymentRepository payments, INotificationRepository notifications, IAuditLogRepository audit)
+    public PaymentService(
+        IPaymentRepository payments,
+        INotificationRepository notifications,
+        IAuditLogRepository audit,
+        ISubscriptionEnforcementService enforcement)
     {
         _payments = payments;
         _notifications = notifications;
         _audit = audit;
+        _enforcement = enforcement;
     }
 
     public async Task<(IEnumerable<PaymentResponseDto> Items, int Total)> GetAllAsync(PaymentFilterDto filter, ICurrentUserService currentUser)
@@ -46,6 +52,11 @@ public class PaymentService : IPaymentService
     public async Task<PaymentResponseDto> CreateAsync(CreatePaymentDto dto, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceFeatureAccessAsync(orgId, "payments");
+        }
 
         var payment = new Payment
         {
@@ -95,6 +106,12 @@ public class PaymentService : IPaymentService
     public async Task DeleteAsync(int id, ICurrentUserService currentUser)
     {
         var payment = await _payments.GetByIdAsync(id) ?? throw new NotFoundException("Payment", id);
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(payment.OrgId);
+        }
+
         await _payments.DeleteAsync(id);
 
         await _audit.CreateAsync(new AuditLog

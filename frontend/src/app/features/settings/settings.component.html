@@ -11,7 +11,7 @@
         </button>
         <button class="tab-btn" [class.active]="activeTab() === 'subscription'" (click)="activeTab.set('subscription')">
           <span class="material-symbols-outlined">card_membership</span>
-          <span>Subscription & Plan</span>
+          <span>Subscription & Limits</span>
         </button>
       }
       <button class="tab-btn" [class.active]="activeTab() === 'profile'" (click)="activeTab.set('profile')">
@@ -107,45 +107,458 @@
   <!-- 2. SUBSCRIPTION & LIMITS TAB                                              -->
   <!-- ══════════════════════════════════════════════════════════════════════════ -->
   @if (!loading() && activeTab() === 'subscription') {
-    @if (subData(); as s) {
-      <div class="subscription-overview-grid">
-        <div class="ss-card sub-plan-card">
-          <div class="sub-plan-badge">CURRENT TIER</div>
-          <h2 class="sub-plan-title">{{ s.planDisplayName || s.planName || 'Pro Contractor Tier' }}</h2>
-          
-          <div class="sub-validity-row mt-3">
-            <span class="text-xs text-muted">Active From: {{ s.startDate | ssDate }}</span>
-            <span class="dot">•</span>
-            <span class="text-xs text-amber fw-700">Valid Until: {{ (s.endDate || s.trialEndsAt) | ssDate }}</span>
-          </div>
-
-          <div class="sub-status-pill mt-3">
-            <ss-badge [status]="s.status"></ss-badge>
+    @if (usageData() || subData(); as s) {
+      <div class="sub-tab-container">
+        
+        <!-- Header Strip -->
+        <div class="sub-tab-header mb-4">
+          <div class="d-flex align-center justify-between flex-wrap gap-3">
+            <div>
+              <h2 class="sub-section-title">Subscription & Resource Quotas</h2>
+              <p class="sub-section-subtitle">Manage company plan tier, track live resource allocations, and review official billing receipts.</p>
+            </div>
+            <div class="d-flex align-center gap-2 flex-wrap">
+              @if (orgData()?.name) {
+                <div class="tenant-badge-pill">
+                  <span class="material-symbols-outlined tenant-pill-icon">corporate_fare</span>
+                  <span class="tenant-pill-text">{{ orgData()?.name }}</span>
+                  <span class="tenant-pill-tag">Tenant #{{ orgData()?.id }}</span>
+                </div>
+              }
+              <a routerLink="/subscription" class="btn btn-primary btn-sm d-inline-flex align-center gap-1">
+                <span class="material-symbols-outlined fs-16">rocket_launch</span>
+                <span>Upgrade / Change Plan</span>
+              </a>
+            </div>
           </div>
         </div>
 
-        <div class="ss-card sub-limits-card">
-          <h3 class="card-title mb-4">Organization Resource Metrics</h3>
-
-          <div class="quota-progress-block mb-4">
-            <div class="d-flex justify-between align-center mb-1">
-              <span class="fw-700 text-sm">Active Projects</span>
-              <span class="text-xs fw-700 text-amber">{{ orgData()?.projectCount || 0 }} Projects Managed</span>
+        <!-- Status Banner if Expired or Suspended or Expiring Soon -->
+        @if (usageData()?.status === 'EXPIRED') {
+          <div class="alert-banner alert-danger mb-4">
+            <div class="alert-icon-wrap">
+              <span class="material-symbols-outlined">lock_clock</span>
             </div>
-            <ss-progress [progress]="50" [showLabel]="false"></ss-progress>
+            <div class="alert-content flex-1">
+              <div class="alert-title">Subscription Expired</div>
+              <div class="alert-desc">Your subscription plan has expired. Operational resource creation (projects, reports, documents) is temporarily locked in read-only mode. All existing company data remains safe.</div>
+            </div>
+            <a routerLink="/subscription" class="btn btn-sm btn-danger d-inline-flex align-center gap-1">
+              <span class="material-symbols-outlined fs-14">restart_alt</span>
+              <span>Renew / Upgrade</span>
+            </a>
+          </div>
+        } @else if (usageData()?.status === 'SUSPENDED') {
+          <div class="alert-banner alert-warning mb-4">
+            <div class="alert-icon-wrap">
+              <span class="material-symbols-outlined">pause_circle</span>
+            </div>
+            <div class="alert-content flex-1">
+              <div class="alert-title">Subscription Suspended</div>
+              <div class="alert-desc">Your company's subscription is currently suspended. Operational resource modifications are disabled. Please contact platform support for resolution and reactivation.</div>
+            </div>
+          </div>
+        } @else if (usageData()?.isExpiringSoon) {
+          <div class="alert-banner alert-info mb-4">
+            <div class="alert-icon-wrap">
+              <span class="material-symbols-outlined">schedule</span>
+            </div>
+            <div class="alert-content flex-1">
+              <div class="alert-title">Plan Expiring Soon</div>
+              <div class="alert-desc">Only <strong>{{ usageData()?.daysRemaining }} day(s)</strong> remaining on your current subscription plan.</div>
+            </div>
+            <a routerLink="/subscription" class="btn btn-sm btn-primary d-inline-flex align-center gap-1">
+              <span class="material-symbols-outlined fs-14">rocket_launch</span>
+              <span>Renew / Upgrade</span>
+            </a>
+          </div>
+        }
+
+        <!-- Scheduled Downgrade Notice Banner -->
+        @if (usageData()?.scheduledDowngradePlanId || subData()?.scheduledDowngradePlanId) {
+          <div class="alert-banner alert-warning mb-4">
+            <div class="alert-icon-wrap">
+              <span class="material-symbols-outlined">schedule</span>
+            </div>
+            <div class="alert-content flex-1">
+              <div class="alert-title">Downgrade Scheduled for Next Billing Date</div>
+              <div class="alert-desc">
+                Your organization will transition to <strong>{{ usageData()?.scheduledDowngradePlanDisplayName || subData()?.scheduledDowngradePlanDisplayName || 'Lower Tier' }}</strong> on <strong>{{ (usageData()?.endDate || subData()?.endDate) | ssDate }}</strong>.
+                You retain full access to <strong>{{ usageData()?.planDisplayName || subData()?.planDisplayName }}</strong> until that date. No immediate charge has been made.
+              </div>
+            </div>
+            <button class="btn btn-sm btn-outline-warning d-inline-flex align-center gap-1" (click)="cancelDowngrade()" [disabled]="cancellingDowngrade()">
+              @if (cancellingDowngrade()) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+                <span>Cancelling...</span>
+              } @else {
+                <span class="material-symbols-outlined fs-14">cancel</span>
+                <span>Cancel Downgrade</span>
+              }
+            </button>
+          </div>
+        }
+
+        <!-- Overview Cards Grid -->
+        <div class="subscription-overview-grid mb-5">
+          <!-- Active Plan Card -->
+          <div class="ss-card sub-plan-card">
+            <div class="sub-plan-ambient-glow"></div>
+            
+            <div class="d-flex align-center justify-between gap-2">
+              <div class="sub-plan-badge">
+                <span class="material-symbols-outlined badge-icon">workspace_premium</span>
+                <span>CURRENT ACTIVE PLAN</span>
+              </div>
+              <ss-badge [status]="usageData()?.status || subData()?.status || 'ACTIVE'"></ss-badge>
+            </div>
+
+            <h2 class="sub-plan-title">{{ usageData()?.planDisplayName || usageData()?.planName || subData()?.planDisplayName || 'Pro Contractor Tier' }}</h2>
+            
+            <div class="sub-plan-price-wrap">
+              <span class="currency-symbol">₹</span>
+              <span class="price-value">{{ (usageData()?.priceMonthly || 0) | inrFormat | slice:1 }}</span>
+              <span class="billing-cycle-tag">/ {{ usageData()?.billingCycle?.toLowerCase() || 'month' }}</span>
+            </div>
+
+            <div class="sub-validity-box">
+              <div class="validity-item">
+                <span class="material-symbols-outlined item-icon">calendar_today</span>
+                <div class="item-text">
+                  <span class="item-label">Started</span>
+                  <span class="item-val">{{ (usageData()?.startDate || subData()?.startDate) | ssDate }}</span>
+                </div>
+              </div>
+              <div class="validity-divider"></div>
+              <div class="validity-item">
+                <span class="material-symbols-outlined item-icon item-icon-amber">event_busy</span>
+                <div class="item-text">
+                  <span class="item-label">Valid Until</span>
+                  <span class="item-val item-val-amber">{{ ((usageData()?.endDate || usageData()?.trialEndsAt) || (subData()?.endDate || subData()?.trialEndsAt)) | ssDate }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex align-center gap-2 mt-2">
+              @if ((usageData()?.daysRemaining ?? 0) > 0) {
+                <span class="badge" [class.badge-danger]="(usageData()?.daysRemaining ?? 0) <= 3" [class.badge-amber]="(usageData()?.daysRemaining ?? 0) > 3">
+                  <span class="material-symbols-outlined fs-12 me-1">timer</span>
+                  {{ usageData()?.daysRemaining }} day(s) remaining
+                </span>
+              }
+            </div>
+
+            <!-- Features Pills -->
+            @if (parsedFeatures().length > 0) {
+              <div class="sub-features-preview mt-3 pt-3">
+                <span class="features-header-label">INCLUDED MODULES & FEATURES</span>
+                <div class="sub-feature-tags">
+                  @for (feat of parsedFeatures(); track feat) {
+                    <span class="feature-tag">
+                      <span class="material-symbols-outlined tag-check">check_circle</span>
+                      <span>{{ feat | titlecase }}</span>
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="sub-plan-actions mt-4 pt-3 border-top d-flex align-center justify-between flex-wrap gap-2">
+              <span class="text-xs text-muted">Need higher limits or more seats?</span>
+              <a routerLink="/subscription" class="btn btn-sm btn-outline-primary d-inline-flex align-center gap-1">
+                <span class="material-symbols-outlined fs-14">tune</span>
+                <span>Manage / Upgrade Plan</span>
+              </a>
+            </div>
           </div>
 
-          <div class="quota-progress-block">
-            <div class="d-flex justify-between align-center mb-1">
-              <span class="fw-700 text-sm">Workforce Personnel Enrolled</span>
-              <span class="text-xs fw-700 text-amber">{{ orgData()?.userCount || 0 }} Users</span>
+          <!-- Resource Quotas Card -->
+          <div class="ss-card sub-limits-card">
+            <div class="card-header-clean mb-3">
+              <div class="d-flex align-center gap-2">
+                <div class="header-icon-box">
+                  <span class="material-symbols-outlined">data_thresholding</span>
+                </div>
+                <div>
+                  <h3 class="card-title">Resource Quotas & Allocation</h3>
+                  <p class="card-subtitle">Enforced limits based on your organization's subscription tier</p>
+                </div>
+              </div>
             </div>
-            <ss-progress [progress]="40" [showLabel]="false"></ss-progress>
+
+            <!-- Projects Quota -->
+            <div class="quota-progress-block mb-3">
+              <div class="d-flex justify-between align-center mb-1">
+                <div class="d-flex align-center gap-2">
+                  <div class="quota-icon-wrap quota-icon-blue">
+                    <span class="material-symbols-outlined">apartment</span>
+                  </div>
+                  <div>
+                    <span class="fw-700 text-sm d-block">Active Projects</span>
+                    <span class="text-xs text-muted">Construction site quotas</span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <span class="text-xs fw-800" [class.text-danger]="(usageData()?.currentProjects || 0) >= (usageData()?.maxProjects || 1)" [class.text-primary]="(usageData()?.currentProjects || 0) < (usageData()?.maxProjects || 1)">
+                    {{ usageData()?.currentProjects || 0 }} / {{ usageData()?.maxProjects || '—' }}
+                  </span>
+                  <span class="quota-percent-pill" [class.pill-danger]="(usageData()?.projectsUsagePercent || 0) >= 100" [class.pill-warn]="(usageData()?.projectsUsagePercent || 0) >= 80 && (usageData()?.projectsUsagePercent || 0) < 100">
+                    {{ usageData()?.projectsUsagePercent || 0 }}%
+                  </span>
+                </div>
+              </div>
+              <ss-progress 
+                [progress]="usageData()?.projectsUsagePercent || 0" 
+                [color]="(usageData()?.projectsUsagePercent || 0) >= 100 ? 'var(--danger)' : (usageData()?.projectsUsagePercent || 0) >= 80 ? 'var(--warning)' : 'var(--brand-amber)'"
+                [showLabel]="false">
+              </ss-progress>
+              <div class="quota-footer-info">
+                @if ((usageData()?.currentProjects || 0) >= (usageData()?.maxProjects || 1)) {
+                  <span class="text-danger fw-600">Quota limit reached. Upgrade tier to launch new projects.</span>
+                } @else {
+                  <span>{{ (usageData()?.maxProjects || 1) - (usageData()?.currentProjects || 0) }} project slot(s) remaining</span>
+                }
+              </div>
+            </div>
+
+            <!-- Workforce Quota -->
+            <div class="quota-progress-block mb-3">
+              <div class="d-flex justify-between align-center mb-1">
+                <div class="d-flex align-center gap-2">
+                  <div class="quota-icon-wrap quota-icon-emerald">
+                    <span class="material-symbols-outlined">groups</span>
+                  </div>
+                  <div>
+                    <span class="fw-700 text-sm d-block">Workforce Personnel Seats</span>
+                    <span class="text-xs text-muted">Staff, managers & labour</span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <span class="text-xs fw-800" [class.text-danger]="(usageData()?.currentEmployees || 0) >= (usageData()?.maxEmployees || 1)" [class.text-primary]="(usageData()?.currentEmployees || 0) < (usageData()?.maxEmployees || 1)">
+                    {{ usageData()?.currentEmployees || 0 }} / {{ usageData()?.maxEmployees || '—' }}
+                  </span>
+                  <span class="quota-percent-pill" [class.pill-danger]="(usageData()?.employeesUsagePercent || 0) >= 100" [class.pill-warn]="(usageData()?.employeesUsagePercent || 0) >= 80 && (usageData()?.employeesUsagePercent || 0) < 100">
+                    {{ usageData()?.employeesUsagePercent || 0 }}%
+                  </span>
+                </div>
+              </div>
+              <ss-progress 
+                [progress]="usageData()?.employeesUsagePercent || 0" 
+                [color]="(usageData()?.employeesUsagePercent || 0) >= 100 ? 'var(--danger)' : (usageData()?.employeesUsagePercent || 0) >= 80 ? 'var(--warning)' : 'var(--success)'"
+                [showLabel]="false">
+              </ss-progress>
+              <div class="quota-footer-info">
+                @if ((usageData()?.currentEmployees || 0) >= (usageData()?.maxEmployees || 1)) {
+                  <span class="text-danger fw-600">Workforce seat capacity reached.</span>
+                } @else {
+                  <span>{{ (usageData()?.maxEmployees || 1) - (usageData()?.currentEmployees || 0) }} workforce seat(s) available</span>
+                }
+              </div>
+            </div>
+
+            <!-- Storage Quota -->
+            <div class="quota-progress-block">
+              <div class="d-flex justify-between align-center mb-1">
+                <div class="d-flex align-center gap-2">
+                  <div class="quota-icon-wrap quota-icon-cyan">
+                    <span class="material-symbols-outlined">cloud_upload</span>
+                  </div>
+                  <div>
+                    <span class="fw-700 text-sm d-block">Document & Media Storage</span>
+                    <span class="text-xs text-muted">Blueprints, reports & receipts</span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <span class="text-xs fw-800 text-primary">
+                    {{ storageUsedMB() }} MB / {{ usageData()?.maxStorageMB || 500 }} MB
+                  </span>
+                  <span class="quota-percent-pill" [class.pill-danger]="storageUsagePercent() >= 100" [class.pill-warn]="storageUsagePercent() >= 80 && storageUsagePercent() < 100">
+                    {{ storageUsagePercent() }}%
+                  </span>
+                </div>
+              </div>
+              <ss-progress 
+                [progress]="storageUsagePercent()" 
+                [color]="storageUsagePercent() >= 100 ? 'var(--danger)' : storageUsagePercent() >= 80 ? 'var(--warning)' : '#06b6d4'"
+                [showLabel]="false">
+              </ss-progress>
+              <div class="quota-footer-info">
+                <span>{{ storageUsagePercent() }}% of storage quota utilized</span>
+              </div>
+            </div>
           </div>
         </div>
+
+        <!-- Billing / Invoices & Subscription Lifecycle History -->
+        <div class="ss-card invoices-card">
+          <div class="card-header-clean mb-3">
+            <div class="d-flex align-center justify-between flex-wrap gap-3">
+              <div class="d-flex align-center gap-2">
+                <div class="header-icon-box">
+                  <span class="material-symbols-outlined">receipt_long</span>
+                </div>
+                <div>
+                  <h3 class="card-title">Subscription Records & Invoices</h3>
+                  <p class="card-subtitle">Complete financial receipts and plan lifecycle transitions</p>
+                </div>
+              </div>
+
+              <!-- History Subtabs Toggle -->
+              <div class="history-tabs-nav">
+                <button
+                  type="button"
+                  class="history-tab-btn"
+                  [class.active]="historySubTab() === 'invoices'"
+                  (click)="historySubTab.set('invoices')"
+                >
+                  <span class="material-symbols-outlined fs-14">receipt</span>
+                  <span>Billing Receipts ({{ billingHistory().length }})</span>
+                </button>
+                <button
+                  type="button"
+                  class="history-tab-btn"
+                  [class.active]="historySubTab() === 'timeline'"
+                  (click)="historySubTab.set('timeline')"
+                >
+                  <span class="material-symbols-outlined fs-14">history</span>
+                  <span>Plan Lifecycle History ({{ subscriptionHistory().length }})</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          @if (historySubTab() === 'invoices') {
+            @if (billingHistory().length > 0) {
+              <div class="table-responsive">
+                <table class="ss-table align-middle">
+                  <thead>
+                    <tr>
+                      <th>Invoice #</th>
+                      <th>Plan Tier</th>
+                      <th>Billing Cycle</th>
+                      <th>Billing Period</th>
+                      <th>Amount</th>
+                      <th>Payment Ref</th>
+                      <th>Status</th>
+                      <th>Issued On</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (inv of billingHistory(); track inv.id) {
+                      <tr>
+                        <td>
+                          <span class="invoice-number-chip">{{ inv.invoiceNumber || ('#INV-' + inv.id) }}</span>
+                        </td>
+                        <td>
+                          <span class="fw-700 text-sm text-primary">{{ inv.planName }}</span>
+                        </td>
+                        <td>
+                          <span class="badge badge-neutral text-xs">{{ inv.billingCycle }}</span>
+                        </td>
+                        <td>
+                          <div class="period-display">
+                            <span class="material-symbols-outlined fs-14 text-muted">date_range</span>
+                            <span class="text-xs text-muted">{{ inv.periodStart | ssDate }} – {{ inv.periodEnd | ssDate }}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <span class="fw-800 text-sm amount-highlight">{{ inv.amount | inrFormat }}</span>
+                        </td>
+                        <td>
+                          @if (inv.paymentReference) {
+                            <span class="payment-ref-chip" title="Method: {{ inv.paymentMethod || 'MANUAL' }}">
+                              <span class="material-symbols-outlined fs-12 me-1 text-muted">tag</span>
+                              <span>{{ inv.paymentReference }}</span>
+                            </span>
+                          } @else {
+                            <span class="text-muted text-xs italic">—</span>
+                          }
+                        </td>
+                        <td>
+                          <span class="badge" [class.badge-success]="inv.status === 'PAID'" [class.badge-warning]="inv.status === 'PENDING'">
+                            <span class="badge-dot"></span>
+                            {{ inv.status }}
+                          </span>
+                        </td>
+                        <td class="text-xs text-muted">{{ inv.createdAt | ssDate }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="empty-invoices-box">
+                <div class="empty-icon-circle">
+                  <span class="material-symbols-outlined">receipt_long</span>
+                </div>
+                <h4 class="fw-700 text-sm mb-1">No billing receipts found</h4>
+                <p class="text-xs text-muted max-w-400">Official billing receipts are automatically generated whenever your company subscription is assigned, upgraded, or renewed.</p>
+              </div>
+            }
+          } @else {
+            @if (subscriptionHistory().length > 0) {
+              <div class="table-responsive">
+                <table class="ss-table align-middle">
+                  <thead>
+                    <tr>
+                      <th>Plan Tier</th>
+                      <th>Status</th>
+                      <th>Resource Quotas</th>
+                      <th>Start Date</th>
+                      <th>Valid Until</th>
+                      <th>Assigned / Changed On</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (h of subscriptionHistory(); track h.id) {
+                      <tr>
+                        <td>
+                          <div class="d-flex flex-column">
+                            <span class="fw-700 text-sm text-primary">{{ h.planDisplayName || h.planName }}</span>
+                            <span class="text-xs text-muted">ID: #SUB-{{ h.id }}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <ss-badge [status]="h.status"></ss-badge>
+                        </td>
+                        <td>
+                          <div class="d-flex align-center gap-2 text-xs">
+                            <span class="badge badge-subtle">{{ h.planMaxProjects }} Projects</span>
+                            <span class="badge badge-subtle">{{ h.planMaxEmployees }} Seats</span>
+                            <span class="badge badge-subtle">{{ (h.planMaxStorageMB || 500) >= 1024 ? ((h.planMaxStorageMB || 500) / 1024) + ' GB' : (h.planMaxStorageMB || 500) + ' MB' }} Vault</span>
+                          </div>
+                        </td>
+                        <td class="text-xs">{{ h.startDate | ssDate }}</td>
+                        <td class="text-xs">{{ ((h.endDate || h.trialEndsAt) | ssDate) || 'Unlimited' }}</td>
+                        <td class="text-xs text-muted">{{ h.createdAt | ssDate }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="empty-invoices-box">
+                <div class="empty-icon-circle">
+                  <span class="material-symbols-outlined">history</span>
+                </div>
+                <h4 class="fw-700 text-sm mb-1">No subscription history recorded</h4>
+                <p class="text-xs text-muted max-w-400">Your organization's complete plan subscription history and transitions will appear here.</p>
+              </div>
+            }
+          }
+        </div>
+
       </div>
     } @else {
-      <ss-empty icon="card_membership" title="No active subscription" subtitle="Contact support or superadmin to assign a subscription plan."></ss-empty>
+      <div class="text-center py-5">
+        <ss-empty icon="card_membership" title="No active subscription" subtitle="Subscribe to a plan to unlock full construction management capabilities, employee seats, and cloud storage."></ss-empty>
+        <div class="mt-3">
+          <a routerLink="/subscription" class="btn btn-primary d-inline-flex align-center gap-1">
+            <span class="material-symbols-outlined fs-16">card_membership</span>
+            <span>Browse Plans & Subscribe</span>
+          </a>
+        </div>
+      </div>
     }
   }
 

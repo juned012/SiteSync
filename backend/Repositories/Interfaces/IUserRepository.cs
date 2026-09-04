@@ -17,7 +17,8 @@ public interface IUserRepository
     Task<bool> UpdateLastLoginAsync(int userId);
     Task<bool> DeleteAsync(int id);
     Task<bool> UsernameExistsAsync(string username);
-    Task<bool> EmailExistsAsync(string email);
+    Task<bool> EmailExistsAsync(string email, int? excludeUserId = null);
+    Task<bool> PhoneExistsAsync(string phone, int? excludeUserId = null);
     Task<string> GenerateEmployeeIdAsync(int orgId);
     Task<IEnumerable<User>> GetByProjectIdAsync(int projectId);
 }

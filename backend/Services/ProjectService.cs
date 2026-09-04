@@ -26,12 +26,18 @@ public class ProjectService : IProjectService
     private readonly IProjectRepository _projects;
     private readonly IAuditLogRepository _audit;
     private readonly INotificationRepository _notifications;
+    private readonly ISubscriptionEnforcementService _enforcement;
 
-    public ProjectService(IProjectRepository projects, IAuditLogRepository audit, INotificationRepository notifications)
+    public ProjectService(
+        IProjectRepository projects,
+        IAuditLogRepository audit,
+        INotificationRepository notifications,
+        ISubscriptionEnforcementService enforcement)
     {
         _projects = projects;
         _audit = audit;
         _notifications = notifications;
+        _enforcement = enforcement;
     }
 
     public async Task<string> GetNextProjectCodeAsync(ICurrentUserService currentUser)
@@ -73,6 +79,10 @@ public class ProjectService : IProjectService
     public async Task<ProjectResponseDto> CreateAsync(CreateProjectDto dto, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
+
+        // Enforce subscription plan project quota (skip for SuperAdmin)
+        if (!currentUser.IsSuperAdmin)
+            await _enforcement.EnforceProjectQuotaAsync(orgId);
 
         var projectCode = !string.IsNullOrWhiteSpace(dto.ProjectCode)
             ? dto.ProjectCode.Trim()
@@ -116,38 +126,88 @@ public class ProjectService : IProjectService
         var project = await _projects.GetByIdAsync(id) ?? throw new NotFoundException("Project", id);
         ResourceGuard.EnsureOrgAccess(project.OrgId, currentUser, "project");
 
-        var diffs = new Dictionary<string, object>();
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "Name", project.Name, dto.Name);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientName", project.ClientName, dto.ClientName);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientPhone", project.ClientPhone, dto.ClientPhone);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientEmail", project.ClientEmail, dto.ClientEmail);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "ProjectType", project.ProjectType, dto.ProjectType);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "Address", project.Address, dto.Address);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "City", project.City, dto.City);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "Description", project.Description, dto.Description);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "StartDate", project.StartDate, dto.StartDate);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "ExpectedEndDate", project.ExpectedEndDate, dto.ExpectedEndDate);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "ActualEndDate", project.ActualEndDate, dto.ActualEndDate);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "Budget", project.Budget, dto.Budget);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "Progress", project.Progress, dto.Progress);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "Status", project.Status, dto.Status);
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(project.OrgId);
+        }
 
-        project.Name = dto.Name;
-        project.ClientName = dto.ClientName;
-        project.ClientPhone = dto.ClientPhone;
-        project.ClientEmail = dto.ClientEmail;
-        project.ProjectType = dto.ProjectType;
-        project.Address = dto.Address;
-        project.City = dto.City;
-        project.Description = dto.Description;
-        project.StartDate = dto.StartDate;
-        project.ExpectedEndDate = dto.ExpectedEndDate;
-        project.ActualEndDate = dto.ActualEndDate;
-        project.Budget = dto.Budget;
-        project.Progress = dto.Progress;
-        project.Status = dto.Status;
+        var diffs = new Dictionary<string, object>();
+
+        if (currentUser.IsSupervisor)
+        {
+            // Verify supervisor is assigned to this project
+            var assigned = await _projects.GetByUserAssignmentAsync(currentUser.UserId);
+            if (!assigned.Any(p => p.Id == id))
+            {
+                throw new ForbiddenException("Access denied. You can only update sites assigned to you.");
+            }
+
+            // Supervisors cannot cancel a project (only Managers/Admins can cancel contracts)
+            if (string.Equals(dto.Status, AppConstants.ProjectStatus.Cancelled, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ForbiddenException("Site Supervisors cannot cancel a project. Only Project Managers or Administrators can cancel a project.");
+            }
+
+            // Supervisor limited update: only Progress, Status, Site Remarks, and Actual Completion Date
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Progress", project.Progress, dto.Progress);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Status", project.Status, dto.Status);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Description", project.Description, dto.Description);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ActualEndDate", project.ActualEndDate, dto.ActualEndDate);
+
+            project.Progress = dto.Progress;
+            project.Status = dto.Status;
+            project.Description = dto.Description;
+            project.ActualEndDate = dto.ActualEndDate;
+
+            // If marked as COMPLETED and actual end date was not provided, set to current timestamp
+            if (project.Status == AppConstants.ProjectStatus.Completed && project.ActualEndDate == null)
+            {
+                project.ActualEndDate = DateTime.UtcNow;
+            }
+        }
+        else
+        {
+            // Manager / Admin / SuperAdmin full update
+            if (!string.IsNullOrWhiteSpace(dto.Name))
+            {
+                AuditPayloadBuilder.AddDiffIfChanged(diffs, "Name", project.Name, dto.Name);
+                project.Name = dto.Name;
+            }
+
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientName", project.ClientName, dto.ClientName);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientPhone", project.ClientPhone, dto.ClientPhone);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientEmail", project.ClientEmail, dto.ClientEmail);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ProjectType", project.ProjectType, dto.ProjectType);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Address", project.Address, dto.Address);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "City", project.City, dto.City);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Description", project.Description, dto.Description);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "StartDate", project.StartDate, dto.StartDate);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ExpectedEndDate", project.ExpectedEndDate, dto.ExpectedEndDate);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ActualEndDate", project.ActualEndDate, dto.ActualEndDate);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Budget", project.Budget, dto.Budget);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Progress", project.Progress, dto.Progress);
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Status", project.Status, dto.Status);
+
+            project.ClientName = dto.ClientName;
+            project.ClientPhone = dto.ClientPhone;
+            project.ClientEmail = dto.ClientEmail;
+            project.ProjectType = dto.ProjectType;
+            project.Address = dto.Address;
+            project.City = dto.City;
+            project.Description = dto.Description;
+            project.StartDate = dto.StartDate;
+            project.ExpectedEndDate = dto.ExpectedEndDate;
+            project.ActualEndDate = dto.ActualEndDate;
+            project.Budget = dto.Budget;
+            project.Progress = dto.Progress;
+            project.Status = dto.Status;
+        }
 
         await _projects.UpdateAsync(project);
+
+        var summary = currentUser.IsSupervisor
+            ? $"Supervisor '{currentUser.FullName}' updated site progress ({project.Progress}%) & status [{project.Status}] for '{project.Name}' ({project.ProjectCode})"
+            : $"Updated project '{project.Name}' ({project.ProjectCode})";
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -157,7 +217,7 @@ public class ProjectService : IProjectService
             Entity = "Projects",
             EntityId = id,
             Details = AuditPayloadBuilder.Build(
-                summary: $"Updated project '{project.Name}' ({project.ProjectCode})",
+                summary: summary,
                 payload: dto,
                 diffs: diffs
             )
@@ -168,6 +228,11 @@ public class ProjectService : IProjectService
     {
         var project = await _projects.GetByIdAsync(id) ?? throw new NotFoundException("Project", id);
         ResourceGuard.EnsureOrgAccess(project.OrgId, currentUser, "project");
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(project.OrgId);
+        }
 
         await _projects.DeleteAsync(id);
 
@@ -194,6 +259,11 @@ public class ProjectService : IProjectService
     {
         var project = await _projects.GetByIdAsync(projectId) ?? throw new NotFoundException("Project", projectId);
         ResourceGuard.EnsureOrgAccess(project.OrgId, currentUser, "project");
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(project.OrgId);
+        }
 
         await _projects.AssignUserAsync(projectId, userId);
 

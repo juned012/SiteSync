@@ -22,12 +22,18 @@ public class AttendanceService : IAttendanceService
     private readonly IAttendanceRepository _attendance;
     private readonly IUserRepository _users;
     private readonly IAuditLogRepository _audit;
+    private readonly ISubscriptionEnforcementService _enforcement;
 
-    public AttendanceService(IAttendanceRepository attendance, IUserRepository users, IAuditLogRepository audit)
+    public AttendanceService(
+        IAttendanceRepository attendance,
+        IUserRepository users,
+        IAuditLogRepository audit,
+        ISubscriptionEnforcementService enforcement)
     {
         _attendance = attendance;
         _users = users;
         _audit = audit;
+        _enforcement = enforcement;
     }
 
     public async Task<(IEnumerable<AttendanceResponseDto> Items, int Total)> GetAllAsync(AttendanceFilterDto filter, ICurrentUserService currentUser)
@@ -75,6 +81,11 @@ public class AttendanceService : IAttendanceService
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
 
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceFeatureAccessAsync(orgId, "attendance");
+        }
+
         var record = new AttendanceRecord
         {
             OrgId = orgId,
@@ -105,6 +116,11 @@ public class AttendanceService : IAttendanceService
     public async Task<int> BulkMarkAsync(BulkAttendanceDto dto, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceFeatureAccessAsync(orgId, "attendance");
+        }
 
         var records = dto.Entries.Select(e => new AttendanceRecord
         {

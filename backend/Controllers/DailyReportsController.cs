@@ -11,6 +11,7 @@ namespace SiteSync.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
+[RequireFeature("reports")]
 public class DailyReportsController : ControllerBase
 {
     private readonly IDailyReportService _reportService;

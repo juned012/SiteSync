@@ -97,6 +97,13 @@ export class ProjectsComponent implements OnInit {
     { value: "CANCELLED", label: "CANCELLED", badge: "CANCELLED", badgeStatus: "CANCELLED" },
   ];
 
+  getAvailableStatuses(): CustomSelectOption[] {
+    if (this.auth.isSupervisor()) {
+      return this.statusOptions.filter((s) => s.value !== "CANCELLED");
+    }
+    return this.statusOptions;
+  }
+
   // Forms
   createForm = this.fb.group({
     name: ["", [Validators.required, Validators.maxLength(200)]],
@@ -268,6 +275,27 @@ export class ProjectsComponent implements OnInit {
       actualEndDate: p.actualEndDate ? p.actualEndDate.split("T")[0] : "",
     });
 
+    if (this.auth.isSupervisor()) {
+      // Supervisor has limited update rights: only status, progress, remarks, and actual completion date
+      this.editForm.controls.name.disable();
+      this.editForm.controls.clientName.disable();
+      this.editForm.controls.clientPhone.disable();
+      this.editForm.controls.clientEmail.disable();
+      this.editForm.controls.projectType.disable();
+      this.editForm.controls.address.disable();
+      this.editForm.controls.city.disable();
+      this.editForm.controls.budget.disable();
+      this.editForm.controls.startDate.disable();
+      this.editForm.controls.expectedEndDate.disable();
+
+      this.editForm.controls.status.enable();
+      this.editForm.controls.progress.enable();
+      this.editForm.controls.description.enable();
+      this.editForm.controls.actualEndDate.enable();
+    } else {
+      this.editForm.enable();
+    }
+
     this.editModalOpen.set(true);
   }
 
@@ -276,9 +304,9 @@ export class ProjectsComponent implements OnInit {
     this.actionLoading.set(true);
 
     const p = this.selectedProject()!;
-    const v = this.editForm.value;
+    const v = this.editForm.getRawValue();
     const dto: UpdateProjectDto = {
-      name: v.name!,
+      name: v.name || p.name,
       clientName: v.clientName || undefined,
       clientPhone: v.clientPhone || undefined,
       clientEmail: v.clientEmail || undefined,
@@ -298,7 +326,10 @@ export class ProjectsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.editModalOpen.set(false);
-        this.toast.success(`Project "${p.name}" updated ✓`);
+        const msg = this.auth.isSupervisor()
+          ? `Site "${p.name}" progress & status updated ✓`
+          : `Project "${p.name}" updated ✓`;
+        this.toast.success(msg);
         this.loadProjects();
       },
       error: (err) => {

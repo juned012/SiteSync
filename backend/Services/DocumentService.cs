@@ -24,19 +24,22 @@ public class DocumentService : IDocumentService
     private readonly ICloudinaryService _cloudinary;
     private readonly IProjectRepository _projects;
     private readonly IOrganizationRepository _organizations;
+    private readonly ISubscriptionEnforcementService _enforcement;
 
     public DocumentService(
         IDocumentRepository documents,
         IAuditLogRepository audit,
         ICloudinaryService cloudinary,
         IProjectRepository projects,
-        IOrganizationRepository organizations)
+        IOrganizationRepository organizations,
+        ISubscriptionEnforcementService enforcement)
     {
         _documents = documents;
         _audit = audit;
         _cloudinary = cloudinary;
         _projects = projects;
         _organizations = organizations;
+        _enforcement = enforcement;
     }
 
     public async Task<(IEnumerable<DocumentResponseDto> Items, int Total)> GetAllAsync(DocumentFilterDto filter, ICurrentUserService currentUser)
@@ -85,6 +88,13 @@ public class DocumentService : IDocumentService
 
         if (orgId == 0)
             throw new BadRequestException("Organization context is missing. Please select a valid Project / Site.");
+
+        // Enforce subscription document feature & storage quota before CDN upload
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceFeatureAccessAsync(orgId, "documents");
+            await _enforcement.EnforceStorageQuotaAsync(orgId, file.Length);
+        }
 
         var cleanCat = string.IsNullOrWhiteSpace(category) ? "documents" : category.ToLowerInvariant();
         var folder = $"sitesync/org_{orgId}/{cleanCat}";

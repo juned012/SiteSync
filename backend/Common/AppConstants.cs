@@ -18,6 +18,15 @@ public static class AppConstants
         public static readonly string[] OrgRoles = { Admin, Manager, Supervisor, Labour };
     }
 
+    // ── Plan Names ─────────────────────────────────────────────
+    public static class PlanNames
+    {
+        public const string FreeTrial = "FREE_TRIAL";
+        public const string Basic = "BASIC";
+        public const string Professional = "PROFESSIONAL";
+        public const string Enterprise = "ENTERPRISE";
+    }
+
     // ── Project Statuses ───────────────────────────────────────
     public static class ProjectStatus
     {
@@ -135,6 +144,22 @@ public static class AppConstants
         public const string Expired = "EXPIRED";
         public const string Cancelled = "CANCELLED";
         public const string Trial = "TRIAL";
+        public const string Suspended = "SUSPENDED";
+
+        /// <summary>Returns all valid status values.</summary>
+        public static readonly string[] All = { Active, Expired, Cancelled, Trial, Suspended };
+
+        /// <summary>Statuses that represent an active/usable subscription.</summary>
+        public static readonly string[] Usable = { Active, Trial };
+    }
+
+    // ── Billing Invoice Statuses ────────────────────────────────
+    public static class BillingStatus
+    {
+        public const string Paid = "PAID";
+        public const string Pending = "PENDING";
+        public const string Waived = "WAIVED";
+        public const string Refunded = "REFUNDED";
     }
 
     // ── Approval Statuses ──────────────────────────────────────
@@ -197,6 +222,10 @@ public static class AppConstants
         public const string StockMovement = "STOCK_MOVEMENT";
         public const string PlanChanged = "PLAN_CHANGED";
         public const string CommentAdded = "COMMENT_ADDED";
+        public const string SubscriptionExpired = "SUBSCRIPTION_EXPIRED";
+        public const string SubscriptionSuspended = "SUBSCRIPTION_SUSPENDED";
+        public const string SubscriptionActivated = "SUBSCRIPTION_ACTIVATED";
+        public const string QuotaExceeded = "QUOTA_EXCEEDED";
     }
 
     // ── Stock Movement Types ───────────────────────────────────

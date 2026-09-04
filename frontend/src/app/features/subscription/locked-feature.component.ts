@@ -1,0 +1,208 @@
+// src/app/features/subscription/locked-feature.component.ts
+import {
+  Component,
+  OnInit,
+  ChangeDetectionStrategy,
+  inject,
+  signal,
+  computed,
+} from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { AuthService } from "../../core/services/auth.service";
+import { SubscriptionService } from "../../core/services/api/subscription.service";
+
+interface FeatureDetail {
+  key: string;
+  name: string;
+  icon: string;
+  badge: string;
+  minPlan: string;
+  description: string;
+  benefits: string[];
+}
+
+@Component({
+  selector: "ss-locked-feature",
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: "./locked-feature.component.html",
+  styleUrl: "./locked-feature.component.scss",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class LockedFeatureComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  auth = inject(AuthService);
+  subSvc = inject(SubscriptionService);
+
+  featureKey = signal<string>("feature");
+
+  private readonly featureCatalog: Record<string, FeatureDetail> = {
+    reports: {
+      key: "reports",
+      name: "Daily Progress Reports (DPR)",
+      icon: "history_edu",
+      badge: "Professional & Enterprise",
+      minPlan: "Professional",
+      description:
+        "Comprehensive site progress tracking with weather logs, execution narratives, labour turnout, and photo documentation.",
+      benefits: [
+        "Digital site diaries and multi-section progress reporting",
+        "Supervisor-to-manager submission and approval workflows",
+        "Automated PDF export for client distribution and audits",
+        "Historical worklogs with photo evidence and sign-offs",
+      ],
+    },
+    materials: {
+      key: "materials",
+      name: "Materials & Inventory Management",
+      icon: "inventory_2",
+      badge: "Professional & Enterprise",
+      minPlan: "Professional",
+      description:
+        "End-to-end inventory control, indent requisitions, stock receipts, and consumption tracking for all your job sites.",
+      benefits: [
+        "Real-time stock level monitoring across multiple store rooms",
+        "Indent requisition approvals and dispatch tracking",
+        "Low-stock alerts to prevent costly project work stoppages",
+        "Usage ledger and wastage analytics per project",
+      ],
+    },
+    documents: {
+      key: "documents",
+      name: "Drawings & Engineering Vault",
+      icon: "folder",
+      badge: "Professional & Enterprise",
+      minPlan: "Professional",
+      description:
+        "Centralized, version-controlled cloud storage for architectural blueprints, structural drawings, contracts, and permits.",
+      benefits: [
+        "Instant site access to CAD files, structural revisions, and drawings",
+        "Granular folder organization per project and phase",
+        "Revision tracking to ensure crews build with approved specs",
+        "Secure digital compliance storage with full download encryption",
+      ],
+    },
+    expenses: {
+      key: "expenses",
+      name: "Petty Cash & Project Expenses",
+      icon: "receipt_long",
+      badge: "Basic, Professional & Enterprise",
+      minPlan: "Basic",
+      description:
+        "Site-level expenditure tracking, petty cash disbursement, fuel bills, and categorized budget monitoring.",
+      benefits: [
+        "Receipt image uploads with instantaneous mobile submission",
+        "Categorized expense ledgers by vendor, material, and site",
+        "Budget threshold notifications and variance analysis",
+        "Complete export for accounting reconciliations and tax filing",
+      ],
+    },
+    payments: {
+      key: "payments",
+      name: "Labour Wages & Payroll Disbursal",
+      icon: "payments",
+      badge: "Basic, Professional & Enterprise",
+      minPlan: "Basic",
+      description:
+        "Automated wage computations, weekly muster payouts, wage slips, and contractor payment records.",
+      benefits: [
+        "Attendance-linked daily and overtime wage calculations",
+        "Direct wage disbursement tracking with transaction proofs",
+        "Advance payment ledgers and worker settlement summaries",
+        "Labour payroll compliance records and batch receipts",
+      ],
+    },
+    issues: {
+      key: "issues",
+      name: "Site Hazards & Incident Logging",
+      icon: "report_problem",
+      badge: "Enterprise",
+      minPlan: "Enterprise",
+      description:
+        "Safety incident documentation, hazard triage, priority assignment, and photo-proven corrective resolutions.",
+      benefits: [
+        "Immediate safety incident escalation to senior management",
+        "Severity matrix with SLA tracking for corrective actions",
+        "Photo proof verification prior to incident closure",
+        "Zero-accident compliance tracking across sites",
+      ],
+    },
+    analytics: {
+      key: "analytics",
+      name: "Advanced Reports & Analytics",
+      icon: "analytics",
+      badge: "Enterprise",
+      minPlan: "Enterprise",
+      description:
+        "Executive business intelligence, cross-project margin analytics, burn rates, and workforce productivity insights.",
+      benefits: [
+        "Cross-project KPI dashboards and margin health charts",
+        "Vendor cost trends and material consumption forecasts",
+        "Workforce productivity heatmaps and attendance ratios",
+        "Executive PDF export for board and investor reporting",
+      ],
+    },
+    audit: {
+      key: "audit",
+      name: "Audit Trail & Compliance Logs",
+      icon: "history",
+      badge: "Enterprise",
+      minPlan: "Enterprise",
+      description:
+        "Immutable enterprise-grade audit trail recording every entity change, role action, and security event.",
+      benefits: [
+        "Complete chronological activity audit with diff snapshots",
+        "User accountability with IP address and timestamp forensic records",
+        "Compliance readiness for ISO and regulatory audits",
+        "Tamper-proof storage of sensitive corporate events",
+      ],
+    },
+  };
+
+  featureInfo = computed(() => {
+    const key = this.featureKey().toLowerCase().trim();
+    return (
+      this.featureCatalog[key] || {
+        key,
+        name: key.toUpperCase() + " Module",
+        icon: "lock",
+        badge: "Premium Upgrade",
+        minPlan: "Higher Tier",
+        description:
+          "This specialized module is not included in your organization's current subscription tier.",
+        benefits: [
+          "Enhanced workflows and specialized site tooling",
+          "Automated cloud data synchronization and team access",
+          "Role-based permission integration",
+          "Priority operational support",
+        ],
+      }
+    );
+  });
+
+  currentPlanName = computed(() => {
+    const usage = this.subSvc.subUsage();
+    return usage?.planDisplayName || usage?.planName || "Free Trial";
+  });
+
+  ngOnInit(): void {
+    this.route.queryParams.subscribe((params) => {
+      if (params["feature"]) {
+        this.featureKey.set(params["feature"]);
+      }
+    });
+
+    // Ensure subscription usage is loaded to show correct current plan
+    this.subSvc.ensureFeaturesLoaded().subscribe();
+  }
+
+  goToUpgrade(): void {
+    this.router.navigate(["/subscription"]);
+  }
+
+  goBack(): void {
+    this.router.navigate(["/"]);
+  }
+}

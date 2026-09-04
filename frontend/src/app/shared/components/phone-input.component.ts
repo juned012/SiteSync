@@ -11,7 +11,15 @@ import {
   inject,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from "@angular/forms";
+import {
+  ControlValueAccessor,
+  NG_VALUE_ACCESSOR,
+  NG_VALIDATORS,
+  Validator,
+  AbstractControl,
+  ValidationErrors,
+  FormsModule,
+} from "@angular/forms";
 
 export interface CountryInfo {
   code: string;
@@ -19,41 +27,398 @@ export interface CountryInfo {
   dialCode: string;
   flag: string;
   sample: string;
+  minLength: number;
+  maxLength: number;
+  pattern?: RegExp;
+  hint: string;
+  stripLeadingZero?: boolean;
 }
 
 export const COUNTRIES: CountryInfo[] = [
-  { code: "IN", name: "India", dialCode: "+91", flag: "🇮🇳", sample: "98765 43210" },
-  { code: "US", name: "United States / Canada", dialCode: "+1", flag: "🇺🇸", sample: "(555) 234-5678" },
-  { code: "GB", name: "United Kingdom", dialCode: "+44", flag: "🇬🇧", sample: "7911 123456" },
-  { code: "AE", name: "United Arab Emirates", dialCode: "+971", flag: "🇦🇪", sample: "50 123 4567" },
-  { code: "SA", name: "Saudi Arabia", dialCode: "+966", flag: "🇸🇦", sample: "50 123 4567" },
-  { code: "AU", name: "Australia", dialCode: "+61", flag: "🇦🇺", sample: "412 345 678" },
-  { code: "SG", name: "Singapore", dialCode: "+65", flag: "🇸🇬", sample: "8123 4567" },
-  { code: "QA", name: "Qatar", dialCode: "+974", flag: "🇶🇦", sample: "3312 3456" },
-  { code: "OM", name: "Oman", dialCode: "+968", flag: "🇴🇲", sample: "9123 4567" },
-  { code: "KW", name: "Kuwait", dialCode: "+965", flag: "🇰🇼", sample: "5123 4567" },
-  { code: "BH", name: "Bahrain", dialCode: "+973", flag: "🇧🇭", sample: "3612 3456" },
-  { code: "DE", name: "Germany", dialCode: "+49", flag: "🇩🇪", sample: "151 23456789" },
-  { code: "FR", name: "France", dialCode: "+33", flag: "🇫🇷", sample: "6 12 34 56 78" },
-  { code: "MY", name: "Malaysia", dialCode: "+60", flag: "🇲🇾", sample: "12-345 6789" },
-  { code: "PH", name: "Philippines", dialCode: "+63", flag: "🇵🇭", sample: "917 123 4567" },
-  { code: "ZA", name: "South Africa", dialCode: "+27", flag: "🇿🇦", sample: "71 123 4567" },
-  { code: "NZ", name: "New Zealand", dialCode: "+64", flag: "🇳🇿", sample: "21 123 4567" },
-  { code: "JP", name: "Japan", dialCode: "+81", flag: "🇯🇵", sample: "90 1234 5678" },
-  { code: "ES", name: "Spain", dialCode: "+34", flag: "🇪🇸", sample: "612 34 56 78" },
-  { code: "IT", name: "Italy", dialCode: "+39", flag: "🇮🇹", sample: "312 345 6789" },
-  { code: "BR", name: "Brazil", dialCode: "+55", flag: "🇧🇷", sample: "11 91234-5678" },
-  { code: "MX", name: "Mexico", dialCode: "+52", flag: "🇲🇽", sample: "55 1234 5678" },
-  { code: "NL", name: "Netherlands", dialCode: "+31", flag: "🇳🇱", sample: "6 12345678" },
-  { code: "SE", name: "Sweden", dialCode: "+46", flag: "🇸🇪", sample: "70 123 45 67" },
-  { code: "CH", name: "Switzerland", dialCode: "+41", flag: "🇨🇭", sample: "78 123 45 67" },
-  { code: "IE", name: "Ireland", dialCode: "+353", flag: "🇮🇪", sample: "83 123 4567" },
-  { code: "TR", name: "Turkey", dialCode: "+90", flag: "🇹🇷", sample: "532 123 45 67" },
-  { code: "CN", name: "China", dialCode: "+86", flag: "🇨🇳", sample: "138 0013 8000" },
-  { code: "ID", name: "Indonesia", dialCode: "+62", flag: "🇮🇩", sample: "812-3456-7890" },
-  { code: "BD", name: "Bangladesh", dialCode: "+880", flag: "🇧🇩", sample: "1712-345678" },
-  { code: "NP", name: "Nepal", dialCode: "+977", flag: "🇳🇵", sample: "984-1234567" },
-  { code: "LK", name: "Sri Lanka", dialCode: "+94", flag: "🇱🇰", sample: "71 234 5678" },
+  {
+    code: "IN",
+    name: "India",
+    dialCode: "+91",
+    flag: "🇮🇳",
+    sample: "98765 43210",
+    minLength: 10,
+    maxLength: 10,
+    pattern: /^[6-9]\d{9}$/,
+    hint: "10 digits starting with 6, 7, 8, or 9",
+    stripLeadingZero: true,
+  },
+  {
+    code: "US",
+    name: "United States / Canada",
+    dialCode: "+1",
+    flag: "🇺🇸",
+    sample: "555 234 5678",
+    minLength: 10,
+    maxLength: 10,
+    pattern: /^[2-9]\d{9}$/,
+    hint: "10 digits (North America)",
+    stripLeadingZero: false,
+  },
+  {
+    code: "GB",
+    name: "United Kingdom",
+    dialCode: "+44",
+    flag: "🇬🇧",
+    sample: "7911 123456",
+    minLength: 10,
+    maxLength: 10,
+    pattern: /^[1-9]\d{9}$/,
+    hint: "10 digits (mobile starts with 7)",
+    stripLeadingZero: true,
+  },
+  {
+    code: "AE",
+    name: "United Arab Emirates",
+    dialCode: "+971",
+    flag: "🇦🇪",
+    sample: "50 123 4567",
+    minLength: 9,
+    maxLength: 9,
+    pattern: /^5\d{8}$/,
+    hint: "9 digits starting with 5",
+    stripLeadingZero: true,
+  },
+  {
+    code: "SA",
+    name: "Saudi Arabia",
+    dialCode: "+966",
+    flag: "🇸🇦",
+    sample: "50 123 4567",
+    minLength: 9,
+    maxLength: 9,
+    pattern: /^5\d{8}$/,
+    hint: "9 digits starting with 5",
+    stripLeadingZero: true,
+  },
+  {
+    code: "AU",
+    name: "Australia",
+    dialCode: "+61",
+    flag: "🇦🇺",
+    sample: "412 345 678",
+    minLength: 9,
+    maxLength: 9,
+    pattern: /^4\d{8}$/,
+    hint: "9 digits starting with 4",
+    stripLeadingZero: true,
+  },
+  {
+    code: "SG",
+    name: "Singapore",
+    dialCode: "+65",
+    flag: "🇸🇬",
+    sample: "8123 4567",
+    minLength: 8,
+    maxLength: 8,
+    pattern: /^[89]\d{7}$/,
+    hint: "8 digits starting with 8 or 9",
+    stripLeadingZero: false,
+  },
+  {
+    code: "QA",
+    name: "Qatar",
+    dialCode: "+974",
+    flag: "🇶🇦",
+    sample: "3312 3456",
+    minLength: 8,
+    maxLength: 8,
+    pattern: /^[3567]\d{7}$/,
+    hint: "8 digits",
+    stripLeadingZero: false,
+  },
+  {
+    code: "OM",
+    name: "Oman",
+    dialCode: "+968",
+    flag: "🇴🇲",
+    sample: "9123 4567",
+    minLength: 8,
+    maxLength: 8,
+    pattern: /^[79]\d{7}$/,
+    hint: "8 digits starting with 7 or 9",
+    stripLeadingZero: false,
+  },
+  {
+    code: "KW",
+    name: "Kuwait",
+    dialCode: "+965",
+    flag: "🇰🇼",
+    sample: "5123 4567",
+    minLength: 8,
+    maxLength: 8,
+    pattern: /^[569]\d{7}$/,
+    hint: "8 digits starting with 5, 6, or 9",
+    stripLeadingZero: false,
+  },
+  {
+    code: "BH",
+    name: "Bahrain",
+    dialCode: "+973",
+    flag: "🇧🇭",
+    sample: "3612 3456",
+    minLength: 8,
+    maxLength: 8,
+    pattern: /^3\d{7}$/,
+    hint: "8 digits starting with 3",
+    stripLeadingZero: false,
+  },
+  {
+    code: "DE",
+    name: "Germany",
+    dialCode: "+49",
+    flag: "🇩🇪",
+    sample: "151 23456789",
+    minLength: 10,
+    maxLength: 11,
+    pattern: /^1[5-7]\d{8,9}$/,
+    hint: "10-11 digits",
+    stripLeadingZero: true,
+  },
+  {
+    code: "FR",
+    name: "France",
+    dialCode: "+33",
+    flag: "🇫🇷",
+    sample: "6 12 34 56 78",
+    minLength: 9,
+    maxLength: 9,
+    pattern: /^[67]\d{8}$/,
+    hint: "9 digits starting with 6 or 7",
+    stripLeadingZero: true,
+  },
+  {
+    code: "MY",
+    name: "Malaysia",
+    dialCode: "+60",
+    flag: "🇲🇾",
+    sample: "12 345 6789",
+    minLength: 9,
+    maxLength: 10,
+    pattern: /^1\d{8,9}$/,
+    hint: "9-10 digits",
+    stripLeadingZero: true,
+  },
+  {
+    code: "PH",
+    name: "Philippines",
+    dialCode: "+63",
+    flag: "🇵🇭",
+    sample: "917 123 4567",
+    minLength: 10,
+    maxLength: 10,
+    pattern: /^9\d{9}$/,
+    hint: "10 digits starting with 9",
+    stripLeadingZero: true,
+  },
+  {
+    code: "ZA",
+    name: "South Africa",
+    dialCode: "+27",
+    flag: "🇿🇦",
+    sample: "71 123 4567",
+    minLength: 9,
+    maxLength: 9,
+    pattern: /^[6-8]\d{8}$/,
+    hint: "9 digits",
+    stripLeadingZero: true,
+  },
+  {
+    code: "NZ",
+    name: "New Zealand",
+    dialCode: "+64",
+    flag: "🇳🇿",
+    sample: "21 123 4567",
+    minLength: 8,
+    maxLength: 10,
+    pattern: /^2\d{7,9}$/,
+    hint: "8-10 digits",
+    stripLeadingZero: true,
+  },
+  {
+    code: "JP",
+    name: "Japan",
+    dialCode: "+81",
+    flag: "🇯🇵",
+    sample: "90 1234 5678",
+    minLength: 10,
+    maxLength: 10,
+    pattern: /^[7-9]0\d{8}$/,
+    hint: "10 digits",
+    stripLeadingZero: true,
+  },
+  {
+    code: "ES",
+    name: "Spain",
+    dialCode: "+34",
+    flag: "🇪🇸",
+    sample: "612 34 56 78",
+    minLength: 9,
+    maxLength: 9,
+    pattern: /^[67]\d{8}$/,
+    hint: "9 digits",
+    stripLeadingZero: false,
+  },
+  {
+    code: "IT",
+    name: "Italy",
+    dialCode: "+39",
+    flag: "🇮🇹",
+    sample: "312 345 6789",
+    minLength: 9,
+    maxLength: 10,
+    pattern: /^3\d{8,9}$/,
+    hint: "9-10 digits",
+    stripLeadingZero: false,
+  },
+  {
+    code: "BR",
+    name: "Brazil",
+    dialCode: "+55",
+    flag: "🇧🇷",
+    sample: "11 91234 5678",
+    minLength: 10,
+    maxLength: 11,
+    pattern: /^[1-9]{2}9?\d{8}$/,
+    hint: "10-11 digits",
+    stripLeadingZero: false,
+  },
+  {
+    code: "MX",
+    name: "Mexico",
+    dialCode: "+52",
+    flag: "🇲🇽",
+    sample: "55 1234 5678",
+    minLength: 10,
+    maxLength: 10,
+    pattern: /^[1-9]\d{9}$/,
+    hint: "10 digits",
+    stripLeadingZero: false,
+  },
+  {
+    code: "NL",
+    name: "Netherlands",
+    dialCode: "+31",
+    flag: "🇳🇱",
+    sample: "6 12345678",
+    minLength: 9,
+    maxLength: 9,
+    pattern: /^6\d{8}$/,
+    hint: "9 digits",
+    stripLeadingZero: true,
+  },
+  {
+    code: "SE",
+    name: "Sweden",
+    dialCode: "+46",
+    flag: "🇸🇪",
+    sample: "70 123 45 67",
+    minLength: 9,
+    maxLength: 9,
+    pattern: /^7\d{8}$/,
+    hint: "9 digits",
+    stripLeadingZero: true,
+  },
+  {
+    code: "CH",
+    name: "Switzerland",
+    dialCode: "+41",
+    flag: "🇨🇭",
+    sample: "78 123 45 67",
+    minLength: 9,
+    maxLength: 9,
+    pattern: /^7\d{8}$/,
+    hint: "9 digits",
+    stripLeadingZero: true,
+  },
+  {
+    code: "IE",
+    name: "Ireland",
+    dialCode: "+353",
+    flag: "🇮🇪",
+    sample: "83 123 4567",
+    minLength: 9,
+    maxLength: 9,
+    pattern: /^8\d{8}$/,
+    hint: "9 digits",
+    stripLeadingZero: true,
+  },
+  {
+    code: "TR",
+    name: "Turkey",
+    dialCode: "+90",
+    flag: "🇹🇷",
+    sample: "532 123 45 67",
+    minLength: 10,
+    maxLength: 10,
+    pattern: /^5\d{9}$/,
+    hint: "10 digits",
+    stripLeadingZero: true,
+  },
+  {
+    code: "CN",
+    name: "China",
+    dialCode: "+86",
+    flag: "🇨🇳",
+    sample: "138 0013 8000",
+    minLength: 11,
+    maxLength: 11,
+    pattern: /^1[3-9]\d{9}$/,
+    hint: "11 digits",
+    stripLeadingZero: false,
+  },
+  {
+    code: "ID",
+    name: "Indonesia",
+    dialCode: "+62",
+    flag: "🇮🇩",
+    sample: "812 3456 7890",
+    minLength: 9,
+    maxLength: 12,
+    pattern: /^8\d{8,11}$/,
+    hint: "9-12 digits",
+    stripLeadingZero: true,
+  },
+  {
+    code: "BD",
+    name: "Bangladesh",
+    dialCode: "+880",
+    flag: "🇧🇩",
+    sample: "1712 345678",
+    minLength: 10,
+    maxLength: 10,
+    pattern: /^1[3-9]\d{8}$/,
+    hint: "10 digits starting with 1",
+    stripLeadingZero: true,
+  },
+  {
+    code: "NP",
+    name: "Nepal",
+    dialCode: "+977",
+    flag: "🇳🇵",
+    sample: "984 1234567",
+    minLength: 10,
+    maxLength: 10,
+    pattern: /^9[78]\d{8}$/,
+    hint: "10 digits starting with 9",
+    stripLeadingZero: false,
+  },
+  {
+    code: "LK",
+    name: "Sri Lanka",
+    dialCode: "+94",
+    flag: "🇱🇰",
+    sample: "71 234 5678",
+    minLength: 9,
+    maxLength: 9,
+    pattern: /^7[0-8]\d{7}$/,
+    hint: "9 digits",
+    stripLeadingZero: true,
+  },
 ];
 
 @Component({
@@ -67,62 +432,113 @@ export const COUNTRIES: CountryInfo[] = [
       useExisting: forwardRef(() => SsPhoneInputComponent),
       multi: true,
     },
+    {
+      provide: NG_VALIDATORS,
+      useExisting: forwardRef(() => SsPhoneInputComponent),
+      multi: true,
+    },
   ],
   template: `
-    <div class="ss-phone-input-container" [class.disabled]="disabled" [class.focused]="isFocused()">
-      <!-- Country Trigger Button -->
-      <button
-        type="button"
-        class="country-picker-btn"
-        (click)="toggleDropdown($event)"
-        [disabled]="disabled"
-        [title]="selectedCountry().name + ' (' + selectedCountry().dialCode + ')'"
+    <div class="ss-phone-wrapper">
+      <div
+        class="ss-phone-input-container"
+        [class.disabled]="disabled"
+        [class.focused]="isFocused()"
+        [class.is-invalid]="hasError()"
+        [class.is-valid]="isValidNumber()"
       >
-        <span class="flag-icon">{{ selectedCountry().flag }}</span>
-        <span class="dial-code-text">{{ selectedCountry().dialCode }}</span>
-        <span class="material-symbols-outlined arrow-icon">arrow_drop_down</span>
-      </button>
+        <!-- Country Trigger Button -->
+        <button
+          type="button"
+          class="country-picker-btn"
+          (click)="toggleDropdown($event)"
+          [disabled]="disabled"
+          [attr.aria-label]="'Select country code: currently ' + selectedCountry().name"
+          [title]="selectedCountry().name + ' (' + selectedCountry().dialCode + ')'"
+        >
+          <span class="flag-icon">{{ selectedCountry().flag }}</span>
+          <span class="dial-code-text">{{ selectedCountry().dialCode }}</span>
+          <span class="material-symbols-outlined arrow-icon">arrow_drop_down</span>
+        </button>
 
-      <!-- Number Input Field -->
-      <input
-        type="tel"
-        class="phone-text-input"
-        [placeholder]="placeholder || selectedCountry().sample"
-        [value]="localNumber()"
-        [disabled]="disabled"
-        (focus)="isFocused.set(true)"
-        (blur)="onInputBlur()"
-        (input)="onNumberChange($any($event.target).value)"
-      />
+        <!-- Number Input Field -->
+        <input
+          type="tel"
+          class="phone-text-input"
+          [placeholder]="placeholder || selectedCountry().sample"
+          [value]="localNumber()"
+          [disabled]="disabled"
+          [attr.maxlength]="selectedCountry().maxLength + 2"
+          autocomplete="tel-national"
+          (keydown)="onKeyDown($event)"
+          (focus)="onInputFocus()"
+          (blur)="onInputBlur()"
+          (input)="onNumberChange($any($event.target).value)"
+        />
 
-      <!-- Dropdown Country Selector Menu -->
-      @if (isOpen()) {
-        <div class="country-dropdown-overlay" (click)="$event.stopPropagation()">
-          <div class="country-search-box">
-            <span class="material-symbols-outlined search-icon">search</span>
-            <input
-              type="text"
-              class="country-filter-input"
-              placeholder="Search country or code..."
-              [value]="searchQuery()"
-              (input)="searchQuery.set($any($event.target).value)"
-              autofocus
-            />
+        <!-- Clear / Validation Status Icon -->
+        <div class="status-indicator">
+          @if (isValidNumber()) {
+            <span class="material-symbols-outlined check-icon" title="Valid phone number">check_circle</span>
+          } @else if (hasError()) {
+            <span class="material-symbols-outlined error-icon" title="Invalid phone number">error</span>
+          }
+        </div>
+
+        <!-- Dropdown Country Selector Menu -->
+        @if (isOpen()) {
+          <div class="country-dropdown-overlay" (click)="$event.stopPropagation()">
+            <div class="country-search-box">
+              <span class="material-symbols-outlined search-icon">search</span>
+              <input
+                type="text"
+                class="country-filter-input"
+                placeholder="Search country or dial code..."
+                [value]="searchQuery()"
+                (input)="searchQuery.set($any($event.target).value)"
+                autofocus
+              />
+            </div>
+
+            <div class="countries-list custom-scroll">
+              @for (c of filteredCountries(); track c.code) {
+                <div
+                  class="country-item"
+                  [class.active]="c.code === selectedCountry().code"
+                  (click)="selectCountry(c, $event)"
+                >
+                  <span class="c-flag">{{ c.flag }}</span>
+                  <span class="c-name">{{ c.name }}</span>
+                  <span class="c-code">{{ c.dialCode }}</span>
+                </div>
+              }
+              @if (filteredCountries().length === 0) {
+                <div class="no-country-found">No country found</div>
+              }
+            </div>
           </div>
+        }
+      </div>
 
-          <div class="countries-list custom-scroll">
-            @for (c of filteredCountries(); track c.code) {
-              <div
-                class="country-item"
-                [class.active]="c.code === selectedCountry().code"
-                (click)="selectCountry(c, $event)"
-              >
-                <span class="c-flag">{{ c.flag }}</span>
-                <span class="c-name">{{ c.name }}</span>
-                <span class="c-code">{{ c.dialCode }}</span>
-              </div>
-            }
-          </div>
+      <!-- Real-Time User-Friendly Feedback & Format Helper -->
+      @if (showFeedback) {
+        <div class="phone-helper-wrap">
+          @if (hasError()) {
+            <span class="phone-error-text">
+              <span class="material-symbols-outlined helper-icon">error</span>
+              {{ validationMessage() }}
+            </span>
+          } @else if (localNumber().length > 0 && isValidNumber()) {
+            <span class="phone-success-text">
+              <span class="material-symbols-outlined helper-icon">verified</span>
+              Valid {{ selectedCountry().name }} mobile (E.164: {{ selectedCountry().dialCode }}{{ localNumber() }})
+            </span>
+          } @else {
+            <span class="phone-hint-text">
+              <span class="c-hint-flag">{{ selectedCountry().flag }}</span>
+              {{ selectedCountry().name }} mobile: {{ selectedCountry().hint }} (e.g. {{ selectedCountry().sample }})
+            </span>
+          }
         </div>
       }
     </div>
@@ -133,23 +549,39 @@ export const COUNTRIES: CountryInfo[] = [
       width: 100%;
     }
 
+    .ss-phone-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+    }
+
     .ss-phone-input-container {
       position: relative;
       display: flex;
       align-items: stretch;
       width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--r-md);
-      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+      background: var(--surface, #1e2433);
+      border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+      border-radius: var(--r-md, 8px);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
       &:hover:not(.disabled) {
-        border-color: var(--border-subtle);
+        border-color: var(--border-subtle, rgba(255, 255, 255, 0.2));
       }
 
       &.focused {
-        border-color: var(--brand-amber);
-        box-shadow: 0 0 0 3px var(--brand-amber-subtle);
+        border-color: var(--brand-amber, #f59e0b);
+        box-shadow: 0 0 0 3px var(--brand-amber-subtle, rgba(245, 158, 11, 0.15));
+      }
+
+      &.is-invalid {
+        border-color: #ef4444 !important;
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+      }
+
+      &.is-valid:not(.focused) {
+        border-color: rgba(16, 185, 129, 0.5);
       }
 
       &.disabled {
@@ -163,11 +595,11 @@ export const COUNTRIES: CountryInfo[] = [
       align-items: center;
       gap: 6px;
       padding: 0 10px;
-      background: var(--bg-subtle);
+      background: var(--bg-subtle, rgba(255, 255, 255, 0.04));
       border: none;
-      border-right: 1px solid var(--border);
-      border-radius: var(--r-md) 0 0 var(--r-md);
-      color: var(--text-primary);
+      border-right: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+      border-radius: var(--r-md, 8px) 0 0 var(--r-md, 8px);
+      color: var(--text-primary, #f8fafc);
       font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
@@ -175,7 +607,7 @@ export const COUNTRIES: CountryInfo[] = [
       transition: background 0.15s ease;
 
       &:hover:not(:disabled) {
-        background: var(--surface-hover);
+        background: var(--surface-hover, rgba(255, 255, 255, 0.08));
       }
 
       .flag-icon {
@@ -184,14 +616,15 @@ export const COUNTRIES: CountryInfo[] = [
       }
 
       .dial-code-text {
-        color: var(--text-secondary);
+        color: var(--text-secondary, #94a3b8);
         font-size: 13px;
+        font-weight: 600;
         letter-spacing: -0.01em;
       }
 
       .arrow-icon {
         font-size: 18px;
-        color: var(--text-muted);
+        color: var(--text-muted, #64748b);
         margin-left: -2px;
       }
     }
@@ -203,15 +636,32 @@ export const COUNTRIES: CountryInfo[] = [
       padding: 0 12px;
       border: none;
       background: transparent;
-      color: var(--text-primary);
+      color: var(--text-primary, #f8fafc);
       font-size: 13.5px;
       font-weight: 500;
       font-family: inherit;
       outline: none;
 
       &::placeholder {
-        color: var(--text-muted);
-        opacity: 0.7;
+        color: var(--text-muted, #64748b);
+        opacity: 0.65;
+      }
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      padding-right: 10px;
+      flex-shrink: 0;
+
+      .check-icon {
+        font-size: 18px;
+        color: #10b981;
+      }
+
+      .error-icon {
+        font-size: 18px;
+        color: #ef4444;
       }
     }
 
@@ -219,13 +669,13 @@ export const COUNTRIES: CountryInfo[] = [
       position: absolute;
       top: calc(100% + 6px);
       left: 0;
-      width: 290px;
-      max-width: 90vw;
-      max-height: 280px;
-      background: var(--surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-lg);
-      box-shadow: var(--shadow-xl);
+      width: 310px;
+      max-width: 92vw;
+      max-height: 290px;
+      background: var(--surface, #1e2433);
+      border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.15));
+      border-radius: var(--r-lg, 12px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
       z-index: 1050;
       display: flex;
       flex-direction: column;
@@ -243,12 +693,12 @@ export const COUNTRIES: CountryInfo[] = [
       align-items: center;
       gap: 8px;
       padding: 8px 12px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+      background: var(--bg-subtle, rgba(255, 255, 255, 0.04));
 
       .search-icon {
         font-size: 18px;
-        color: var(--text-muted);
+        color: var(--text-muted, #64748b);
       }
 
       .country-filter-input {
@@ -256,12 +706,12 @@ export const COUNTRIES: CountryInfo[] = [
         background: transparent;
         border: none;
         outline: none;
-        color: var(--text-primary);
+        color: var(--text-primary, #f8fafc);
         font-size: 12.5px;
         font-family: inherit;
 
         &::placeholder {
-          color: var(--text-muted);
+          color: var(--text-muted, #64748b);
         }
       }
     }
@@ -275,15 +725,22 @@ export const COUNTRIES: CountryInfo[] = [
       gap: 2px;
     }
 
+    .no-country-found {
+      padding: 16px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted, #64748b);
+    }
+
     .country-item {
       display: flex;
       align-items: center;
       gap: 10px;
       padding: 7px 10px;
-      border-radius: var(--r-sm);
+      border-radius: var(--r-sm, 6px);
       cursor: pointer;
       font-size: 13px;
-      color: var(--text-secondary);
+      color: var(--text-secondary, #94a3b8);
       transition: all 0.12s ease;
 
       .c-flag {
@@ -297,36 +754,80 @@ export const COUNTRIES: CountryInfo[] = [
         overflow: hidden;
         text-overflow: ellipsis;
         font-weight: 500;
-        color: var(--text-primary);
+        color: var(--text-primary, #f8fafc);
       }
 
       .c-code {
         font-size: 12px;
         font-weight: 700;
-        color: var(--brand-amber);
+        color: var(--brand-amber, #f59e0b);
       }
 
       &:hover {
-        background: var(--surface-hover);
+        background: var(--surface-hover, rgba(255, 255, 255, 0.08));
       }
 
       &.active {
-        background: var(--brand-amber-subtle);
-        color: var(--brand-amber);
+        background: var(--brand-amber-subtle, rgba(245, 158, 11, 0.15));
+        color: var(--brand-amber, #f59e0b);
+      }
+    }
+
+    .phone-helper-wrap {
+      display: flex;
+      align-items: center;
+      min-height: 18px;
+      padding: 1px 2px;
+      font-size: 11.5px;
+      line-height: 1.3;
+    }
+
+    .helper-icon {
+      font-size: 13px;
+      vertical-align: middle;
+      margin-right: 3px;
+    }
+
+    .phone-error-text {
+      display: inline-flex;
+      align-items: center;
+      color: #ef4444;
+      font-weight: 500;
+    }
+
+    .phone-success-text {
+      display: inline-flex;
+      align-items: center;
+      color: #10b981;
+      font-weight: 500;
+    }
+
+    .phone-hint-text {
+      display: inline-flex;
+      align-items: center;
+      color: var(--text-muted, #64748b);
+      font-weight: 400;
+
+      .c-hint-flag {
+        margin-right: 4px;
+        font-size: 12px;
       }
     }
   `],
 })
-export class SsPhoneInputComponent implements ControlValueAccessor {
+export class SsPhoneInputComponent implements ControlValueAccessor, Validator {
   private el = inject(ElementRef);
 
   @Input() placeholder = "";
+  @Input() showFeedback = true;
+  @Input() required = false;
 
   // Country state: default to India (code: "IN", dialCode: "+91")
   selectedCountry = signal<CountryInfo>(COUNTRIES[0]);
   localNumber = signal<string>("");
   isOpen = signal<boolean>(false);
   isFocused = signal<boolean>(false);
+  isTouched = signal<boolean>(false);
   searchQuery = signal<string>("");
   disabled = false;
 
@@ -341,8 +842,59 @@ export class SsPhoneInputComponent implements ControlValueAccessor {
     );
   });
 
+  // Validation computed signals
+  validationMessage = computed<string>(() => {
+    const num = this.localNumber().trim();
+    if (!num) return "";
+
+    const c = this.selectedCountry();
+
+    // India specific validation
+    if (c.code === "IN") {
+      if (num.length !== 10) {
+        return `India mobile number must be exactly 10 digits (${num.length}/10 digits entered)`;
+      }
+      if (!/^[6-9]\d{9}$/.test(num)) {
+        return "India mobile numbers must start with 6, 7, 8, or 9";
+      }
+      return "";
+    }
+
+    // Other countries validation
+    if (c.minLength === c.maxLength) {
+      if (num.length !== c.minLength) {
+        return `${c.name} number must be exactly ${c.minLength} digits (${num.length}/${c.minLength})`;
+      }
+    } else {
+      if (num.length < c.minLength || num.length > c.maxLength) {
+        return `${c.name} number must be between ${c.minLength} and ${c.maxLength} digits`;
+      }
+    }
+
+    if (c.pattern && !c.pattern.test(num)) {
+      return `Invalid format for ${c.name}. Expected format: ${c.sample}`;
+    }
+
+    return "";
+  });
+
+  isValidNumber = computed<boolean>(() => {
+    const num = this.localNumber().trim();
+    if (!num) return false;
+    return this.validationMessage() === "";
+  });
+
+  hasError = computed<boolean>(() => {
+    const num = this.localNumber().trim();
+    if (!num) {
+      return this.required && this.isTouched();
+    }
+    return (this.isTouched() || num.length >= this.selectedCountry().minLength) && !this.isValidNumber();
+  });
+
   private onChange: (val: string) => void = () => {};
   private onTouched: () => void = () => {};
+  private onValidatorChange: () => void = () => {};
 
   @HostListener("document:click", ["$event"])
   onDocumentClick(event: MouseEvent) {
@@ -366,17 +918,73 @@ export class SsPhoneInputComponent implements ControlValueAccessor {
     this.selectedCountry.set(country);
     this.isOpen.set(false);
     this.searchQuery.set("");
+
+    // Re-sanitize current local number with new country rule
+    let current = this.localNumber();
+    if (country.stripLeadingZero && current.startsWith("0")) {
+      current = current.replace(/^0+/, "");
+      this.localNumber.set(current);
+    }
     this.emitValue();
+    this.onValidatorChange();
+  }
+
+  onKeyDown(event: KeyboardEvent) {
+    // Allow control keys: Backspace, Tab, Enter, Escape, Arrow keys, Delete, Ctrl+A/C/V/X
+    if (
+      [
+        "Backspace",
+        "Tab",
+        "Enter",
+        "Escape",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Delete",
+        "Home",
+        "End",
+      ].includes(event.key) ||
+      (event.ctrlKey || event.metaKey)
+    ) {
+      return;
+    }
+
+    // Only allow digits 0-9
+    if (!/^\d$/.test(event.key)) {
+      event.preventDefault();
+    }
   }
 
   onNumberChange(val: string) {
-    this.localNumber.set(val);
+    // Filter to digits only
+    let digits = (val || "").replace(/\D/g, "");
+
+    // Strip leading zero if country allows/requires it (e.g. India)
+    if (this.selectedCountry().stripLeadingZero && digits.startsWith("0")) {
+      digits = digits.replace(/^0+/, "");
+    }
+
+    // Cap at max length
+    const max = this.selectedCountry().maxLength;
+    if (digits.length > max) {
+      digits = digits.slice(0, max);
+    }
+
+    this.localNumber.set(digits);
     this.emitValue();
+    this.onValidatorChange();
+  }
+
+  onInputFocus() {
+    this.isFocused.set(true);
   }
 
   onInputBlur() {
     this.isFocused.set(false);
+    this.isTouched.set(true);
     this.onTouched();
+    this.onValidatorChange();
   }
 
   private emitValue() {
@@ -385,9 +993,9 @@ export class SsPhoneInputComponent implements ControlValueAccessor {
       this.onChange("");
       return;
     }
-    // Formatted value: e.g. "+91 9876543210" or "+1 (555) 234-5678"
+    // Standard E.164: +<countryCode><nationalDigits> (e.g. +919876543210)
     const dial = this.selectedCountry().dialCode;
-    const combined = num.startsWith("+") ? num : `${dial} ${num}`;
+    const combined = `${dial}${num}`;
     this.onChange(combined);
   }
 
@@ -401,13 +1009,15 @@ export class SsPhoneInputComponent implements ControlValueAccessor {
     const trimmed = value.trim();
     // Check if incoming value starts with any known country dial code
     let matched = false;
-    // Sort countries by dial code length descending so +971 matches before +9
     const sorted = [...COUNTRIES].sort((a, b) => b.dialCode.length - a.dialCode.length);
     for (const c of sorted) {
       if (trimmed.startsWith(c.dialCode)) {
         this.selectedCountry.set(c);
-        const rest = trimmed.substring(c.dialCode.length).trim();
-        this.localNumber.set(rest);
+        let national = trimmed.substring(c.dialCode.length).replace(/\D/g, "");
+        if (c.stripLeadingZero && national.startsWith("0")) {
+          national = national.replace(/^0+/, "");
+        }
+        this.localNumber.set(national);
         matched = true;
         break;
       }
@@ -416,7 +1026,14 @@ export class SsPhoneInputComponent implements ControlValueAccessor {
     if (!matched) {
       // Default to India (+91)
       this.selectedCountry.set(COUNTRIES[0]);
-      this.localNumber.set(trimmed);
+      let national = trimmed.replace(/\D/g, "");
+      if (national.startsWith("91") && national.length === 12) {
+        national = national.substring(2);
+      }
+      if (national.startsWith("0")) {
+        national = national.replace(/^0+/, "");
+      }
+      this.localNumber.set(national);
     }
   }
 
@@ -430,5 +1047,23 @@ export class SsPhoneInputComponent implements ControlValueAccessor {
 
   setDisabledState?(isDisabled: boolean): void {
     this.disabled = isDisabled;
+  }
+
+  // Validator interface
+  validate(control: AbstractControl): ValidationErrors | null {
+    const val = control.value;
+    if (!val || typeof val !== "string" || !val.trim()) {
+      return this.required ? { required: true } : null;
+    }
+
+    const err = this.validationMessage();
+    if (err) {
+      return { invalidPhone: true, message: err };
+    }
+    return null;
+  }
+
+  registerOnValidatorChange?(fn: () => void): void {
+    this.onValidatorChange = fn;
   }
 }

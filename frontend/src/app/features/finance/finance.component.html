@@ -72,39 +72,41 @@
       (action)="openAddModal()"
     />
   } @else {
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Invoice #</th>
-          <th>Client</th>
-          <th>Amount</th>
-          <th>Status</th>
-          <th>Issued</th>
-          <th>Due</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (inv of invoices(); track inv.id) {
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
           <tr>
-            <td>
-              <span class="mono-id">INV-{{ inv.id }}</span>
-            </td>
-            <td>
-              <div style="font-weight: 500">{{ inv.clientName }}</div>
-              @if (inv.siteName) {
-                <div class="sub-text">{{ inv.siteName }}</div>
-              }
-            </td>
-            <td>
-              <span class="val-txt">{{ inv.amount | inrFormat }}</span>
-            </td>
-            <td><ss-pill [status]="inv.status" /></td>
-            <td class="date-txt">{{ inv.issueDate | ssDate }}</td>
-            <td class="date-txt">{{ inv.dueDate | ssDate }}</td>
+            <th>Invoice #</th>
+            <th>Client</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Issued</th>
+            <th>Due</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (inv of invoices(); track inv.id) {
+            <tr>
+              <td>
+                <span class="mono-id">INV-{{ inv.id }}</span>
+              </td>
+              <td>
+                <div style="font-weight: 500">{{ inv.clientName }}</div>
+                @if (inv.siteName) {
+                  <div class="sub-text">{{ inv.siteName }}</div>
+                }
+              </td>
+              <td>
+                <span class="val-txt">{{ inv.amount | inrFormat }}</span>
+              </td>
+              <td><ss-pill [status]="inv.status" /></td>
+              <td class="date-txt">{{ inv.issueDate | ssDate }}</td>
+              <td class="date-txt">{{ inv.dueDate | ssDate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   }
 </div>
 

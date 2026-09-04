@@ -39,8 +39,11 @@ public class ExceptionMiddleware
             ForbiddenException       => (int)HttpStatusCode.Forbidden,
             UnauthorizedException    => (int)HttpStatusCode.Unauthorized,
             ConflictException        => (int)HttpStatusCode.Conflict,
-            BadRequestException      => (int)HttpStatusCode.BadRequest,
-            _                        => (int)HttpStatusCode.InternalServerError
+            BadRequestException           => (int)HttpStatusCode.BadRequest,
+            QuotaExceededException        => 402, // Payment Required — subscription limit hit
+            FeatureNotIncludedException   => 402, // Payment Required — plan feature gating
+            SubscriptionInactiveException => 402, // Payment Required — plan inactive / expired
+            _                             => (int)HttpStatusCode.InternalServerError
         };
 
         // Log server errors with full details; client errors at warning level

@@ -5,15 +5,46 @@ namespace SiteSync.API.Repositories.Interfaces;
 
 public interface ISubscriptionRepository
 {
-    // Plans
+    // ── Plans ──────────────────────────────────────────────
     Task<SubscriptionPlan?> GetPlanByIdAsync(int id);
+    Task<SubscriptionPlan?> GetPlanByNameAsync(string name);
     Task<IEnumerable<SubscriptionPlan>> GetAllPlansAsync(bool includeInactive = false);
     Task<int> CreatePlanAsync(SubscriptionPlan plan);
     Task<bool> UpdatePlanAsync(SubscriptionPlan plan);
+    Task<int> CountSubscriptionsByPlanIdAsync(int planId, bool activeOnly = false);
+    Task<int> CountInvoicesByPlanIdAsync(int planId);
+    Task<bool> DeletePlanAsync(int id);
 
-    // Subscriptions
-    Task<Subscription?> GetByOrgIdAsync(int orgId);
-    Task<IEnumerable<Subscription>> GetAllSubscriptionsAsync();
+    // ── Platform Features ──────────────────────────────────
+    Task<IEnumerable<SubscriptionFeature>> GetAllFeaturesAsync(bool includeInactive = false);
+    Task<SubscriptionFeature?> GetFeatureByIdAsync(int id);
+    Task<SubscriptionFeature?> GetFeatureByKeyAsync(string key);
+    Task<int> CreateFeatureAsync(SubscriptionFeature feature);
+    Task<bool> UpdateFeatureAsync(SubscriptionFeature feature);
+    Task<bool> DeleteFeatureAsync(int id);
+    Task<int> CountPlansUsingFeatureKeyAsync(string key);
+
+    // ── Subscriptions ──────────────────────────────────────
+    Task<Subscription?> GetByOrgIdAsync(int orgId);                         // Most recent subscription for org
+    Task<Subscription?> GetActiveByOrgIdAsync(int orgId);                   // Only ACTIVE or TRIAL
+    Task<IEnumerable<Subscription>> GetSubscriptionHistoryByOrgIdAsync(int orgId);
+    Task<IEnumerable<Subscription>> GetAllSubscriptionsAsync();             // Super Admin: basic list
+    Task<IEnumerable<SubscriptionDetailDto>> GetAllSubscriptionsWithDetailsAsync(string? search, string? statusFilter);
+    Task<PlatformAnalyticsDto> GetPlatformAnalyticsAsync();
     Task<int> CreateSubscriptionAsync(Subscription subscription);
     Task<bool> UpdateSubscriptionStatusAsync(int id, string status);
+    Task<bool> HasOrgEverUsedTrialAsync(int orgId);
+    Task<bool> ScheduleDowngradeAsync(int subscriptionId, int targetPlanId, DateTime scheduledAt);
+    Task<bool> CancelScheduledDowngradeAsync(int subscriptionId);
+    Task<int> ExpireOverdueSubscriptionsAsync();                             // Bulk expiry & downgrade rollover for background service
+
+    // ── Billing Invoices ───────────────────────────────────
+    Task<int> CreateBillingInvoiceAsync(BillingInvoice invoice);
+    Task<IEnumerable<BillingInvoice>> GetBillingHistoryByOrgAsync(int orgId);
+    Task<IEnumerable<BillingInvoice>> GetAllBillingHistoryAsync(int? orgId = null);
+
+    // ── Usage Queries ──────────────────────────────────────
+    Task<int> GetProjectCountByOrgAsync(int orgId);
+    Task<int> GetActiveUserCountByOrgAsync(int orgId);                      // Non-admin active users
+    Task<long> GetTotalStorageBytesByOrgAsync(int orgId);
 }

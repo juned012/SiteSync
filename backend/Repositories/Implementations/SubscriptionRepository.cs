@@ -16,14 +16,22 @@ public class SubscriptionRepository : ISubscriptionRepository
     {
         using var conn = _db.Create();
         return await conn.QueryFirstOrDefaultAsync<SubscriptionPlan>(@"
-            SELECT sp.*, (SELECT COUNT(*) FROM Subscriptions WHERE PlanId = sp.Id) AS SubscriberCount
+            SELECT sp.*, (SELECT COUNT(*) FROM Subscriptions WHERE PlanId = sp.Id AND Status IN ('ACTIVE','TRIAL')) AS SubscriberCount
             FROM SubscriptionPlans sp WHERE sp.Id = @Id", new { Id = id });
+    }
+
+    public async Task<SubscriptionPlan?> GetPlanByNameAsync(string name)
+    {
+        using var conn = _db.Create();
+        return await conn.QueryFirstOrDefaultAsync<SubscriptionPlan>(@"
+            SELECT sp.*, (SELECT COUNT(*) FROM Subscriptions WHERE PlanId = sp.Id AND Status IN ('ACTIVE','TRIAL')) AS SubscriberCount
+            FROM SubscriptionPlans sp WHERE sp.Name = @Name", new { Name = name });
     }
 
     public async Task<IEnumerable<SubscriptionPlan>> GetAllPlansAsync(bool includeInactive = false)
     {
         using var conn = _db.Create();
-        var sql = @"SELECT sp.*, (SELECT COUNT(*) FROM Subscriptions WHERE PlanId = sp.Id) AS SubscriberCount
+        var sql = @"SELECT sp.*, (SELECT COUNT(*) FROM Subscriptions WHERE PlanId = sp.Id AND Status IN ('ACTIVE','TRIAL')) AS SubscriberCount
                     FROM SubscriptionPlans sp";
         if (!includeInactive) sql += " WHERE sp.IsActive = TRUE";
         sql += " ORDER BY sp.PriceMonthly";
@@ -51,37 +59,315 @@ public class SubscriptionRepository : ISubscriptionRepository
             WHERE Id = @Id", plan) > 0;
     }
 
+    public async Task<int> CountSubscriptionsByPlanIdAsync(int planId, bool activeOnly = false)
+    {
+        using var conn = _db.Create();
+        var sql = "SELECT COUNT(*) FROM Subscriptions WHERE PlanId = @PlanId";
+        if (activeOnly)
+            sql += " AND Status IN ('ACTIVE', 'TRIAL')";
+        return await conn.ExecuteScalarAsync<int>(sql, new { PlanId = planId });
+    }
+
+    public async Task<int> CountInvoicesByPlanIdAsync(int planId)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM BillingInvoices WHERE PlanId = @PlanId",
+            new { PlanId = planId });
+    }
+
+    public async Task<bool> DeletePlanAsync(int id)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteAsync("DELETE FROM SubscriptionPlans WHERE Id = @Id", new { Id = id }) > 0;
+    }
+
+    // ── Platform Features ──────────────────────────────────
+    public async Task<IEnumerable<SubscriptionFeature>> GetAllFeaturesAsync(bool includeInactive = false)
+    {
+        using var conn = _db.Create();
+        var sql = "SELECT * FROM SubscriptionFeatures";
+        if (!includeInactive) sql += " WHERE IsActive = TRUE";
+        sql += " ORDER BY Category, Name";
+        return await conn.QueryAsync<SubscriptionFeature>(sql);
+    }
+
+    public async Task<SubscriptionFeature?> GetFeatureByIdAsync(int id)
+    {
+        using var conn = _db.Create();
+        return await conn.QueryFirstOrDefaultAsync<SubscriptionFeature>(
+            "SELECT * FROM SubscriptionFeatures WHERE Id = @Id", new { Id = id });
+    }
+
+    public async Task<SubscriptionFeature?> GetFeatureByKeyAsync(string key)
+    {
+        using var conn = _db.Create();
+        return await conn.QueryFirstOrDefaultAsync<SubscriptionFeature>(
+            "SELECT * FROM SubscriptionFeatures WHERE LOWER(Key) = LOWER(@Key)", new { Key = key });
+    }
+
+    public async Task<int> CreateFeatureAsync(SubscriptionFeature feature)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteScalarAsync<int>(@"
+            INSERT INTO SubscriptionFeatures (Key, Name, Description, Category, IsActive)
+            VALUES (@Key, @Name, @Description, @Category, @IsActive)
+            RETURNING Id", feature);
+    }
+
+    public async Task<bool> UpdateFeatureAsync(SubscriptionFeature feature)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteAsync(@"
+            UPDATE SubscriptionFeatures
+            SET Name = @Name, Description = @Description, Category = @Category, IsActive = @IsActive,
+                UpdatedAt = CURRENT_TIMESTAMP
+            WHERE Id = @Id", feature) > 0;
+    }
+
+    public async Task<bool> DeleteFeatureAsync(int id)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteAsync("DELETE FROM SubscriptionFeatures WHERE Id = @Id", new { Id = id }) > 0;
+    }
+
+    public async Task<int> CountPlansUsingFeatureKeyAsync(string key)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteScalarAsync<int>(@"
+            SELECT COUNT(*) FROM SubscriptionPlans
+            WHERE Features ILIKE '%' || @Key || '%'", new { Key = key });
+    }
+
     // ── Subscriptions ──────────────────────────────────────
+
+    private const string SubJoinSql = @"
+        SELECT s.*,
+               o.Name AS OrgName,
+               (SELECT FullName FROM Users WHERE OrgId = s.OrgId AND Role = 'ADMIN' LIMIT 1) AS AdminName,
+               sp.Name AS PlanName, sp.DisplayName AS PlanDisplayName,
+               sdp.Name AS ScheduledDowngradePlanName, sdp.DisplayName AS ScheduledDowngradePlanDisplayName,
+               sp.PriceMonthly AS PlanPriceMonthly, sp.PriceYearly AS PlanPriceYearly,
+               sp.MaxProjects AS PlanMaxProjects, sp.MaxEmployees AS PlanMaxEmployees,
+               sp.MaxStorageMB AS PlanMaxStorageMB, sp.Features AS PlanFeatures,
+               (SELECT COUNT(*) FROM Projects WHERE OrgId = s.OrgId) AS CurrentProjects,
+               (SELECT COUNT(*) FROM Users WHERE OrgId = s.OrgId AND IsActive = TRUE AND Role != 'ADMIN') AS CurrentEmployees
+        FROM Subscriptions s
+        INNER JOIN Organizations o ON o.Id = s.OrgId
+        INNER JOIN SubscriptionPlans sp ON sp.Id = s.PlanId
+        LEFT JOIN SubscriptionPlans sdp ON sdp.Id = s.ScheduledDowngradePlanId";
+
     public async Task<Subscription?> GetByOrgIdAsync(int orgId)
     {
         using var conn = _db.Create();
-        return await conn.QueryFirstOrDefaultAsync<Subscription>(@"
-            SELECT s.*, o.Name AS OrgName, sp.Name AS PlanName, sp.DisplayName AS PlanDisplayName
-            FROM Subscriptions s
-            INNER JOIN Organizations o ON o.Id = s.OrgId
-            INNER JOIN SubscriptionPlans sp ON sp.Id = s.PlanId
-            WHERE s.OrgId = @OrgId ORDER BY s.CreatedAt DESC",
+        return await conn.QueryFirstOrDefaultAsync<Subscription>(
+            SubJoinSql + " WHERE s.OrgId = @OrgId ORDER BY s.CreatedAt DESC LIMIT 1",
+            new { OrgId = orgId });
+    }
+
+    public async Task<Subscription?> GetActiveByOrgIdAsync(int orgId)
+    {
+        using var conn = _db.Create();
+        var sub = await conn.QueryFirstOrDefaultAsync<Subscription>(
+            SubJoinSql + @" WHERE s.OrgId = @OrgId 
+                            AND s.Status IN ('ACTIVE','TRIAL')
+                            AND (
+                                (s.Status = 'TRIAL' AND (s.TrialEndsAt IS NULL OR s.TrialEndsAt >= CURRENT_DATE))
+                                OR
+                                (s.Status = 'ACTIVE' AND (s.EndDate IS NULL OR s.EndDate >= CURRENT_TIMESTAMP))
+                            )
+                            ORDER BY s.CreatedAt DESC LIMIT 1",
+            new { OrgId = orgId });
+
+        if (sub != null) return sub;
+
+        // Check if there was a scheduled downgrade that reached its rollover date
+        var pendingDowngrade = await conn.QueryFirstOrDefaultAsync<Subscription>(@"
+            SELECT * FROM Subscriptions
+            WHERE OrgId = @OrgId AND Status = 'ACTIVE'
+              AND ScheduledDowngradePlanId IS NOT NULL
+              AND EndDate IS NOT NULL AND EndDate <= CURRENT_TIMESTAMP
+            ORDER BY CreatedAt DESC LIMIT 1", new { OrgId = orgId });
+
+        if (pendingDowngrade != null)
+        {
+            await ExpireOverdueSubscriptionsAsync();
+            return await conn.QueryFirstOrDefaultAsync<Subscription>(
+                SubJoinSql + @" WHERE s.OrgId = @OrgId AND s.Status = 'ACTIVE' ORDER BY s.CreatedAt DESC LIMIT 1",
+                new { OrgId = orgId });
+        }
+
+        return null;
+    }
+
+    public async Task<IEnumerable<Subscription>> GetSubscriptionHistoryByOrgIdAsync(int orgId)
+    {
+        using var conn = _db.Create();
+        return await conn.QueryAsync<Subscription>(
+            SubJoinSql + " WHERE s.OrgId = @OrgId ORDER BY s.CreatedAt DESC",
             new { OrgId = orgId });
     }
 
     public async Task<IEnumerable<Subscription>> GetAllSubscriptionsAsync()
     {
         using var conn = _db.Create();
-        return await conn.QueryAsync<Subscription>(@"
-            SELECT s.*, o.Name AS OrgName, sp.Name AS PlanName, sp.DisplayName AS PlanDisplayName
-            FROM Subscriptions s
-            INNER JOIN Organizations o ON o.Id = s.OrgId
-            INNER JOIN SubscriptionPlans sp ON sp.Id = s.PlanId
-            ORDER BY s.CreatedAt DESC");
+        return await conn.QueryAsync<Subscription>(SubJoinSql + " ORDER BY s.CreatedAt DESC");
+    }
+
+    public async Task<IEnumerable<SubscriptionDetailDto>> GetAllSubscriptionsWithDetailsAsync(string? search, string? statusFilter)
+    {
+        using var conn = _db.Create();
+
+        var sql = @"
+            WITH LatestSubs AS (
+                SELECT DISTINCT ON (OrgId) *
+                FROM Subscriptions
+                ORDER BY OrgId, CreatedAt DESC
+            )
+            SELECT
+                o.Id AS OrgId,
+                o.Name AS OrgName,
+                o.Email AS OrgEmail,
+                o.City AS OrgCity,
+                o.Status AS OrgStatus,
+                (SELECT FullName FROM Users WHERE OrgId = o.Id AND Role = 'ADMIN' LIMIT 1) AS AdminName,
+                (SELECT Email FROM Users WHERE OrgId = o.Id AND Role = 'ADMIN' LIMIT 1) AS AdminEmail,
+                COALESCE(s.Id, 0) AS SubscriptionId,
+                COALESCE(s.PlanId, 0) AS PlanId,
+                COALESCE(sp.Name, 'NONE') AS PlanName,
+                COALESCE(sp.DisplayName, 'No Plan') AS PlanDisplayName,
+                COALESCE(s.Status, 'NONE') AS SubscriptionStatus,
+                COALESCE(s.StartDate, o.CreatedAt::date) AS StartDate,
+                s.EndDate,
+                s.TrialEndsAt,
+                CASE
+                    WHEN s.Status = 'TRIAL' AND s.TrialEndsAt IS NOT NULL
+                        THEN (s.TrialEndsAt - CURRENT_DATE)::int
+                    WHEN s.Status = 'ACTIVE' AND s.EndDate IS NOT NULL
+                        THEN (s.EndDate - CURRENT_DATE)::int
+                    ELSE -1
+                END AS DaysRemaining,
+                COALESCE(sp.MaxProjects, 0) AS MaxProjects,
+                COALESCE(sp.MaxEmployees, 0) AS MaxEmployees,
+                COALESCE(sp.PriceMonthly, 0) AS PlanPriceMonthly,
+                (SELECT COUNT(*) FROM Projects WHERE OrgId = o.Id) AS CurrentProjects,
+                (SELECT COUNT(*) FROM Users WHERE OrgId = o.Id AND IsActive = TRUE AND Role != 'ADMIN') AS CurrentEmployees,
+                COALESCE(s.CreatedAt, o.CreatedAt) AS SubscriptionCreatedAt
+            FROM Organizations o
+            LEFT JOIN LatestSubs s ON s.OrgId = o.Id
+            LEFT JOIN SubscriptionPlans sp ON sp.Id = s.PlanId
+            WHERE 1=1";
+
+        if (!string.IsNullOrWhiteSpace(statusFilter) && statusFilter != "ALL")
+            sql += " AND s.Status = @StatusFilter";
+
+        if (!string.IsNullOrWhiteSpace(search))
+            sql += @" AND (LOWER(o.Name) LIKE @Search OR LOWER(COALESCE(o.Email, '')) LIKE @Search
+                       OR LOWER(COALESCE(sp.Name, '')) LIKE @Search OR LOWER(COALESCE(sp.DisplayName, '')) LIKE @Search 
+                       OR LOWER(COALESCE(o.City, '')) LIKE @Search
+                       OR LOWER(COALESCE((SELECT FullName FROM Users WHERE OrgId = o.Id AND Role = 'ADMIN' LIMIT 1), '')) LIKE @Search)";
+
+        sql += " ORDER BY o.Id DESC";
+
+        return await conn.QueryAsync<SubscriptionDetailDto>(sql, new
+        {
+            StatusFilter = statusFilter,
+            Search = $"%{search?.ToLower()}%"
+        });
+    }
+
+    private sealed class AnalyticsMetrics
+    {
+        public long TotalOrganizations { get; set; }
+        public long ActiveSubscriptions { get; set; }
+        public long TrialSubscriptions { get; set; }
+        public long ExpiredSubscriptions { get; set; }
+        public long SuspendedSubscriptions { get; set; }
+        public long CancelledSubscriptions { get; set; }
+        public long UpcomingExpirations { get; set; }
+        public decimal EstimatedMrrInr { get; set; }
+    }
+
+    public async Task<PlatformAnalyticsDto> GetPlatformAnalyticsAsync()
+    {
+        using var conn = _db.Create();
+
+        var analytics = await conn.QueryFirstOrDefaultAsync<AnalyticsMetrics>(@"
+            WITH LatestSubs AS (
+                SELECT DISTINCT ON (OrgId) *
+                FROM Subscriptions
+                ORDER BY OrgId, CreatedAt DESC
+            )
+            SELECT
+                (SELECT COUNT(*) FROM Organizations) AS TotalOrganizations,
+                (SELECT COUNT(*) FROM LatestSubs WHERE Status = 'ACTIVE' AND (EndDate IS NULL OR EndDate >= CURRENT_DATE)) AS ActiveSubscriptions,
+                (SELECT COUNT(*) FROM LatestSubs WHERE Status = 'TRIAL' AND (TrialEndsAt IS NULL OR TrialEndsAt >= CURRENT_DATE)) AS TrialSubscriptions,
+                (SELECT COUNT(*) FROM LatestSubs WHERE Status = 'EXPIRED' OR (Status IN ('ACTIVE','TRIAL') AND ((Status = 'ACTIVE' AND EndDate < CURRENT_DATE) OR (Status = 'TRIAL' AND TrialEndsAt < CURRENT_DATE)))) AS ExpiredSubscriptions,
+                (SELECT COUNT(*) FROM LatestSubs WHERE Status = 'SUSPENDED') AS SuspendedSubscriptions,
+                (SELECT COUNT(*) FROM LatestSubs WHERE Status = 'CANCELLED') AS CancelledSubscriptions,
+                (SELECT COUNT(*) FROM LatestSubs WHERE (Status = 'ACTIVE' AND EndDate BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '30 days')
+                    OR (Status = 'TRIAL' AND TrialEndsAt BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '30 days')
+                ) AS UpcomingExpirations,
+                COALESCE((
+                    SELECT SUM(sp.PriceMonthly) 
+                    FROM LatestSubs ls
+                    JOIN SubscriptionPlans sp ON sp.Id = ls.PlanId
+                    WHERE ls.Status = 'ACTIVE' AND (ls.EndDate IS NULL OR ls.EndDate >= CURRENT_DATE)
+                ), 0) AS EstimatedMrrInr
+        ");
+
+        var distribution = await conn.QueryAsync<PlanDistributionDto>(@"
+            WITH LatestSubs AS (
+                SELECT DISTINCT ON (OrgId) *
+                FROM Subscriptions
+                ORDER BY OrgId, CreatedAt DESC
+            )
+            SELECT sp.Name AS PlanName, sp.DisplayName AS PlanDisplayName,
+                    COUNT(DISTINCT ls.OrgId) AS Count,
+                    COALESCE(SUM(CASE WHEN ls.Status = 'ACTIVE' AND (ls.EndDate IS NULL OR ls.EndDate >= CURRENT_DATE) THEN sp.PriceMonthly ELSE 0 END), 0) AS Revenue
+            FROM LatestSubs ls
+            INNER JOIN SubscriptionPlans sp ON sp.Id = ls.PlanId
+            GROUP BY sp.Name, sp.DisplayName, sp.PriceMonthly
+            ORDER BY sp.PriceMonthly");
+
+        return new PlatformAnalyticsDto
+        {
+            TotalOrganizations = (int)(analytics?.TotalOrganizations ?? 0),
+            ActiveSubscriptions = (int)(analytics?.ActiveSubscriptions ?? 0),
+            TrialSubscriptions = (int)(analytics?.TrialSubscriptions ?? 0),
+            ExpiredSubscriptions = (int)(analytics?.ExpiredSubscriptions ?? 0),
+            SuspendedSubscriptions = (int)(analytics?.SuspendedSubscriptions ?? 0),
+            CancelledSubscriptions = (int)(analytics?.CancelledSubscriptions ?? 0),
+            UpcomingExpirations = (int)(analytics?.UpcomingExpirations ?? 0),
+            EstimatedMrrInr = analytics?.EstimatedMrrInr ?? 0m,
+            PlanDistribution = distribution
+        };
     }
 
     public async Task<int> CreateSubscriptionAsync(Subscription subscription)
     {
         using var conn = _db.Create();
-        return await conn.ExecuteScalarAsync<int>(@"
+        if (conn.State != System.Data.ConnectionState.Open)
+            conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        // Cancel any previous active or trial subscriptions for this organization to guarantee no duplicates
+        if (subscription.Status == "ACTIVE" || subscription.Status == "TRIAL")
+        {
+            await conn.ExecuteAsync(@"
+                UPDATE Subscriptions 
+                SET Status = 'CANCELLED', UpdatedAt = CURRENT_TIMESTAMP 
+                WHERE OrgId = @OrgId AND Status IN ('ACTIVE', 'TRIAL')",
+                new { subscription.OrgId }, tx);
+        }
+
+        var id = await conn.ExecuteScalarAsync<int>(@"
             INSERT INTO Subscriptions (OrgId, PlanId, Status, StartDate, EndDate, TrialEndsAt)
             VALUES (@OrgId, @PlanId, @Status, @StartDate, @EndDate, @TrialEndsAt)
-            RETURNING Id", subscription);
+            RETURNING Id", subscription, tx);
+
+        tx.Commit();
+        return id;
     }
 
     public async Task<bool> UpdateSubscriptionStatusAsync(int id, string status)
@@ -90,5 +376,152 @@ public class SubscriptionRepository : ISubscriptionRepository
         return await conn.ExecuteAsync(
             "UPDATE Subscriptions SET Status = @Status, UpdatedAt = CURRENT_TIMESTAMP WHERE Id = @Id",
             new { Id = id, Status = status }) > 0;
+    }
+
+    public async Task<bool> HasOrgEverUsedTrialAsync(int orgId)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteScalarAsync<bool>(@"
+            SELECT EXISTS (
+                SELECT 1 FROM Subscriptions s
+                INNER JOIN SubscriptionPlans sp ON sp.Id = s.PlanId
+                WHERE s.OrgId = @OrgId
+                  AND (s.Status = 'TRIAL' OR s.TrialEndsAt IS NOT NULL OR UPPER(sp.Name) = 'FREE_TRIAL')
+            )", new { OrgId = orgId });
+    }
+
+    public async Task<bool> ScheduleDowngradeAsync(int subscriptionId, int targetPlanId, DateTime scheduledAt)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteAsync(@"
+            UPDATE Subscriptions
+            SET ScheduledDowngradePlanId = @TargetPlanId,
+                ScheduledDowngradeAt = @ScheduledAt,
+                UpdatedAt = CURRENT_TIMESTAMP
+            WHERE Id = @SubscriptionId AND Status = 'ACTIVE'",
+            new { SubscriptionId = subscriptionId, TargetPlanId = targetPlanId, ScheduledAt = scheduledAt }) > 0;
+    }
+
+    public async Task<bool> CancelScheduledDowngradeAsync(int subscriptionId)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteAsync(@"
+            UPDATE Subscriptions
+            SET ScheduledDowngradePlanId = NULL,
+                ScheduledDowngradeAt = NULL,
+                UpdatedAt = CURRENT_TIMESTAMP
+            WHERE Id = @SubscriptionId",
+            new { SubscriptionId = subscriptionId }) > 0;
+    }
+
+    public async Task<int> ExpireOverdueSubscriptionsAsync()
+    {
+        using var conn = _db.Create();
+        if (conn.State != System.Data.ConnectionState.Open) conn.Open();
+
+        // 1. Process scheduled downgrades that reached their rollover date
+        var downgrades = (await conn.QueryAsync<Subscription>(@"
+            SELECT * FROM Subscriptions
+            WHERE Status = 'ACTIVE'
+              AND ScheduledDowngradePlanId IS NOT NULL
+              AND EndDate IS NOT NULL AND EndDate <= CURRENT_TIMESTAMP")).ToList();
+
+        int rolloverCount = 0;
+        foreach (var sub in downgrades)
+        {
+            using var tx = conn.BeginTransaction();
+            await conn.ExecuteAsync(@"
+                UPDATE Subscriptions
+                SET Status = 'CANCELLED',
+                    ScheduledDowngradePlanId = NULL,
+                    UpdatedAt = CURRENT_TIMESTAMP
+                WHERE Id = @Id", new { sub.Id }, tx);
+
+            var startDate = sub.EndDate ?? DateTime.UtcNow.Date;
+            var endDate = startDate.AddMonths(1);
+            await conn.ExecuteScalarAsync<int>(@"
+                INSERT INTO Subscriptions (OrgId, PlanId, Status, StartDate, EndDate)
+                VALUES (@OrgId, @PlanId, 'ACTIVE', @StartDate, @EndDate)",
+                new { sub.OrgId, PlanId = sub.ScheduledDowngradePlanId!.Value, StartDate = startDate, EndDate = endDate }, tx);
+
+            tx.Commit();
+            rolloverCount++;
+        }
+
+        // 2. Expire remaining overdue subscriptions
+        var expiredCount = await conn.ExecuteAsync(@"
+            UPDATE Subscriptions
+            SET Status = 'EXPIRED', UpdatedAt = CURRENT_TIMESTAMP
+            WHERE Status IN ('TRIAL', 'ACTIVE')
+              AND ScheduledDowngradePlanId IS NULL
+              AND (
+                  (Status = 'TRIAL' AND TrialEndsAt IS NOT NULL AND TrialEndsAt < CURRENT_DATE)
+                  OR
+                  (Status = 'ACTIVE' AND EndDate IS NOT NULL AND EndDate < CURRENT_TIMESTAMP)
+              )");
+
+        return rolloverCount + expiredCount;
+    }
+
+    // ── Billing Invoices ───────────────────────────────────
+
+    public async Task<int> CreateBillingInvoiceAsync(BillingInvoice invoice)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteScalarAsync<int>(@"
+            INSERT INTO BillingInvoices (OrgId, SubscriptionId, InvoiceNumber, PlanId, PlanName, BillingCycle, Amount, Currency, Status, PaymentReference, PaymentMethod, PeriodStart, PeriodEnd, Notes, CreatedBy)
+            VALUES (@OrgId, @SubscriptionId, @InvoiceNumber, @PlanId, @PlanName, @BillingCycle, @Amount, @Currency, @Status, @PaymentReference, @PaymentMethod, @PeriodStart, @PeriodEnd, @Notes, @CreatedBy)
+            RETURNING Id", invoice);
+    }
+
+    public async Task<IEnumerable<BillingInvoice>> GetBillingHistoryByOrgAsync(int orgId)
+    {
+        using var conn = _db.Create();
+        return await conn.QueryAsync<BillingInvoice>(@"
+            SELECT bi.*, o.Name AS OrgName, u.FullName AS CreatedByName
+            FROM BillingInvoices bi
+            INNER JOIN Organizations o ON o.Id = bi.OrgId
+            LEFT JOIN Users u ON u.Id = bi.CreatedBy
+            WHERE bi.OrgId = @OrgId
+            ORDER BY bi.CreatedAt DESC", new { OrgId = orgId });
+    }
+
+    public async Task<IEnumerable<BillingInvoice>> GetAllBillingHistoryAsync(int? orgId = null)
+    {
+        using var conn = _db.Create();
+        var sql = @"SELECT bi.*, o.Name AS OrgName, u.FullName AS CreatedByName
+                    FROM BillingInvoices bi
+                    INNER JOIN Organizations o ON o.Id = bi.OrgId
+                    LEFT JOIN Users u ON u.Id = bi.CreatedBy";
+        if (orgId.HasValue) sql += " WHERE bi.OrgId = @OrgId";
+        sql += " ORDER BY bi.CreatedAt DESC LIMIT 200";
+        return await conn.QueryAsync<BillingInvoice>(sql, new { OrgId = orgId });
+    }
+
+    // ── Usage Queries ──────────────────────────────────────
+
+    public async Task<int> GetProjectCountByOrgAsync(int orgId)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM Projects WHERE OrgId = @OrgId",
+            new { OrgId = orgId });
+    }
+
+    public async Task<int> GetActiveUserCountByOrgAsync(int orgId)
+    {
+        using var conn = _db.Create();
+        // Count all active non-admin users (Manager, Supervisor, Labour) — these consume workforce quota
+        return await conn.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM Users WHERE OrgId = @OrgId AND IsActive = TRUE AND Role != 'ADMIN'",
+            new { OrgId = orgId });
+    }
+
+    public async Task<long> GetTotalStorageBytesByOrgAsync(int orgId)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteScalarAsync<long>(
+            "SELECT COALESCE(SUM(FileSizeBytes), 0) FROM Documents WHERE OrgId = @OrgId",
+            new { OrgId = orgId });
     }
 }

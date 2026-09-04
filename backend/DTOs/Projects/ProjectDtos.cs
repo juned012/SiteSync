@@ -39,8 +39,8 @@ public class CreateProjectDto
 
 public class UpdateProjectDto
 {
-    [Required, MaxLength(200)]
-    public string Name { get; set; } = string.Empty;
+    [MaxLength(200)]
+    public string? Name { get; set; }
 
     [MaxLength(200)]
     public string? ClientName { get; set; }

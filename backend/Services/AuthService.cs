@@ -117,9 +117,16 @@ public class AuthService : IAuthService
     {
         PasswordPolicy.Enforce(dto.Password);
 
-        // Validate uniqueness
+        // Normalize and validate international phone number (defaults to India +91 if dial code omitted)
+        var normalizedPhone = PhoneNumberValidator.NormalizeAndValidate(dto.Phone);
+
+        // Validate email uniqueness
         if (await _users.EmailExistsAsync(dto.Email))
-            throw new ConflictException("An account with this email already exists.");
+            throw new ConflictException("An account with this email address already exists.");
+
+        // Validate phone uniqueness
+        if (await _users.PhoneExistsAsync(normalizedPhone))
+            throw new ConflictException("An account with this phone number already exists.");
 
         var username = dto.Email.Split('@')[0].ToLower().Replace(".", "").Replace("+", "");
         if (await _users.UsernameExistsAsync(username))
@@ -130,7 +137,7 @@ public class AuthService : IAuthService
         {
             Name = dto.CompanyName,
             Email = dto.Email,
-            Phone = dto.Phone,
+            Phone = normalizedPhone,
             Address = dto.BusinessAddress,
             City = dto.City,
             State = dto.State,
@@ -145,7 +152,7 @@ public class AuthService : IAuthService
             OrgId = orgId,
             Username = username,
             Email = dto.Email,
-            Phone = dto.Phone,
+            Phone = normalizedPhone,
             PasswordHash = _password.Hash(dto.Password),
             FullName = dto.FullName,
             Role = AppConstants.Roles.Admin,
@@ -158,14 +165,18 @@ public class AuthService : IAuthService
         };
         var userId = await _users.CreateAsync(user);
 
-        // Assign FREE_TRIAL subscription
+        // Assign FREE_TRIAL subscription — look up plan by name (never hardcode ID)
+        var trialPlan = await _subs.GetPlanByNameAsync(AppConstants.PlanNames.FreeTrial);
+        var trialPlanId = trialPlan?.Id ?? 1; // Fallback safety
+        var trialDays = trialPlan?.TrialDays ?? 14;
+
         await _subs.CreateSubscriptionAsync(new Subscription
         {
             OrgId = orgId,
-            PlanId = 1, // FREE_TRIAL
+            PlanId = trialPlanId,
             Status = AppConstants.SubscriptionStatus.Trial,
             StartDate = DateTime.UtcNow,
-            TrialEndsAt = DateTime.UtcNow.AddDays(14)
+            TrialEndsAt = DateTime.UtcNow.AddDays(trialDays)
         });
 
         await _audit.CreateAsync(new AuditLog

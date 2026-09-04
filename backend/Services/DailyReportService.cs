@@ -21,11 +21,16 @@ public class DailyReportService : IDailyReportService
 {
     private readonly IDailyReportRepository _reports;
     private readonly IAuditLogRepository _audit;
+    private readonly ISubscriptionEnforcementService _enforcement;
 
-    public DailyReportService(IDailyReportRepository reports, IAuditLogRepository audit)
+    public DailyReportService(
+        IDailyReportRepository reports,
+        IAuditLogRepository audit,
+        ISubscriptionEnforcementService enforcement)
     {
         _reports = reports;
         _audit = audit;
+        _enforcement = enforcement;
     }
 
     public async Task<(IEnumerable<DailyReportResponseDto> Items, int Total)> GetAllAsync(DailyReportFilterDto filter, ICurrentUserService currentUser)
@@ -45,6 +50,11 @@ public class DailyReportService : IDailyReportService
     public async Task<DailyReportResponseDto> CreateAsync(CreateDailyReportDto dto, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceFeatureAccessAsync(orgId, "reports");
+        }
 
         var report = new DailyReport
         {
@@ -85,6 +95,11 @@ public class DailyReportService : IDailyReportService
     {
         var report = await _reports.GetByIdAsync(id) ?? throw new NotFoundException("DailyReport", id);
 
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(currentUser.OrgId ?? report.OrgId);
+        }
+
         var diffs = new Dictionary<string, object>();
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "WorkCompleted", report.WorkCompleted, dto.WorkCompleted);
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "WorkInProgress", report.WorkInProgress, dto.WorkInProgress);
@@ -122,6 +137,12 @@ public class DailyReportService : IDailyReportService
     public async Task DeleteAsync(int id, ICurrentUserService currentUser)
     {
         var report = await _reports.GetByIdAsync(id) ?? throw new NotFoundException("DailyReport", id);
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(currentUser.OrgId ?? report.OrgId);
+        }
+
         await _reports.DeleteAsync(id);
 
         await _audit.CreateAsync(new AuditLog

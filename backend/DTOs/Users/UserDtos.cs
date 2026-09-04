@@ -59,6 +59,9 @@ public class UpdateUserDto
     [Required, MaxLength(200)]
     public string FullName { get; set; } = string.Empty;
 
+    /// <summary>Role to assign (Admin/Manager only). Null means no change.</summary>
+    public string? Role { get; set; }
+
     [EmailAddress, MaxLength(200)]
     public string? Email { get; set; }
 

@@ -25,19 +25,22 @@ public class UserService : IUserService
     private readonly INotificationRepository _notifications;
     private readonly IAuditLogRepository _audit;
     private readonly IPasswordService _password;
+    private readonly ISubscriptionEnforcementService _enforcement;
 
     public UserService(
         IUserRepository users,
         IProjectRepository projects,
         INotificationRepository notifications,
         IAuditLogRepository audit,
-        IPasswordService password)
+        IPasswordService password,
+        ISubscriptionEnforcementService enforcement)
     {
         _users = users;
         _projects = projects;
         _notifications = notifications;
         _audit = audit;
         _password = password;
+        _enforcement = enforcement;
     }
 
     public async Task<UserResponseDto> GetByIdAsync(int id, ICurrentUserService currentUser)
@@ -80,11 +83,25 @@ public class UserService : IUserService
         // Validate role creation hierarchy
         RoleHierarchyValidator.ValidateCanAssignRole(dto.Role, currentUser);
 
+        // Enforce subscription quota for org-scoped users (not SuperAdmin creating global accounts)
+        var targetOrgId = currentUser.IsSuperAdmin ? dto.OrgId : currentUser.OrgId;
+        if (targetOrgId.HasValue && !currentUser.IsSuperAdmin)
+            await _enforcement.EnforceUserQuotaAsync(targetOrgId.Value);
+
         if (await _users.UsernameExistsAsync(dto.Username))
             throw new ConflictException($"Username '{dto.Username}' is already taken.");
 
-        if (!string.IsNullOrEmpty(dto.Email) && await _users.EmailExistsAsync(dto.Email))
+        if (!string.IsNullOrWhiteSpace(dto.Email) && await _users.EmailExistsAsync(dto.Email))
             throw new ConflictException($"Email '{dto.Email}' is already registered.");
+
+        // Normalize and validate phone if provided, and check uniqueness
+        if (!string.IsNullOrWhiteSpace(dto.Phone))
+        {
+            var normalizedPhone = PhoneNumberValidator.NormalizeAndValidate(dto.Phone);
+            if (await _users.PhoneExistsAsync(normalizedPhone))
+                throw new ConflictException($"Phone number '{dto.Phone}' is already registered to another user.");
+            dto.Phone = normalizedPhone;
+        }
 
         var orgId = currentUser.IsSuperAdmin ? (dto.OrgId ?? currentUser.OrgId) : currentUser.OrgId;
         var employeeId = orgId.HasValue ? await _users.GenerateEmployeeIdAsync(orgId.Value) : null;
@@ -154,14 +171,64 @@ public class UserService : IUserService
 
         var isManagerOrAbove = currentUser.IsManager || currentUser.IsAdmin || currentUser.IsSuperAdmin;
 
+        // Enforce email uniqueness check if email was updated
+        if (!string.IsNullOrWhiteSpace(dto.Email) && !string.Equals(user.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            if (await _users.EmailExistsAsync(dto.Email, excludeUserId: id))
+                throw new ConflictException($"Email '{dto.Email}' is already registered to another user.");
+        }
+
+        // Normalize and validate phone if provided, and check uniqueness
+        string normalizedPhone = user.Phone;
+        if (!string.IsNullOrWhiteSpace(dto.Phone))
+        {
+            normalizedPhone = PhoneNumberValidator.NormalizeAndValidate(dto.Phone);
+            if (!string.Equals(user.Phone, normalizedPhone, StringComparison.OrdinalIgnoreCase))
+            {
+                if (await _users.PhoneExistsAsync(normalizedPhone, excludeUserId: id))
+                    throw new ConflictException($"Phone number '{dto.Phone}' is already registered to another user.");
+            }
+        }
+        else
+        {
+            normalizedPhone = "";
+        }
+
         var diffs = new Dictionary<string, object>();
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "FullName", user.FullName, dto.FullName);
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Email", user.Email, dto.Email);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "Phone", user.Phone, dto.Phone);
+        AuditPayloadBuilder.AddDiffIfChanged(diffs, "Phone", user.Phone, normalizedPhone);
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Skill", user.Skill, dto.Skill);
 
         if (dto.Address != null) AuditPayloadBuilder.AddDiffIfChanged(diffs, "Address", user.Address, dto.Address);
         if (dto.City != null) AuditPayloadBuilder.AddDiffIfChanged(diffs, "City", user.City, dto.City);
+
+        // Role change — only Admin/Manager can reassign roles
+        if (!string.IsNullOrWhiteSpace(dto.Role))
+        {
+            var normalizedRole = dto.Role.Trim().ToUpperInvariant();
+            if (!string.Equals(normalizedRole, user.Role, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!isManagerOrAbove)
+                    throw new ForbiddenException("Only Managers, Admins, or Super Admins can change a user's role.");
+
+                if (user.Id == currentUser.UserId)
+                    throw new BadRequestException("You cannot change your own role.");
+
+                if (user.Role == AppConstants.Roles.SuperAdmin && !currentUser.IsSuperAdmin)
+                    throw new ForbiddenException("Cannot modify Super Admin role.");
+
+                if (user.Role == AppConstants.Roles.Admin && !currentUser.IsSuperAdmin)
+                    throw new ForbiddenException("Only Super Admins can modify Admin roles.");
+
+                if (currentUser.IsManager && (user.Role == AppConstants.Roles.Manager || user.Role == AppConstants.Roles.Admin))
+                    throw new ForbiddenException("Managers cannot modify roles of other Managers or Admins.");
+
+                RoleHierarchyValidator.ValidateCanAssignRole(normalizedRole, currentUser);
+                AuditPayloadBuilder.AddDiffIfChanged(diffs, "Role", user.Role, normalizedRole);
+                user.Role = normalizedRole;
+            }
+        }
 
         if (isManagerOrAbove)
         {
@@ -171,7 +238,7 @@ public class UserService : IUserService
 
         user.FullName = dto.FullName;
         user.Email = dto.Email ?? "";
-        user.Phone = dto.Phone ?? "";
+        user.Phone = normalizedPhone;
         user.Skill = dto.Skill;
         user.Address = dto.Address ?? user.Address;
         user.City = dto.City ?? user.City;

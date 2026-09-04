@@ -1,0 +1,759 @@
+<!-- src/app/features/subscription/subscription-plans.component.html -->
+<div class="plans-page-container">
+  
+  <!-- ── 1. Hero Header & Current Plan Ribbon ─────────────────── -->
+  <header class="plans-hero-section">
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="material-symbols-outlined badge-sparkle">diamond</span>
+        <span>ENTERPRISE SAAS TIERS</span>
+      </div>
+      <h1 class="hero-title">Flexible Plans Built for Construction Contractors</h1>
+      <p class="hero-subtitle">
+        Scale active construction sites, dispatch workforce work orders, and manage project documents with zero downtime.
+      </p>
+    </div>
+
+    <!-- Active Subscription Status Ribbon -->
+    @if (!loading()) {
+      <div class="current-plan-ribbon" [class.ribbon-warning]="isExpired() || isSuspended() || (isTrialActive() && daysRemaining() <= 3)">
+        <div class="ribbon-left">
+          <div class="ribbon-icon-box">
+            <span class="material-symbols-outlined">
+              {{ isExpired() ? 'lock_clock' : isSuspended() ? 'pause_circle' : 'workspace_premium' }}
+            </span>
+          </div>
+          <div>
+            <div class="ribbon-label">YOUR CURRENT SUBSCRIPTION</div>
+            <div class="ribbon-plan-name">
+              {{ currentPlanName() }}
+              <ss-badge [status]="subUsage()?.status || 'ACTIVE'"></ss-badge>
+            </div>
+          </div>
+        </div>
+
+        <div class="ribbon-meta">
+          <div class="meta-item">
+            <span class="meta-label">Active Sites</span>
+            <span class="meta-value">{{ subUsage()?.currentProjects || 0 }} / {{ subUsage()?.maxProjects || '—' }}</span>
+          </div>
+          <div class="meta-divider"></div>
+          <div class="meta-item">
+            <span class="meta-label">Workforce Seats</span>
+            <span class="meta-value">{{ subUsage()?.currentEmployees || 0 }} / {{ subUsage()?.maxEmployees || '—' }}</span>
+          </div>
+          <div class="meta-divider"></div>
+          <div class="meta-item">
+            <span class="meta-label">{{ isTrialActive() ? 'Trial Validity' : 'Renewal Due' }}</span>
+            <span class="meta-value" [class.text-amber]="daysRemaining() <= 5">
+              @if (daysRemaining() > 0) {
+                {{ daysRemaining() }} day{{ daysRemaining() === 1 ? '' : 's' }} left
+              } @else {
+                {{ isExpired() ? 'Expired' : 'Active' }}
+              }
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scheduled Downgrade Notice Banner -->
+      @if (subUsage()?.scheduledDowngradePlanId) {
+        <div class="scheduled-downgrade-banner mb-4">
+          <div class="banner-left-content">
+            <div class="banner-icon-bubble">
+              <span class="material-symbols-outlined">schedule</span>
+            </div>
+            <div>
+              <div class="banner-title">
+                Downgrade Scheduled to {{ subUsage()?.scheduledDowngradePlanDisplayName || 'Lower Plan' }}
+              </div>
+              <div class="banner-subtitle">
+                Your current <strong>{{ currentPlanName() }}</strong> plan remains active with all higher-tier features until <strong>{{ subUsage()?.endDate | ssDate }}</strong>. On your next billing cycle, your plan will automatically transition at ₹0 charged today.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline-warning btn-sm"
+            (click)="cancelDowngrade()"
+            [disabled]="cancellingDowngrade()"
+            title="Cancel this scheduled downgrade and retain current plan"
+          >
+            @if (cancellingDowngrade()) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+              <span>Cancelling...</span>
+            } @else {
+              <span class="material-symbols-outlined fs-14">cancel</span>
+              <span>Cancel Downgrade</span>
+            }
+          </button>
+        </div>
+      }
+    }
+
+    <!-- Billing Cycle Switcher (Monthly vs Yearly) -->
+    <div class="billing-toggle-container">
+      <div class="billing-toggle-pill">
+        <button
+          type="button"
+          class="toggle-btn"
+          [class.active]="billingCycle() === 'MONTHLY'"
+          (click)="billingCycle.set('MONTHLY')"
+        >
+          Monthly Billing
+        </button>
+        <button
+          type="button"
+          class="toggle-btn"
+          [class.active]="billingCycle() === 'YEARLY'"
+          (click)="billingCycle.set('YEARLY')"
+        >
+          Annual Billing
+          <span class="discount-badge">Save ~17%</span>
+        </button>
+      </div>
+      <p class="billing-toggle-hint">
+        {{ billingCycle() === 'YEARLY' ? '🎉 Annual plans include 2 months free + priority platform support' : 'Flexible month-to-month billing. Cancel or switch anytime.' }}
+      </p>
+    </div>
+  </header>
+
+  <!-- ── 2. Loading / Error States ────────────────────────────── -->
+  @if (loading()) {
+    <div class="plans-loading-wrap">
+      <div class="spinner-amber"></div>
+      <p>Loading subscription plans and quota configurations...</p>
+    </div>
+  } @else if (error()) {
+    <div class="plans-error-card">
+      <span class="material-symbols-outlined error-icon">error</span>
+      <h3>Unable to Load Plans</h3>
+      <p>{{ error() }}</p>
+      <button class="btn btn-primary mt-3" (click)="loadData()">Retry</button>
+    </div>
+  } @else {
+
+    <!-- ── 3. Pricing Cards Grid ────────────────────────────────── -->
+    <section class="pricing-cards-grid" [ngClass]="gridClass()">
+      @for (plan of plans(); track plan.id) {
+        <div
+          class="plan-card"
+          [class.is-current]="isCurrentPlan(plan)"
+          [class.is-popular]="isRecommended(plan)"
+        >
+          <!-- Badges -->
+          @if (isCurrentPlan(plan)) {
+            <div class="card-tag current-tag">
+              <span class="material-symbols-outlined tag-icon">check_circle</span>
+              <span>CURRENT ACTIVE PLAN</span>
+            </div>
+          } @else if (isRecommended(plan)) {
+            <div class="card-tag popular-tag">
+              <span class="material-symbols-outlined tag-icon">star</span>
+              <span>MOST POPULAR</span>
+            </div>
+          }
+
+          <!-- Card Header -->
+          <div class="card-header-block">
+            <h3 class="plan-name">{{ plan.displayName }}</h3>
+            <p class="plan-summary">
+              @if (plan.priceMonthly === 0) {
+                Essential sandbox for trial and evaluation
+              } @else if (plan.maxProjects <= 5) {
+                Perfect for independent contractors & small sites
+              } @else if (plan.maxProjects <= 15) {
+                Ideal for growing construction & infrastructure firms
+              } @else {
+                Designed for large-scale multi-site builders
+              }
+            </p>
+          </div>
+
+          <!-- Price Block -->
+          <div class="plan-price-block">
+            <div class="price-row">
+              <span class="currency">₹</span>
+              <span class="amount">
+                {{ (billingCycle() === 'YEARLY' ? plan.priceYearly : plan.priceMonthly) | inrFormat | slice:1 }}
+              </span>
+              <span class="period">/ {{ billingCycle().toLowerCase() }}</span>
+            </div>
+            @if (billingCycle() === 'YEARLY' && plan.priceYearly > 0) {
+              <div class="annual-effective-rate">
+                Approx. ₹{{ (plan.priceYearly / 12 | inrFormat | slice:1) }}/mo billed annually
+              </div>
+            } @else if (plan.priceMonthly === 0) {
+              <div class="annual-effective-rate text-emerald">100% Free Trial Tier</div>
+            } @else {
+              <div class="annual-effective-rate">Standard monthly billing</div>
+            }
+          </div>
+
+          <!-- Core Resource Quotas -->
+          <div class="plan-quotas-list">
+            <div class="quota-item">
+              <span class="material-symbols-outlined q-icon">apartment</span>
+              <span class="q-val"><strong>{{ plan.maxProjects }}</strong> Active Projects</span>
+            </div>
+            <div class="quota-item">
+              <span class="material-symbols-outlined q-icon">badge</span>
+              <span class="q-val"><strong>{{ plan.maxEmployees }}</strong> Workforce Members</span>
+            </div>
+            <div class="quota-item">
+              <span class="material-symbols-outlined q-icon">cloud</span>
+              <span class="q-val"><strong>{{ plan.maxStorageMB >= 1024 ? (plan.maxStorageMB / 1024) + ' GB' : plan.maxStorageMB + ' MB' }}</strong> Document Storage</span>
+            </div>
+          </div>
+
+          <!-- Action Button -->
+          <div class="card-cta-wrap">
+            @if (isCurrentPlan(plan)) {
+              @if (isExpired() || isSuspended()) {
+                <button
+                  type="button"
+                  class="btn btn-block btn-renew"
+                  (click)="openCheckout(plan)"
+                >
+                  <span class="material-symbols-outlined">restart_alt</span>
+                  <span>Renew {{ plan.displayName }}</span>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="btn btn-block btn-current"
+                  disabled
+                >
+                  <span class="material-symbols-outlined">check_circle</span>
+                  <span>Active Tier</span>
+                </button>
+              }
+            } @else if (isScheduledDowngrade(plan)) {
+              <button
+                type="button"
+                class="btn btn-block btn-scheduled-downgrade"
+                (click)="cancelDowngrade()"
+                [disabled]="cancellingDowngrade()"
+                title="Downgrade scheduled for your next billing date. Click to cancel."
+              >
+                <span class="material-symbols-outlined fs-14">schedule</span>
+                <span>Downgrade Scheduled (Cancel)</span>
+              </button>
+            } @else if (isTrialCompletedOrExpired(plan)) {
+              <button
+                type="button"
+                class="btn btn-block btn-trial-used"
+                disabled
+                title="Free trial was already completed by your organization and cannot be re-activated."
+              >
+                <span class="material-symbols-outlined fs-14">lock</span>
+                <span>{{ isExpired() && isCurrentPlan(plan) ? 'Trial Expired' : 'Trial Completed' }}</span>
+              </button>
+            } @else if (isDowngrade(plan)) {
+              <button
+                type="button"
+                class="btn btn-block btn-downgrade"
+                (click)="openDowngradeModal(plan)"
+              >
+                <span class="material-symbols-outlined fs-14">schedule</span>
+                <span>Downgrade to {{ plan.displayName }}</span>
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn btn-block btn-upgrade"
+                (click)="openCheckout(plan)"
+              >
+                <span class="material-symbols-outlined me-1">rocket_launch</span>
+                <span>{{ isExpired() ? 'Subscribe to ' + plan.displayName : 'Upgrade to ' + plan.displayName }}</span>
+              </button>
+            }
+          </div>
+
+          <!-- Features Included Preview -->
+          <div class="card-features-section">
+            <div class="features-title">WHAT'S INCLUDED:</div>
+            <ul class="features-checklist">
+              @for (feat of featureMatrix(); track feat.key) {
+                <li [class.enabled]="planHasFeature(plan, feat.key)">
+                  <span class="material-symbols-outlined check-ico">{{ planHasFeature(plan, feat.key) ? 'check' : 'close' }}</span>
+                  <span>{{ feat.name }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- ── 4. Feature Comparison Matrix ────────────────────────── -->
+    <section class="feature-comparison-section mt-5">
+      <div class="section-heading-box">
+        <h2 class="section-title">Comprehensive Feature Comparison</h2>
+        <p class="section-subtitle">Side-by-side comparison of capabilities, resource ceilings, and access levels</p>
+      </div>
+
+      <div class="comparison-table-wrapper table-responsive custom-scroll">
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th class="feature-col">Platform Features & Quotas</th>
+              @for (p of plans(); track p.id) {
+                <th class="plan-header-col" [class.col-active]="isCurrentPlan(p)">
+                  <div class="col-plan-name">{{ p.displayName }}</div>
+                  <div class="col-plan-price">
+                    ₹{{ (billingCycle() === 'YEARLY' ? p.priceYearly : p.priceMonthly) | inrFormat | slice:1 }}
+                    <span class="col-period">/ {{ billingCycle().toLowerCase() }}</span>
+                  </div>
+                  @if (isCurrentPlan(p)) {
+                    <span class="col-active-badge">Current</span>
+                  }
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Section: Resource Quotas -->
+            <tr class="table-group-header">
+              <td [attr.colspan]="plans().length + 1">RESOURCE CEILINGS</td>
+            </tr>
+            <tr>
+              <td class="feature-label-cell">
+                <span class="material-symbols-outlined cell-ico">apartment</span>
+                <span>Active Project Sites</span>
+              </td>
+              @for (p of plans(); track p.id) {
+                <td class="feature-val-cell font-bold">{{ p.maxProjects }} Projects</td>
+              }
+            </tr>
+            <tr>
+              <td class="feature-label-cell">
+                <span class="material-symbols-outlined cell-ico">group</span>
+                <span>Workforce Member Accounts</span>
+              </td>
+              @for (p of plans(); track p.id) {
+                <td class="feature-val-cell font-bold">{{ p.maxEmployees }} Seats</td>
+              }
+            </tr>
+            <tr>
+              <td class="feature-label-cell">
+                <span class="material-symbols-outlined cell-ico">cloud_upload</span>
+                <span>Cloud Storage Vault</span>
+              </td>
+              @for (p of plans(); track p.id) {
+                <td class="feature-val-cell font-bold">
+                  {{ p.maxStorageMB >= 1024 ? (p.maxStorageMB / 1024) + ' GB' : p.maxStorageMB + ' MB' }}
+                </td>
+              }
+            </tr>
+
+            <!-- Section: Site Operations -->
+            <tr class="table-group-header">
+              <td [attr.colspan]="plans().length + 1">OPERATIONAL MODULES</td>
+            </tr>
+            @for (feat of featureMatrix(); track feat.key) {
+              <tr>
+                <td class="feature-label-cell">
+                  <span class="feat-name">{{ feat.name }}</span>
+                  <span class="feat-desc text-xs text-muted d-block">{{ feat.description }}</span>
+                </td>
+                @for (p of plans(); track p.id) {
+                  <td class="feature-val-cell">
+                    @if (planHasFeature(p, feat.key)) {
+                      <span class="material-symbols-outlined check-green">check_circle</span>
+                    } @else {
+                      <span class="material-symbols-outlined cross-muted">remove</span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+
+            <!-- Bottom Action Row -->
+            <tr class="bottom-cta-row">
+              <td></td>
+              @for (p of plans(); track p.id) {
+                <td class="bottom-cta-cell">
+                  @if (isCurrentPlan(p)) {
+                    <button class="btn btn-sm btn-current w-100" disabled>Active</button>
+                  } @else if (isTrialCompleted(p)) {
+                    <button class="btn btn-sm btn-trial-used w-100" disabled title="Trial already completed">Completed</button>
+                  } @else {
+                    <button class="btn btn-sm btn-upgrade w-100" (click)="openCheckout(p)">
+                      @if (isUpgrade(p)) {
+                        <span class="material-symbols-outlined fs-14 me-1">rocket_launch</span>
+                      }
+                      {{ isUpgrade(p) ? 'Upgrade' : 'Select' }}
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>
+
+<!-- ── 5. Interactive SaaS Checkout & Payment Modal ──────────── -->
+@if (showCheckoutModal() && selectedPlan(); as plan) {
+  <div class="modal-backdrop" (click)="closeCheckout()">
+    <div class="checkout-modal animate-scale" (click)="$event.stopPropagation()">
+      
+      <!-- Modal Header -->
+      <div class="checkout-modal-header">
+        <div class="d-flex align-center gap-2">
+          <div class="checkout-icon-wrap">
+            <span class="material-symbols-outlined">shopping_cart_checkout</span>
+          </div>
+          <div>
+            <h3 class="modal-title">Confirm Plan Subscription</h3>
+            <p class="modal-subtitle">Review order details and select your preferred payment gateway</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close" (click)="closeCheckout()" [disabled]="processing()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="checkout-modal-body">
+        
+        <!-- Downgrade Warning Alert if Current Usage Exceeds Plan -->
+        @if (hasExcessUsage(plan)) {
+          <div class="downgrade-warning-box mb-4">
+            <div class="d-flex align-start gap-2">
+              <span class="material-symbols-outlined warn-icon">warning</span>
+              <div>
+                <h4 class="warn-title">Quota Overflow Notice</h4>
+                <p class="warn-desc">
+                  Your organization currently has <strong>{{ subUsage()?.currentProjects }} active projects</strong> and <strong>{{ subUsage()?.currentEmployees }} workers</strong>, which exceeds the limits of {{ plan.displayName }} ({{ plan.maxProjects }} projects, {{ plan.maxEmployees }} workers).
+                </p>
+                <p class="warn-policy">
+                  All existing sites and records remain safe in read-only mode. Adding new projects or users will be locked until usage aligns.
+                </p>
+                <label class="downgrade-check-label mt-2">
+                  <input type="checkbox" [(ngModel)]="confirmDowngrade" />
+                  <span>I understand and confirm plan downgrade</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Order Summary Card -->
+        <div class="order-summary-card mb-4">
+          <div class="summary-top-row">
+            <div>
+              <div class="summary-tier-name">{{ plan.displayName }} Tier</div>
+              <div class="summary-cycle-text">{{ billingCycle() }} Billing Cycle</div>
+            </div>
+            <div class="summary-plan-badge">
+              <span class="material-symbols-outlined fs-14">verified</span>
+              <span>{{ billingCycle() === 'YEARLY' ? 'Annual Plan' : 'Monthly Plan' }}</span>
+            </div>
+          </div>
+
+          <div class="summary-quotas-row">
+            <span>{{ plan.maxProjects }} Projects</span> •
+            <span>{{ plan.maxEmployees }} Workforce Seats</span> •
+            <span>{{ plan.maxStorageMB >= 1024 ? (plan.maxStorageMB / 1024) + ' GB' : plan.maxStorageMB + ' MB' }} Vault</span>
+          </div>
+
+          <div class="summary-divider"></div>
+
+          <!-- Price Calculation Lines -->
+          <div class="calc-line">
+            <span>Base Subscription Fee:</span>
+            <span>{{ checkoutBasePrice() | inrFormat }}</span>
+          </div>
+          <div class="calc-line">
+            <span>GST / Taxes (18%):</span>
+            <span>{{ checkoutGstAmount() | inrFormat }}</span>
+          </div>
+          <div class="calc-line total-line">
+            <span>Total Amount Payable:</span>
+            <span class="total-price">{{ checkoutTotalAmount() | inrFormat }}</span>
+          </div>
+          <div class="renewal-note">
+            <span class="material-symbols-outlined note-icon">event_repeat</span>
+            <span>Next billing renewal on: <strong>{{ checkoutRenewalDate() | ssDate }}</strong></span>
+          </div>
+        </div>
+
+        <!-- Payment Method Selection -->
+        <div class="payment-method-section mb-4">
+          <label class="form-label-section">SELECT PAYMENT GATEWAY (SIMULATED):</label>
+          <div class="payment-pills-grid">
+            <button
+              type="button"
+              class="payment-pill"
+              [class.active]="paymentMethod() === 'UPI'"
+              (click)="paymentMethod.set('UPI')"
+            >
+              <span class="material-symbols-outlined p-icon">qr_code_scanner</span>
+              <span>UPI / QR</span>
+            </button>
+            <button
+              type="button"
+              class="payment-pill"
+              [class.active]="paymentMethod() === 'CARD'"
+              (click)="paymentMethod.set('CARD')"
+            >
+              <span class="material-symbols-outlined p-icon">credit_card</span>
+              <span>Debit / Credit Card</span>
+            </button>
+            <button
+              type="button"
+              class="payment-pill"
+              [class.active]="paymentMethod() === 'NET_BANKING'"
+              (click)="paymentMethod.set('NET_BANKING')"
+            >
+              <span class="material-symbols-outlined p-icon">account_balance</span>
+              <span>Net Banking</span>
+            </button>
+          </div>
+
+          <!-- Payment Form Fields Preview -->
+          <div class="payment-inputs-preview mt-3">
+            @if (paymentMethod() === 'UPI') {
+              <div class="form-group">
+                <label class="form-sublabel">UPI Virtual Payment Address (VPA)</label>
+                <div class="input-with-icon">
+                  <span class="material-symbols-outlined input-icon">account_balance_wallet</span>
+                  <input type="text" class="form-control" [value]="upiId()" (input)="upiId.set($any($event.target).value)" placeholder="contractor@upi" />
+                </div>
+                <span class="text-xs text-muted mt-1 d-block">Instant approval via GPay, PhonePe, Paytm, or BHIM.</span>
+              </div>
+            } @else if (paymentMethod() === 'CARD') {
+              <div class="card-inputs-grid">
+                <div class="form-group">
+                  <label class="form-sublabel">Card Number</label>
+                  <input type="text" class="form-control" [value]="cardNumber()" (input)="cardNumber.set($any($event.target).value)" placeholder="4532 •••• •••• 8821" />
+                </div>
+                <div class="d-flex gap-2">
+                  <div class="form-group flex-1">
+                    <label class="form-sublabel">Expiry</label>
+                    <input type="text" class="form-control" [value]="cardExpiry()" (input)="cardExpiry.set($any($event.target).value)" placeholder="MM/YY" />
+                  </div>
+                  <div class="form-group flex-1">
+                    <label class="form-sublabel">CVV</label>
+                    <input type="password" class="form-control" [value]="cardCvv()" (input)="cardCvv.set($any($event.target).value)" placeholder="•••" maxlength="4" />
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <div class="form-group">
+                <label class="form-sublabel">Select Bank</label>
+                <select class="form-control" [value]="selectedBank()" (change)="selectedBank.set($any($event.target).value)">
+                  <option value="HDFC Bank">HDFC Bank</option>
+                  <option value="ICICI Bank">ICICI Bank</option>
+                  <option value="State Bank of India">State Bank of India (SBI)</option>
+                  <option value="Axis Bank">Axis Bank</option>
+                  <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+                </select>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Checkout Error Banner -->
+        @if (checkoutError()) {
+          <div class="alert-banner alert-danger mb-3">
+            <span class="material-symbols-outlined">error</span>
+            <span>{{ checkoutError() }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="checkout-modal-footer">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="closeCheckout()"
+          [disabled]="processing()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary btn-confirm-pay"
+          (click)="confirmSubscription()"
+          [disabled]="processing() || (hasExcessUsage(plan) && !confirmDowngrade())"
+        >
+          @if (processing()) {
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            <span>Provisioning Subscription...</span>
+          } @else {
+            <span class="material-symbols-outlined me-1">lock</span>
+            <span>Pay & Activate ({{ checkoutTotalAmount() | inrFormat }})</span>
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
+
+<!-- ── 6. Success & Invoice Receipt Dialog ─────────────────────── -->
+@if (showSuccessModal()) {
+  <div class="modal-backdrop">
+    <div class="success-modal animate-scale">
+      <div class="success-icon-wrap">
+        <span class="material-symbols-outlined">verified</span>
+      </div>
+      
+      <h3 class="success-title">Subscription Successfully Activated!</h3>
+      <p class="success-desc">
+        Your organization's subscription has been upgraded to <strong>{{ purchasedPlan()?.planDisplayName }}</strong>. Your new quotas and features are active immediately.
+      </p>
+
+      <div class="receipt-summary-box mb-4">
+        <div class="receipt-row">
+          <span class="text-muted">Invoice Number:</span>
+          <strong class="font-mono text-amber">{{ invoiceNumber() }}</strong>
+        </div>
+        <div class="receipt-row">
+          <span class="text-muted">Subscription Status:</span>
+          <span class="badge badge-success">ACTIVE</span>
+        </div>
+        <div class="receipt-row">
+          <span class="text-muted">Next Renewal:</span>
+          <strong>{{ purchasedPlan()?.endDate | ssDate }}</strong>
+        </div>
+        <div class="receipt-row">
+          <span class="text-muted">Project Ceilings:</span>
+          <span><strong>{{ purchasedPlan()?.planMaxProjects }}</strong> Sites</span>
+        </div>
+        <div class="receipt-row">
+          <span class="text-muted">Workforce Seats:</span>
+          <span><strong>{{ purchasedPlan()?.planMaxEmployees }}</strong> Team Members</span>
+        </div>
+      </div>
+
+      <div class="success-actions-grid">
+        <button type="button" class="btn btn-secondary" (click)="goToDashboard()">
+          <span class="material-symbols-outlined">dashboard</span>
+          <span>Go to Dashboard</span>
+        </button>
+        <button type="button" class="btn btn-primary" (click)="goToSettings()">
+          <span class="material-symbols-outlined">tune</span>
+          <span>View Quotas & Limits</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── 7. Scheduled Downgrade Confirmation Modal ────────────────── -->
+@if (showDowngradeModal() && downgradeTargetPlan(); as targetPlan) {
+  <div class="modal-backdrop">
+    <div class="downgrade-modal animate-scale">
+      <div class="downgrade-modal-header">
+        <div class="d-flex align-center gap-2">
+          <div class="icon-circle-warning">
+            <span class="material-symbols-outlined">schedule</span>
+          </div>
+          <div>
+            <h3 class="modal-title">Schedule Downgrade to {{ targetPlan.displayName }}</h3>
+            <p class="modal-subtitle">No immediate charges. Effective on your next billing cycle.</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close-clean" (click)="closeDowngradeModal()" [disabled]="downgradeProcessing()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="downgrade-modal-body">
+        <!-- Billing Policy Overview -->
+        <div class="downgrade-notice-box mb-4">
+          <div class="notice-row">
+            <div class="notice-badge">Immediate Cost</div>
+            <div class="notice-val text-emerald font-bold">₹0 (No charge today)</div>
+          </div>
+          <div class="notice-row">
+            <div class="notice-badge">Current Plan Access</div>
+            <div class="notice-val">
+              Retain full <strong>{{ currentPlanName() }}</strong> features until <strong>{{ subUsage()?.endDate | ssDate }}</strong>
+            </div>
+          </div>
+          <div class="notice-row">
+            <div class="notice-badge">Effective Rollover Date</div>
+            <div class="notice-val font-semibold">
+              {{ subUsage()?.endDate | ssDate }} (Next renewal cycle)
+            </div>
+          </div>
+          <div class="notice-row">
+            <div class="notice-badge">Future Rate</div>
+            <div class="notice-val">
+              ₹{{ targetPlan.priceMonthly | inrFormat | slice:1 }}/month from next renewal
+            </div>
+          </div>
+        </div>
+
+        <!-- Quota Adjustment Warning if company usage exceeds lower plan limits -->
+        @if (hasExcessUsage(targetPlan)) {
+          <div class="excess-warning-box mb-4">
+            <div class="d-flex align-top gap-2">
+              <span class="material-symbols-outlined text-amber mt-1">warning</span>
+              <div>
+                <div class="excess-warning-title">Quota Adjustment Required</div>
+                <div class="excess-warning-desc">
+                  Your organization currently uses:
+                  <ul class="excess-bullets">
+                    @if (targetPlan.maxProjects > 0 && (subUsage()?.currentProjects || 0) > targetPlan.maxProjects) {
+                      <li><strong>{{ subUsage()?.currentProjects }}</strong> active sites (new tier limit: <strong>{{ targetPlan.maxProjects }}</strong>)</li>
+                    }
+                    @if (targetPlan.maxEmployees > 0 && (subUsage()?.currentEmployees || 0) > targetPlan.maxEmployees) {
+                      <li><strong>{{ subUsage()?.currentEmployees }}</strong> workforce members (new tier limit: <strong>{{ targetPlan.maxEmployees }}</strong>)</li>
+                    }
+                  </ul>
+                  Existing data will remain accessible, but creating new sites or workers will be gated until usage is within limits.
+                </div>
+              </div>
+            </div>
+
+            <label class="excess-confirm-label mt-3">
+              <input type="checkbox" [checked]="confirmExcessUsage()" (change)="confirmExcessUsage.set($any($event.target).checked)" />
+              <span>I acknowledge that lower resource limits will apply once this downgrade becomes active.</span>
+            </label>
+          </div>
+        }
+
+        @if (downgradeError()) {
+          <div class="alert-banner alert-danger mb-3">
+            <span class="material-symbols-outlined">error</span>
+            <span>{{ downgradeError() }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="downgrade-modal-footer">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="closeDowngradeModal()"
+          [disabled]="downgradeProcessing()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-warning btn-confirm-downgrade"
+          (click)="confirmScheduledDowngrade()"
+          [disabled]="downgradeProcessing() || (hasExcessUsage(targetPlan) && !confirmExcessUsage())"
+        >
+          @if (downgradeProcessing()) {
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            <span>Scheduling...</span>
+          } @else {
+            <span class="material-symbols-outlined me-1">event_repeat</span>
+            <span>Schedule Downgrade (Free)</span>
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

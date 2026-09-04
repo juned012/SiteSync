@@ -1,0 +1,98 @@
+<!-- src/app/features/subscription/locked-feature.component.html -->
+<div class="locked-page-container animate-page">
+  <div class="locked-card ss-card">
+    
+    <!-- Top Pill Indicator -->
+    <div class="locked-pill-header">
+      <span class="material-symbols-outlined lock-pill-icon">lock</span>
+      <span>SUBSCRIPTION ACCESS RESTRICTED</span>
+    </div>
+
+    <!-- Feature Hero Block -->
+    <div class="feature-hero">
+      <div class="icon-avatar">
+        <span class="material-symbols-outlined hero-icon">{{ featureInfo().icon }}</span>
+        <div class="lock-mini-badge" title="Module Locked">
+          <span class="material-symbols-outlined">lock</span>
+        </div>
+      </div>
+
+      <h1 class="feature-title">{{ featureInfo().name }}</h1>
+
+      <div class="plan-tag">
+        <span class="material-symbols-outlined tag-icon">verified</span>
+        <span>Available in {{ featureInfo().badge }}</span>
+      </div>
+
+      <p class="feature-desc">{{ featureInfo().description }}</p>
+    </div>
+
+    <!-- Current Company Plan Context Box -->
+    <div class="current-plan-box">
+      <div class="plan-info-row">
+        <div class="plan-meta">
+          <span class="meta-label">Current Company Plan</span>
+          <span class="plan-badge-highlight">{{ currentPlanName() }}</span>
+        </div>
+        <div class="plan-status-pill">
+          <span class="dot"></span>
+          <span>Not Included in Plan</span>
+        </div>
+      </div>
+      <p class="plan-explanation">
+        @if (auth.isAdmin()) {
+          Your company is subscribed to the <strong>{{ currentPlanName() }}</strong> tier, which does not include access to <strong>{{ featureInfo().name }}</strong>. Upgrade your subscription to activate this module and all its features for your entire team.
+        } @else {
+          Your organization is currently on the <strong>{{ currentPlanName() }}</strong> tier. This module is not enabled in your company's active subscription. Please ask your Company Administrator to upgrade the organization's plan.
+        }
+      </p>
+    </div>
+
+    <!-- What You Unlock Highlights Grid -->
+    <div class="benefits-section">
+      <div class="benefits-header">
+        <span class="material-symbols-outlined">bolt</span>
+        <span>What this module unlocks for your sites</span>
+      </div>
+      <div class="benefits-grid">
+        @for (benefit of featureInfo().benefits; track benefit) {
+          <div class="benefit-item">
+            <span class="material-symbols-outlined check-icon">check_circle</span>
+            <span class="benefit-text">{{ benefit }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Action Buttons Footer -->
+    <div class="action-footer">
+      @if (auth.isAdmin()) {
+        <button type="button" class="btn-upgrade" (click)="goToUpgrade()">
+          <span class="material-symbols-outlined btn-upgrade-icon">rocket_launch</span>
+          <span>Upgrade to {{ featureInfo().minPlan }} Plan</span>
+        </button>
+      } @else {
+        <div class="subordinate-notice">
+          <span class="material-symbols-outlined info-icon">info</span>
+          <div class="notice-text">
+            <strong>Administrator Action Required:</strong> Subordinate team accounts inherit company-wide subscription access. Contact your <strong>Company Administrator</strong> to request access to this module.
+          </div>
+        </div>
+      }
+
+      <div class="secondary-actions-row">
+        @if (auth.isAdmin()) {
+          <button type="button" class="btn-secondary-action" (click)="goToUpgrade()">
+            <span class="material-symbols-outlined">view_carousel</span>
+            <span>View All Plans & Features</span>
+          </button>
+        }
+        <button type="button" class="btn-back-action" (click)="goBack()">
+          <span class="material-symbols-outlined">arrow_back</span>
+          <span>Back to Dashboard</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

@@ -11,6 +11,7 @@ namespace SiteSync.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
+[RequireFeature("expenses")]
 public class ExpensesController : ControllerBase
 {
     private readonly IExpenseService _expenseService;

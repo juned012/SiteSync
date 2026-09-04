@@ -133,6 +133,7 @@
 
 .audit-table {
   width: 100%;
+  min-width: 860px;
   border-collapse: collapse;
 
   th {
@@ -441,15 +442,32 @@
   gap: 14px;
   flex-wrap: wrap;
 
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
   .pagination-summary {
     font-size: 12.5px;
     color: var(--text-muted);
+
+    @media (max-width: 640px) {
+      text-align: center;
+    }
   }
 
   .pagination-actions {
     display: flex;
     align-items: center;
     gap: 16px;
+
+    @media (max-width: 640px) {
+      justify-content: space-between;
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
 
     .page-size-picker {
       display: flex;
@@ -624,6 +642,12 @@
     padding: 8px 10px;
     border-radius: var(--r-sm);
     border: 1px solid var(--border);
+
+    @media (max-width: 500px) {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
   }
 
   .diff-val {
@@ -682,6 +706,11 @@
 
     .material-symbols-outlined {
       font-size: 16px;
+    }
+
+    @media (max-width: 500px) {
+      transform: rotate(90deg);
+      margin: 2px 0;
     }
   }
 }

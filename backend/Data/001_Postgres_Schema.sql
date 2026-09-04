@@ -45,12 +45,36 @@ CREATE TABLE IF NOT EXISTS Subscriptions (
     OrgId           INT            NOT NULL REFERENCES Organizations(Id) ON DELETE CASCADE,
     PlanId          INT            NOT NULL REFERENCES SubscriptionPlans(Id),
     Status          VARCHAR(20)    NOT NULL DEFAULT 'ACTIVE'
-                        CHECK (Status IN ('ACTIVE','EXPIRED','CANCELLED','TRIAL')),
+                        CHECK (Status IN ('ACTIVE','EXPIRED','CANCELLED','TRIAL','SUSPENDED')),
     StartDate       DATE           NOT NULL DEFAULT CURRENT_DATE,
     EndDate         DATE           NULL,
     TrialEndsAt     DATE           NULL,
+    ScheduledDowngradePlanId INT   NULL REFERENCES SubscriptionPlans(Id),
+    ScheduledDowngradeAt TIMESTAMP NULL,
     CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3a. BILLING INVOICES (Subscription payment/billing history)
+CREATE TABLE IF NOT EXISTS BillingInvoices (
+    Id                  SERIAL PRIMARY KEY,
+    OrgId               INT            NOT NULL REFERENCES Organizations(Id) ON DELETE CASCADE,
+    SubscriptionId      INT            NULL REFERENCES Subscriptions(Id) ON DELETE SET NULL,
+    InvoiceNumber       VARCHAR(50)    NULL UNIQUE,
+    PlanId              INT            NOT NULL REFERENCES SubscriptionPlans(Id),
+    PlanName            VARCHAR(100)   NOT NULL,
+    BillingCycle        VARCHAR(20)    NOT NULL DEFAULT 'MONTHLY',
+    Amount              DECIMAL(10,2)  NOT NULL DEFAULT 0,
+    Currency            VARCHAR(10)    NOT NULL DEFAULT 'INR',
+    Status              VARCHAR(20)    NOT NULL DEFAULT 'PAID'
+                            CHECK (Status IN ('PAID','PENDING','WAIVED','REFUNDED')),
+    PaymentReference    VARCHAR(100)   NULL,
+    PaymentMethod       VARCHAR(30)    NULL,
+    PeriodStart         DATE           NOT NULL,
+    PeriodEnd           DATE           NULL,
+    Notes               TEXT           NULL,
+    CreatedBy           INT            NULL REFERENCES Users(Id),
+    CreatedAt           TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 4. USERS (All roles in one table)
@@ -399,6 +423,12 @@ CREATE INDEX IF NOT EXISTS IX_AuditLogs_Action ON AuditLogs(Action);
 CREATE INDEX IF NOT EXISTS IX_AuditLogs_Entity ON AuditLogs(Entity);
 CREATE INDEX IF NOT EXISTS IX_AuditLogs_CreatedAt ON AuditLogs(CreatedAt DESC);
 CREATE INDEX IF NOT EXISTS IX_AuditLogs_OrgId_CreatedAt ON AuditLogs(OrgId, CreatedAt DESC);
+
+CREATE INDEX IF NOT EXISTS IX_Subscriptions_OrgId ON Subscriptions(OrgId);
+CREATE INDEX IF NOT EXISTS IX_Subscriptions_Status ON Subscriptions(Status);
+CREATE UNIQUE INDEX IF NOT EXISTS UQ_Subscriptions_ActiveOrg ON Subscriptions(OrgId) WHERE Status IN ('ACTIVE', 'TRIAL');
+CREATE INDEX IF NOT EXISTS IX_BillingInvoices_OrgId ON BillingInvoices(OrgId);
+CREATE INDEX IF NOT EXISTS IX_BillingInvoices_SubscriptionId ON BillingInvoices(SubscriptionId);
 
 -- ══════════════════════════════════════════════════════════════
 --  DEFAULT SUBSCRIPTION PLANS

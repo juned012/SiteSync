@@ -138,12 +138,15 @@
   border-radius: 4px;
 }
 
-.ss-table {
+.ss-table,
+.data-table {
   width: 100%;
+  min-width: 600px;
   border-collapse: collapse;
   white-space: nowrap;
 }
-.ss-table th {
+.ss-table th,
+.data-table th {
   text-align: left;
   font-size: 10px;
   font-weight: 500;
@@ -153,16 +156,19 @@
   padding: 0 12px 10px;
   border-bottom: 0.5px solid var(--border);
 }
-.ss-table td {
+.ss-table td,
+.data-table td {
   padding: 11px 12px;
   font-size: 12.5px;
   border-bottom: 0.5px solid var(--border);
   vertical-align: middle;
 }
-.ss-table tr:last-child td {
+.ss-table tr:last-child td,
+.data-table tr:last-child td {
   border-bottom: none;
 }
-.ss-table tbody tr:hover td {
+.ss-table tbody tr:hover td,
+.data-table tbody tr:hover td {
   background: rgba(255, 255, 255, 0.02);
 }
 .muted {

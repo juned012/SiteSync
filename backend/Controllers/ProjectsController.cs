@@ -12,6 +12,7 @@ namespace SiteSync.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
+[RequireFeature("projects")]
 public class ProjectsController : ControllerBase
 {
     private readonly IProjectService _projectService;
@@ -52,7 +53,7 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Policy = Policies.ManagerOrAbove)]
+    [Authorize(Policy = Policies.SupervisorOrAbove)]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateProjectDto dto)
     {
         await _projectService.UpdateAsync(id, dto, _currentUser);

@@ -11,6 +11,7 @@ namespace SiteSync.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = Policies.ManagerOrAbove)]
+[RequireFeature("audit")]
 public class AuditLogsController : ControllerBase
 {
     private readonly IAuditLogService _auditLogService;

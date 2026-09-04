@@ -11,6 +11,7 @@ namespace SiteSync.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
+[RequireFeature("tasks")]
 public class TasksController : ControllerBase
 {
     private readonly ITaskService _taskService;

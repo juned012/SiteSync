@@ -21,11 +21,16 @@ public interface IOrganizationService
 public class OrganizationService : IOrganizationService
 {
     private readonly IOrganizationRepository _orgs;
+    private readonly ISubscriptionRepository _subs;
     private readonly IAuditLogRepository _audit;
 
-    public OrganizationService(IOrganizationRepository orgs, IAuditLogRepository audit)
+    public OrganizationService(
+        IOrganizationRepository orgs,
+        ISubscriptionRepository subs,
+        IAuditLogRepository audit)
     {
         _orgs = orgs;
+        _subs = subs;
         _audit = audit;
     }
 
@@ -83,6 +88,24 @@ public class OrganizationService : IOrganizationService
     public async Task ChangeStatusAsync(int id, string status, ICurrentUserService currentUser)
     {
         await _orgs.UpdateStatusAsync(id, status);
+
+        // Keep Subscription status in sync with Organization status
+        if (status == AppConstants.OrgStatus.Suspended)
+        {
+            var activeSub = await _subs.GetActiveByOrgIdAsync(id);
+            if (activeSub != null)
+            {
+                await _subs.UpdateSubscriptionStatusAsync(activeSub.Id, AppConstants.SubscriptionStatus.Suspended);
+            }
+        }
+        else if (status == AppConstants.OrgStatus.Active)
+        {
+            var sub = await _subs.GetByOrgIdAsync(id);
+            if (sub != null && sub.Status == AppConstants.SubscriptionStatus.Suspended)
+            {
+                await _subs.UpdateSubscriptionStatusAsync(sub.Id, AppConstants.SubscriptionStatus.Active);
+            }
+        }
 
         await _audit.CreateAsync(new AuditLog
         {

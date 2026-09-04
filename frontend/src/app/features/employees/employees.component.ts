@@ -96,6 +96,13 @@ export class EmployeesComponent implements OnInit {
     { value: "MANAGER", label: "MANAGER (Project Manager)", icon: "manage_accounts" },
   ];
 
+  getRoleOptions(): CustomSelectOption[] {
+    if (this.auth.isAdmin() || this.auth.isSuperAdmin()) {
+      return this.roleOptions;
+    }
+    return this.roleOptions.filter((r) => r.value !== "MANAGER");
+  }
+
   // Projects list for assignment in create and edit forms
   projects = signal<ProjectResponseDto[]>([]);
   createSelectedProjectIds = signal<number[]>([]);
@@ -342,7 +349,7 @@ export class EmployeesComponent implements OnInit {
     this.selectedUser.set(u);
     this.editForm.patchValue({
       fullName: u.fullName,
-      role: u.role,
+      role: (u.role || 'LABOUR').toUpperCase(),
       email: u.email || '',
       phone: u.phone || '',
       skill: u.skill || '',
@@ -379,7 +386,7 @@ export class EmployeesComponent implements OnInit {
 
     const dto: UpdateUserDto = {
       fullName: v.fullName!,
-      role: v.role || undefined,
+      role: v.role ? v.role.toString().trim().toUpperCase() : undefined,
       email: v.email || undefined,
       phone: v.phone || undefined,
       skill: v.skill || undefined,
@@ -396,7 +403,7 @@ export class EmployeesComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.editModalOpen.set(false);
-        this.toast.success(`Profile & assigned sites for "${u.fullName}" updated ✓`);
+        this.toast.success(`Personnel "${u.fullName}" updated successfully ✓`);
         this.loadUsers();
       },
       error: (err) => {

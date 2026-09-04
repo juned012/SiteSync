@@ -46,19 +46,22 @@ interface SystemHealthData {
   imports: [CommonModule, SkeletonComponent],
   template: `
     <div class="health-page animate-page">
-      <!-- Top Action Bar -->
-      <div class="health-header">
-        <div class="header-titles">
-          <h2 class="page-title">
-            <span class="material-symbols-outlined header-icon">monitor_heart</span>
-            System Health & Diagnostics
-          </h2>
-          <p class="page-desc">
-            Live database connection, table row statistics, memory usage, and platform runtime telemetry.
-          </p>
+      <!-- Top Action Toolbar -->
+      <div class="health-toolbar">
+        <div class="toolbar-left">
+          <div class="live-status-pill" [class.healthy]="data()?.status === 'Healthy'">
+            <span class="pulse-dot"></span>
+            <span class="status-text">{{ data()?.status === 'Healthy' ? 'Telemetry Live' : 'Checking System' }}</span>
+          </div>
+          @if (lastChecked()) {
+            <span class="last-checked-tag">
+              <span class="material-symbols-outlined fs-13">schedule</span>
+              <span>Updated {{ lastChecked() | date:'mediumTime' }}</span>
+            </span>
+          }
         </div>
 
-        <div class="header-actions">
+        <div class="toolbar-actions">
           <button class="btn btn-secondary" (click)="loadHealth()" [disabled]="loading()">
             <span class="material-symbols-outlined" [class.spin-icon]="loading()">refresh</span>
             <span>Refresh Diagnostics</span>
@@ -325,33 +328,84 @@ interface SystemHealthData {
       width: 100%;
     }
 
-    .health-header {
+    .health-toolbar {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: flex-start;
       gap: 1rem;
+      flex-wrap: wrap;
+      padding-bottom: 0.5rem;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
       flex-wrap: wrap;
     }
 
-    .header-titles .page-title {
+    .live-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: var(--r-full);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+
+      &.healthy {
+        background: rgba(16, 185, 129, 0.1);
+        border-color: rgba(16, 185, 129, 0.3);
+        color: #10b981;
+      }
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25); }
+      50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.45); }
+    }
+
+    .last-checked-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .toolbar-actions {
       display: flex;
       align-items: center;
-      gap: 0.625rem;
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: 0 0 0.25rem 0;
+      gap: 0.5rem;
+      margin-left: auto;
     }
 
-    .header-icon {
-      color: #10b981;
-      font-size: 1.75rem;
-    }
+    @media (max-width: 640px) {
+      .health-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .toolbar-actions {
+        width: 100%;
+        margin-left: 0;
 
-    .page-desc {
-      color: var(--text-muted);
-      font-size: 0.875rem;
-      margin: 0;
+        .btn {
+          width: 100%;
+          justify-content: center;
+        }
+      }
     }
 
     .status-hero-card {
@@ -507,7 +561,7 @@ interface SystemHealthData {
 
     .runtime-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 1rem;
     }
 
@@ -516,6 +570,7 @@ interface SystemHealthData {
       display: flex;
       flex-direction: column;
       gap: 0.85rem;
+      min-width: 0;
     }
 
     .runtime-row {
@@ -524,6 +579,8 @@ interface SystemHealthData {
       align-items: center;
       border-bottom: 1px solid var(--border-color);
       padding-bottom: 0.65rem;
+      gap: 0.5rem;
+      flex-wrap: wrap;
 
       &:last-child {
         border-bottom: none;
@@ -580,6 +637,7 @@ export class SuperAdminHealthComponent implements OnInit {
   loading = signal(false);
   error = signal("");
   data = signal<SystemHealthData | null>(null);
+  lastChecked = signal<Date | null>(null);
 
   ngOnInit() {
     this.loadHealth();
@@ -592,6 +650,7 @@ export class SuperAdminHealthComponent implements OnInit {
     this.http.get<any>(`${environment.apiUrl}/system/health`).subscribe({
       next: (res) => {
         this.data.set(res.data);
+        this.lastChecked.set(new Date());
         this.loading.set(false);
       },
       error: (err) => {

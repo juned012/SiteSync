@@ -11,6 +11,7 @@ namespace SiteSync.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
+[RequireFeature("issues")]
 public class SiteIssuesController : ControllerBase
 {
     private readonly ISiteIssueService _issueService;

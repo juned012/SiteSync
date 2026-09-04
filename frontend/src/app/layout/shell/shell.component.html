@@ -33,12 +33,18 @@
                  routerLinkActive="active"
                  [routerLinkActiveOptions]="{ exact: item.path === '/' || item.path === '/super-admin' }"
                  class="nav-item-link"
-                 [title]="sidebarCollapsed() ? item.label : ''">
+                 [class.nav-item-locked]="isFeatureLocked(item)"
+                 [title]="sidebarCollapsed() ? (isFeatureLocked(item) ? item.label + ' (Locked)' : item.label) : ''">
                 <span class="material-symbols-outlined nav-icon">{{ item.icon }}</span>
                 @if (!sidebarCollapsed()) {
                   <span class="nav-label ellipsis">{{ item.label }}</span>
                   @if (item.badge) {
                     <span class="nav-badge">{{ item.badge }}</span>
+                  }
+                  @if (isFeatureLocked(item)) {
+                    <span class="nav-lock-badge" title="Locked: Upgrade subscription to unlock">
+                      <span class="material-symbols-outlined lock-icon">lock</span>
+                    </span>
                   }
                 }
               </a>
@@ -107,9 +113,15 @@
                      routerLinkActive="active"
                      [routerLinkActiveOptions]="{ exact: item.path === '/' || item.path === '/super-admin' }"
                      class="nav-item-link"
+                     [class.nav-item-locked]="isFeatureLocked(item)"
                      (click)="closeMobileDrawer()">
                     <span class="material-symbols-outlined nav-icon">{{ item.icon }}</span>
                     <span class="nav-label">{{ item.label }}</span>
+                    @if (isFeatureLocked(item)) {
+                      <span class="nav-lock-badge">
+                        <span class="material-symbols-outlined lock-icon">lock</span>
+                      </span>
+                    }
                   </a>
                 }
               </div>
@@ -281,6 +293,19 @@
     <!-- Main Dynamic Content Container -->
     <main class="content-body custom-scroll">
       <div class="content-container">
+        <!-- Global Subscription Alert Banner -->
+        @if (subscriptionAlert(); as alert) {
+          <div class="subscription-banner subscription-banner--{{ alert.type }} mb-4" role="alert">
+            <div class="banner-inner">
+              <span class="material-symbols-outlined banner-icon">{{ alert.icon }}</span>
+              <span class="banner-text">{{ alert.message }}</span>
+            </div>
+            @if (alert.actionLabel && alert.actionLink) {
+              <a [routerLink]="alert.actionLink" class="banner-action-btn">{{ alert.actionLabel }} →</a>
+            }
+          </div>
+        }
+
         <router-outlet></router-outlet>
       </div>
     </main>

@@ -16,10 +16,12 @@ public static class RoleHierarchyValidator
         if (currentUser.IsSuperAdmin)
             return;
 
+        var normalizedRole = role?.Trim().ToUpperInvariant() ?? string.Empty;
+
         if (currentUser.IsAdmin)
         {
             var allowed = new[] { AppConstants.Roles.Manager, AppConstants.Roles.Supervisor, AppConstants.Roles.Labour };
-            if (!allowed.Contains(role))
+            if (!allowed.Any(a => string.Equals(a, normalizedRole, StringComparison.OrdinalIgnoreCase)))
                 throw new ForbiddenException($"Admins can only create or assign Manager, Supervisor, or Labour roles.");
             return;
         }
@@ -27,7 +29,7 @@ public static class RoleHierarchyValidator
         if (currentUser.IsManager)
         {
             var allowed = new[] { AppConstants.Roles.Supervisor, AppConstants.Roles.Labour };
-            if (!allowed.Contains(role))
+            if (!allowed.Any(a => string.Equals(a, normalizedRole, StringComparison.OrdinalIgnoreCase)))
                 throw new ForbiddenException("Managers can only create or assign Supervisor or Labour roles.");
             return;
         }

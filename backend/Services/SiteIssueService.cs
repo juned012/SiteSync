@@ -23,12 +23,18 @@ public class SiteIssueService : ISiteIssueService
     private readonly ISiteIssueRepository _issues;
     private readonly INotificationRepository _notifications;
     private readonly IAuditLogRepository _audit;
+    private readonly ISubscriptionEnforcementService _enforcement;
 
-    public SiteIssueService(ISiteIssueRepository issues, INotificationRepository notifications, IAuditLogRepository audit)
+    public SiteIssueService(
+        ISiteIssueRepository issues,
+        INotificationRepository notifications,
+        IAuditLogRepository audit,
+        ISubscriptionEnforcementService enforcement)
     {
         _issues = issues;
         _notifications = notifications;
         _audit = audit;
+        _enforcement = enforcement;
     }
 
     public async Task<(IEnumerable<IssueResponseDto> Items, int Total)> GetAllAsync(IssueFilterDto filter, ICurrentUserService currentUser)
@@ -48,6 +54,11 @@ public class SiteIssueService : ISiteIssueService
     public async Task<IssueResponseDto> CreateAsync(CreateIssueDto dto, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceFeatureAccessAsync(orgId, "issues");
+        }
 
         var issue = SiteIssueMapper.ToEntity(dto, orgId, currentUser.UserId);
         var id = await _issues.CreateAsync(issue);
@@ -87,6 +98,11 @@ public class SiteIssueService : ISiteIssueService
     {
         var issue = await _issues.GetByIdAsync(id) ?? throw new NotFoundException("SiteIssue", id);
 
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(currentUser.OrgId ?? issue.OrgId);
+        }
+
         var diffs = new Dictionary<string, object>();
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Title", issue.Title, dto.Title);
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Description", issue.Description, dto.Description);
@@ -122,6 +138,12 @@ public class SiteIssueService : ISiteIssueService
     public async Task UpdateStatusAsync(int id, UpdateIssueStatusDto dto, ICurrentUserService currentUser)
     {
         var issue = await _issues.GetByIdAsync(id) ?? throw new NotFoundException("SiteIssue", id);
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(currentUser.OrgId ?? issue.OrgId);
+        }
+
         var oldStatus = issue.Status;
 
         await _issues.UpdateStatusAsync(id, dto.Status, dto.ResolutionNotes);
@@ -148,6 +170,12 @@ public class SiteIssueService : ISiteIssueService
     public async Task DeleteAsync(int id, ICurrentUserService currentUser)
     {
         var issue = await _issues.GetByIdAsync(id) ?? throw new NotFoundException("SiteIssue", id);
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(currentUser.OrgId ?? issue.OrgId);
+        }
+
         await _issues.DeleteAsync(id);
 
         await _audit.CreateAsync(new AuditLog

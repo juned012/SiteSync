@@ -18,8 +18,8 @@ import { ToastService, Toast, AvatarComponent, BadgeComponent, ModalComponent, L
 import { ConfirmModalComponent } from "../../shared/components/confirm-modal.component";
 import { AuthService } from "../../core/services/auth.service";
 import { ThemeService } from "../../core/services/theme.service";
-import { NotificationService } from "../../core/services/api.services";
-import { NotificationResponseDto } from "../../core/models/domain.models";
+import { NotificationService, SubscriptionService } from "../../core/services/api.services";
+import { NotificationResponseDto, SubscriptionUsageDto } from "../../core/models/domain.models";
 import { UserRole } from "../../core/models/auth.models";
 import { strongPasswordValidator, PASSWORD_REQUIREMENTS_MSG } from "../../core/utils/password.validator";
 
@@ -34,6 +34,7 @@ export interface NavItem {
   icon: string;
   badge?: number | string;
   roles?: UserRole[];
+  feature?: string;
 }
 
 @Component({
@@ -59,6 +60,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   theme = inject(ThemeService);
   private toastSvc = inject(ToastService);
   private notifSvc = inject(NotificationService);
+  subSvc = inject(SubscriptionService);
   private router = inject(Router);
   private fb = inject(FormBuilder);
   private subs: Subscription[] = [];
@@ -70,6 +72,60 @@ export class ShellComponent implements OnInit, OnDestroy {
   profileDropdownOpen = signal(false);
   searchModalOpen = signal(false);
   changePasswordModalOpen = signal(false);
+
+  // ── Subscription Usage & Alerts ─────────────────────
+  subUsage = this.subSvc.subUsage;
+
+  subscriptionAlert = computed(() => {
+    const u = this.subUsage();
+    if (!u) return null;
+    if (u.status === 'EXPIRED') {
+      return {
+        type: 'danger',
+        icon: 'error',
+        message: 'Your company subscription has expired. Creating or editing resources is locked in read-only mode.',
+        actionLabel: this.auth.isAdmin() ? 'Renew Subscription' : undefined,
+        actionLink: '/subscription',
+      };
+    }
+    if (u.status === 'SUSPENDED') {
+      return {
+        type: 'danger',
+        icon: 'lock',
+        message: 'Your company subscription has been suspended. Resource modifications are disabled.',
+        actionLabel: undefined,
+        actionLink: undefined,
+      };
+    }
+    if (u.scheduledDowngradePlanId) {
+      return {
+        type: 'warning',
+        icon: 'schedule',
+        message: `Downgrade scheduled: Your plan will switch to ${u.scheduledDowngradePlanDisplayName || 'a lower tier'} on ${u.endDate ? (new Date(u.endDate).toLocaleDateString()) : 'your next billing date'}. You retain full access to ${u.planDisplayName || 'current plan'} until then.`,
+        actionLabel: this.auth.isAdmin() ? 'Review Plan' : undefined,
+        actionLink: '/subscription',
+      };
+    }
+    if (u.status === 'TRIAL' && u.daysRemaining <= 3) {
+      return {
+        type: 'warning',
+        icon: 'timer',
+        message: `Your free trial expires in ${u.daysRemaining} day${u.daysRemaining === 1 ? '' : 's'}. Choose a plan to prevent interruption.`,
+        actionLabel: this.auth.isAdmin() ? 'Upgrade Now' : undefined,
+        actionLink: '/subscription',
+      };
+    }
+    if (u.isExpiringSoon && u.daysRemaining <= 5) {
+      return {
+        type: 'warning',
+        icon: 'schedule',
+        message: `Your subscription will expire in ${u.daysRemaining} day${u.daysRemaining === 1 ? '' : 's'}.`,
+        actionLabel: this.auth.isAdmin() ? 'Renew Plan' : undefined,
+        actionLink: '/subscription',
+      };
+    }
+    return null;
+  });
 
   // ── Notification State ──────────────────────────────
   unreadCount = this.notifSvc.unreadCount;
@@ -136,29 +192,30 @@ export class ShellComponent implements OnInit, OnDestroy {
       title: "Business Overview",
       items: [
         { path: "/", label: "Dashboard", icon: "dashboard" },
-        { path: "/projects", label: "Projects & Sites", icon: "construction" },
+        { path: "/projects", label: "Projects & Sites", icon: "construction", feature: "projects" },
         { path: "/employees", label: "Workforce Directory", icon: "badge" },
-        { path: "/attendance", label: "Attendance & Roll", icon: "fact_check" },
-        { path: "/tasks", label: "Tasks & Work Orders", icon: "task_alt" },
+        { path: "/attendance", label: "Attendance & Roll", icon: "fact_check", feature: "attendance" },
+        { path: "/tasks", label: "Tasks & Work Orders", icon: "task_alt", feature: "tasks" },
       ],
     },
     {
       title: "Site Operations",
       items: [
-        { path: "/daily-reports", label: "Daily Progress", icon: "history_edu" },
-        { path: "/materials", label: "Materials & Inventory", icon: "inventory_2" },
-        { path: "/material-requests", label: "Material Requests", icon: "move_to_inbox" },
-        { path: "/site-issues", label: "Issues & Incidents", icon: "report_problem" },
-        { path: "/documents", label: "Documents & Drawings", icon: "folder" },
+        { path: "/daily-reports", label: "Daily Progress", icon: "history_edu", feature: "reports" },
+        { path: "/materials", label: "Materials & Inventory", icon: "inventory_2", feature: "materials" },
+        { path: "/material-requests", label: "Material Requests", icon: "move_to_inbox", feature: "materials" },
+        { path: "/site-issues", label: "Issues & Incidents", icon: "report_problem", feature: "issues" },
+        { path: "/documents", label: "Documents & Drawings", icon: "folder", feature: "documents" },
       ],
     },
     {
       title: "Finance & Reports",
       items: [
-        { path: "/expenses", label: "Expenses & Budgets", icon: "receipt_long" },
-        { path: "/payments", label: "Wages & Payments", icon: "payments" },
-        { path: "/reports", label: "Reports & Analytics", icon: "analytics" },
-        { path: "/audit", label: "Audit Trail & Logs", icon: "history" },
+        { path: "/expenses", label: "Expenses & Budgets", icon: "receipt_long", feature: "expenses" },
+        { path: "/payments", label: "Wages & Payments", icon: "payments", feature: "payments" },
+        { path: "/subscription", label: "Plans & Subscription", icon: "card_membership" },
+        { path: "/reports", label: "Reports & Analytics", icon: "analytics", feature: "analytics" },
+        { path: "/audit", label: "Audit Trail & Logs", icon: "history", feature: "audit" },
         { path: "/notifications", label: "Notification Center", icon: "notifications" },
         { path: "/settings", label: "Company Settings", icon: "settings" },
       ],
@@ -170,23 +227,23 @@ export class ShellComponent implements OnInit, OnDestroy {
       title: "Management Workspace",
       items: [
         { path: "/", label: "Dashboard", icon: "dashboard" },
-        { path: "/projects", label: "Assigned Projects", icon: "construction" },
+        { path: "/projects", label: "Assigned Projects", icon: "construction", feature: "projects" },
         { path: "/employees", label: "Team Workforce", icon: "group" },
-        { path: "/attendance", label: "Attendance Review", icon: "fact_check" },
-        { path: "/tasks", label: "Tasks & Orders", icon: "task_alt" },
+        { path: "/attendance", label: "Attendance Review", icon: "fact_check", feature: "attendance" },
+        { path: "/tasks", label: "Tasks & Orders", icon: "task_alt", feature: "tasks" },
       ],
     },
     {
       title: "Site Progress & Ops",
       items: [
-        { path: "/daily-reports", label: "Daily Progress", icon: "history_edu" },
-        { path: "/material-requests", label: "Material Requests", icon: "move_to_inbox" },
-        { path: "/materials", label: "Inventory Stock", icon: "inventory_2" },
-        { path: "/expenses", label: "Site Expenses", icon: "receipt_long" },
-        { path: "/site-issues", label: "Site Issues", icon: "report_problem" },
-        { path: "/documents", label: "Documents", icon: "folder" },
-        { path: "/reports", label: "Progress Reports", icon: "analytics" },
-        { path: "/audit", label: "Audit Trail", icon: "history" },
+        { path: "/daily-reports", label: "Daily Progress", icon: "history_edu", feature: "reports" },
+        { path: "/material-requests", label: "Material Requests", icon: "move_to_inbox", feature: "materials" },
+        { path: "/materials", label: "Inventory Stock", icon: "inventory_2", feature: "materials" },
+        { path: "/expenses", label: "Site Expenses", icon: "receipt_long", feature: "expenses" },
+        { path: "/site-issues", label: "Site Issues", icon: "report_problem", feature: "issues" },
+        { path: "/documents", label: "Documents", icon: "folder", feature: "documents" },
+        { path: "/reports", label: "Progress Reports", icon: "analytics", feature: "analytics" },
+        { path: "/audit", label: "Audit Trail", icon: "history", feature: "audit" },
         { path: "/notifications", label: "Notifications", icon: "notifications" },
       ],
     },
@@ -197,17 +254,27 @@ export class ShellComponent implements OnInit, OnDestroy {
       title: "Site Supervisor Portal",
       items: [
         { path: "/", label: "Site Dashboard", icon: "dashboard" },
-        { path: "/projects", label: "My Sites", icon: "construction" },
-        { path: "/attendance", label: "Mark Attendance", icon: "fact_check" },
-        { path: "/tasks", label: "Site Daily Tasks", icon: "task_alt" },
-        { path: "/daily-reports", label: "Submit Progress", icon: "history_edu" },
-        { path: "/material-requests", label: "Request Materials", icon: "move_to_inbox" },
-        { path: "/site-issues", label: "Report Incident", icon: "report_problem" },
-        { path: "/documents", label: "Site Drawings", icon: "folder" },
+        { path: "/projects", label: "My Sites", icon: "construction", feature: "projects" },
+        { path: "/attendance", label: "Mark Attendance", icon: "fact_check", feature: "attendance" },
+        { path: "/tasks", label: "Site Daily Tasks", icon: "task_alt", feature: "tasks" },
+        { path: "/daily-reports", label: "Submit Progress", icon: "history_edu", feature: "reports" },
+        { path: "/material-requests", label: "Request Materials", icon: "move_to_inbox", feature: "materials" },
+        { path: "/site-issues", label: "Report Incident", icon: "report_problem", feature: "issues" },
+        { path: "/documents", label: "Site Drawings", icon: "folder", feature: "documents" },
         { path: "/notifications", label: "Notifications", icon: "notifications" },
       ],
     },
   ];
+
+  isFeatureLocked(item: NavItem): boolean {
+    if (!item.feature) return false;
+    if (this.auth.isSuperAdmin()) return false;
+    // Prevent premature locked-state evaluation before subscription is loaded
+    if (!this.subSvc.isSubscriptionLoaded() && !this.subSvc.subUsage()) {
+      return false;
+    }
+    return !this.subSvc.hasFeature(item.feature);
+  }
 
   private readonly labourNav: NavGroup[] = [
     {
@@ -295,6 +362,15 @@ export class ShellComponent implements OnInit, OnDestroy {
 
     this.updatePageMeta();
     this.fetchUnreadNotifications();
+    this.refreshSubscriptionUsage();
+  }
+
+  refreshSubscriptionUsage() {
+    if (this.auth.isLoggedIn() && !this.auth.isSuperAdmin()) {
+      this.subSvc.getMyUsage().subscribe({
+        error: () => {},
+      });
+    }
   }
 
   ngOnDestroy() {
@@ -311,6 +387,7 @@ export class ShellComponent implements OnInit, OnDestroy {
       "/super-admin/users": { title: "Platform Users", subtitle: "Platform-wide user directory & access control" },
       "/super-admin/subscriptions": { title: "Subscription Plans", subtitle: "Pricing plans, limits & assignments" },
       "/super-admin/audit-logs": { title: "Audit Trail", subtitle: "Global security & administrative audit log" },
+      "/super-admin/system-health": { title: "System Health & Diagnostics", subtitle: "Live database connection, table row statistics & runtime telemetry" },
       "/projects": { title: "Projects & Sites", subtitle: "Manage construction sites, progress & team assignments" },
       "/employees": { title: "Workforce Directory", subtitle: "Managers, supervisors, and labourers" },
       "/attendance": { title: "Attendance Management", subtitle: "Daily roll-call, bulk marking & monthly analytics" },
@@ -326,6 +403,9 @@ export class ShellComponent implements OnInit, OnDestroy {
       "/reports": { title: "Reports & Analytics Center", subtitle: "Generate, inspect & download PDF / CSV summaries" },
       "/audit": { title: "Audit Trail & Activity Log", subtitle: "Immutable record of operational changes, financial records & security events" },
       "/audit-logs": { title: "Audit Trail & Activity Log", subtitle: "Immutable record of operational changes, financial records & security events" },
+      "/subscription": { title: "Plans & Subscription", subtitle: "Compare plan tiers, manage quotas & billing" },
+      "/plans": { title: "Plans & Subscription", subtitle: "Compare plan tiers, manage quotas & billing" },
+      "/locked-feature": { title: "Feature Restricted", subtitle: "Subscription upgrade required to unlock module" },
       "/settings": { title: "Company & Account Settings", subtitle: "Organization profile, subscription status & credentials" },
     };
 

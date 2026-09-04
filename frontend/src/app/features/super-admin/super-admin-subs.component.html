@@ -1,0 +1,1109 @@
+<!-- src/app/features/super-admin/super-admin-subs.component.html -->
+<div class="subs-page animate-page">
+
+  <!-- Platform Analytics KPI Strip -->
+  @if (analytics(); as a) {
+    <div class="kpi-grid">
+      <ss-kpi-card
+        icon="corporate_fare"
+        iconBg="rgba(59, 130, 246, 0.12)"
+        iconColor="#3b82f6"
+        [value]="a.totalOrganizations"
+        label="Total Contractors"
+        subtext="Registered companies">
+      </ss-kpi-card>
+
+      <ss-kpi-card
+        icon="verified"
+        iconBg="rgba(16, 185, 129, 0.12)"
+        iconColor="#10b981"
+        [value]="a.activeSubscriptions"
+        label="Active Subscriptions"
+        subtext="Paying tenant accounts">
+      </ss-kpi-card>
+
+      <ss-kpi-card
+        icon="hourglass_top"
+        iconBg="rgba(245, 158, 11, 0.12)"
+        iconColor="#f59e0b"
+        [value]="a.trialSubscriptions"
+        label="In Free Trial"
+        subtext="Evaluating contractors">
+      </ss-kpi-card>
+
+      <ss-kpi-card
+        icon="warning"
+        iconBg="rgba(239, 68, 68, 0.12)"
+        iconColor="#ef4444"
+        [value]="a.expiredSubscriptions + a.suspendedSubscriptions"
+        label="Expired / Suspended"
+        [subtext]="a.suspendedSubscriptions + ' suspended, ' + a.expiredSubscriptions + ' expired'">
+      </ss-kpi-card>
+
+      <ss-kpi-card
+        icon="payments"
+        iconBg="rgba(6, 182, 212, 0.12)"
+        iconColor="#06b6d4"
+        [value]="a.estimatedMrrInr | inrFormat"
+        label="Estimated MRR"
+        subtext="Monthly recurring revenue">
+      </ss-kpi-card>
+    </div>
+  }
+
+  <!-- Navigation Tabs & Actions Toolbar -->
+  <div class="tabs-nav-row">
+    <div class="tabs-group">
+      <button class="tab-btn" [class.active]="activeTab() === 'subscribers'" (click)="activeTab.set('subscribers')">
+        <span class="material-symbols-outlined tab-icon">group</span>
+        <span class="tab-label">Subscribers & Tenants</span>
+        <span class="tab-counter-badge">{{ subscribers().length }}</span>
+      </button>
+      <button class="tab-btn" [class.active]="activeTab() === 'plans'" (click)="activeTab.set('plans')">
+        <span class="material-symbols-outlined tab-icon">tune</span>
+        <span class="tab-label">Subscription Tier Plans</span>
+        <span class="tab-counter-badge">{{ plans().length }}</span>
+      </button>
+      <button class="tab-btn" [class.active]="activeTab() === 'features'" (click)="activeTab.set('features')">
+        <span class="material-symbols-outlined tab-icon">toggle_on</span>
+        <span class="tab-label">Feature Registry</span>
+        <span class="tab-counter-badge">{{ registeredFeatures().length }}</span>
+      </button>
+    </div>
+
+    <div class="tab-actions-right">
+      @if (activeTab() === 'plans') {
+        <button class="btn btn-primary" (click)="openCreatePlanModal()">
+          <span class="material-symbols-outlined">add_card</span>
+          <span>Create New Tier Plan</span>
+        </button>
+      } @else if (activeTab() === 'features') {
+        <button class="btn btn-primary" (click)="openCreateFeatureModal()">
+          <span class="material-symbols-outlined">add_circle</span>
+          <span>Register New Feature</span>
+        </button>
+      } @else {
+        <button class="btn btn-secondary" (click)="loadAll()" [disabled]="subscribersLoading()">
+          <span class="material-symbols-outlined" [class.spin-icon]="subscribersLoading()">refresh</span>
+          <span>Refresh Data</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- TAB 1: SUBSCRIBERS & TENANTS                                               -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'subscribers') {
+    <!-- Search and Filters Bar -->
+    <div class="table-filter-strip">
+      <div class="filter-left">
+        <div class="search-box">
+          <span class="material-symbols-outlined search-icon">search</span>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search company, admin name, city..."
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+          />
+          @if (searchTerm()) {
+            <button class="search-clear-btn" (click)="searchTerm.set('')" title="Clear search">
+              <span class="material-symbols-outlined fs-14">close</span>
+            </button>
+          }
+        </div>
+
+        <div class="filter-select-box">
+          <ss-custom-select
+            [options]="statusOptions"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="statusFilter.set($event)"
+            placeholder="All Statuses"
+            icon="filter_alt"
+            [allowEmptyOption]="false"
+            size="sm"
+          ></ss-custom-select>
+        </div>
+      </div>
+
+      <div class="filter-right-info">
+        <span class="filter-count-badge">
+          Showing <strong>{{ filteredSubscribers().length }}</strong> of {{ subscribers().length }} tenants
+        </span>
+      </div>
+    </div>
+
+    <!-- Subscribers Table -->
+    @if (subscribersLoading()) {
+      <div class="ss-card p-4">
+        @for (i of [1, 2, 3, 4, 5]; track i) {
+          <ss-skeleton height="52px" width="100%" class="mb-3"></ss-skeleton>
+        }
+      </div>
+    } @else if (filteredSubscribers().length > 0) {
+      <div class="ss-card table-card">
+        <div class="table-responsive">
+          <table class="ss-table align-middle">
+            <thead>
+              <tr>
+                <th>Company / Tenant</th>
+                <th>Contractor Admin</th>
+                <th>Assigned Plan</th>
+                <th>Status</th>
+                <th>Validity & Expiry</th>
+                <th>Resource Quotas</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (sub of filteredSubscribers(); track sub.orgId) {
+                <tr class="subscriber-row">
+                  <!-- Company -->
+                  <td>
+                    <div class="d-flex align-center gap-2">
+                      <div class="org-avatar-badge">
+                        <span class="material-symbols-outlined">corporate_fare</span>
+                      </div>
+                      <div class="d-flex flex-column">
+                        <span class="fw-700 text-sm text-primary">{{ sub.orgName }}</span>
+                        <div class="d-flex align-center gap-1 text-xs text-muted">
+                          <span>{{ sub.orgCity || 'City Unspecified' }}</span>
+                          <span class="dot-sep">•</span>
+                          <span class="org-id-tag">#ORG-{{ sub.orgId }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- Admin User -->
+                  <td>
+                    <div class="d-flex align-center gap-2">
+                      <ss-avatar [name]="sub.adminName || 'Admin'" [size]="30"></ss-avatar>
+                      <div class="d-flex flex-column">
+                        <span class="fw-600 text-sm">{{ sub.adminName || 'No Admin Assigned' }}</span>
+                        <span class="text-xs text-muted">{{ sub.adminEmail || '—' }}</span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- Plan -->
+                  <td>
+                    <div class="d-flex flex-column">
+                      <span class="fw-700 text-sm plan-highlight-name">{{ sub.planDisplayName || sub.planName }}</span>
+                      <span class="text-xs text-muted font-mono">{{ sub.planPriceMonthly | inrFormat }}/mo</span>
+                    </div>
+                  </td>
+
+                  <!-- Status -->
+                  <td>
+                    <ss-badge [status]="sub.subscriptionStatus"></ss-badge>
+                  </td>
+
+                  <!-- Validity & Days Left -->
+                  <td>
+                    <div class="d-flex flex-column gap-1">
+                      <div class="d-flex align-center gap-1 text-xs">
+                        <span class="material-symbols-outlined fs-13 text-muted">event</span>
+                        <span>{{ ((sub.endDate || sub.trialEndsAt) | ssDate) }}</span>
+                      </div>
+                      @if (sub.subscriptionStatus === 'EXPIRED') {
+                        <span class="badge badge-danger text-xs countdown-badge">
+                          <span class="material-symbols-outlined fs-11 me-1">lock</span>
+                          Expired
+                        </span>
+                      } @else if (sub.subscriptionStatus === 'SUSPENDED') {
+                        <span class="badge badge-warning text-xs countdown-badge">
+                          <span class="material-symbols-outlined fs-11 me-1">pause</span>
+                          Suspended
+                        </span>
+                      } @else if (sub.daysRemaining <= 7 && sub.daysRemaining >= 0) {
+                        <span class="badge badge-warning text-xs countdown-badge">
+                          <span class="material-symbols-outlined fs-11 me-1">timer</span>
+                          {{ sub.daysRemaining }}d remaining
+                        </span>
+                      } @else if (sub.daysRemaining > 7) {
+                        <span class="badge badge-neutral text-xs countdown-badge">
+                          <span class="material-symbols-outlined fs-11 me-1">schedule</span>
+                          {{ sub.daysRemaining }}d remaining
+                        </span>
+                      }
+                    </div>
+                  </td>
+
+                  <!-- Resource Quotas Mini-Meters -->
+                  <td>
+                    <div class="quota-meters-box">
+                      <!-- Projects -->
+                      <div class="quota-meter-item">
+                        <div class="d-flex align-center justify-between text-xs mb-1">
+                          <span class="meter-label">Projects</span>
+                          <span class="meter-val" [class.text-danger]="sub.currentProjects >= sub.maxProjects">
+                            {{ sub.currentProjects }} / {{ sub.maxProjects }}
+                          </span>
+                        </div>
+                        <div class="mini-progress-track">
+                          <div class="mini-progress-fill" 
+                               [style.width.%]="(sub.currentProjects / (sub.maxProjects || 1)) * 100"
+                               [class.fill-danger]="sub.currentProjects >= sub.maxProjects"
+                               [class.fill-warn]="sub.currentProjects >= sub.maxProjects * 0.8 && sub.currentProjects < sub.maxProjects">
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Users -->
+                      <div class="quota-meter-item mt-1">
+                        <div class="d-flex align-center justify-between text-xs mb-1">
+                          <span class="meter-label">Workforce</span>
+                          <span class="meter-val" [class.text-danger]="sub.currentEmployees >= sub.maxEmployees">
+                            {{ sub.currentEmployees }} / {{ sub.maxEmployees }}
+                          </span>
+                        </div>
+                        <div class="mini-progress-track">
+                          <div class="mini-progress-fill fill-emerald" 
+                               [style.width.%]="(sub.currentEmployees / (sub.maxEmployees || 1)) * 100"
+                               [class.fill-danger]="sub.currentEmployees >= sub.maxEmployees"
+                               [class.fill-warn]="sub.currentEmployees >= sub.maxEmployees * 0.8 && sub.currentEmployees < sub.maxEmployees">
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <!-- Actions -->
+                  <td class="text-right">
+                    <div class="action-btn-group justify-end">
+                      <!-- Change Plan -->
+                      <button class="action-icon-btn btn-change" title="Change Subscription Plan" (click)="openChangePlanModal(sub)">
+                        <span class="material-symbols-outlined">swap_horiz</span>
+                      </button>
+
+                      <!-- Suspend or Reactivate -->
+                      @if (sub.subscriptionStatus === 'SUSPENDED') {
+                        <button class="action-icon-btn btn-reactivate" title="Reactivate Subscription" (click)="openReactivateModal(sub)">
+                          <span class="material-symbols-outlined">play_circle</span>
+                        </button>
+                      } @else {
+                        <button class="action-icon-btn btn-suspend" title="Suspend Subscription" (click)="openSuspendModal(sub)">
+                          <span class="material-symbols-outlined">pause_circle</span>
+                        </button>
+                      }
+
+                      <!-- History & Invoices -->
+                      <button class="action-icon-btn btn-history" title="View History & Invoices" (click)="openHistoryModal(sub)">
+                        <span class="material-symbols-outlined">receipt_long</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else {
+      <ss-empty
+        icon="manage_accounts"
+        title="No subscribers match filter"
+        subtitle="Try adjusting your search keyword or status filter.">
+      </ss-empty>
+    }
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- TAB 2: TIER PLANS CONFIGURATION                                           -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'plans') {
+    @if (loading()) {
+      <div class="plans-grid">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="ss-card p-4">
+            <ss-skeleton height="32px" width="60%" class="mb-3"></ss-skeleton>
+            <ss-skeleton height="40px" width="45%" class="mb-4"></ss-skeleton>
+            <ss-skeleton height="120px" width="100%"></ss-skeleton>
+          </div>
+        }
+      </div>
+    } @else if (plans().length > 0) {
+      <div class="plans-grid">
+        @for (p of plans(); track p.id) {
+          <div class="ss-card plan-card" [class.popular]="p.name.toLowerCase().includes('pro')">
+            @if (p.name.toLowerCase().includes('pro')) {
+              <div class="popular-ribbon">
+                <span class="material-symbols-outlined fs-12 me-1">star</span>
+                POPULAR TIER
+              </div>
+            }
+
+            <div class="plan-card-header mb-2">
+              <span class="plan-name">{{ p.displayName || p.name }}</span>
+              <span class="badge" [class.badge-success]="p.isActive" [class.badge-neutral]="!p.isActive">
+                <span class="badge-dot"></span>
+                {{ p.isActive ? 'Active' : 'Archived' }}
+              </span>
+            </div>
+
+            <div class="plan-price-row">
+              <span class="currency-sign">₹</span>
+              <span class="plan-price">{{ p.priceMonthly | inrFormat | slice:1 }}</span>
+              <span class="plan-cycle">/ month</span>
+            </div>
+
+            <div class="yearly-discount-pill mb-4">
+              <span>Yearly rate: <strong>{{ p.priceYearly | inrFormat }} / yr</strong></span>
+            </div>
+
+            <div class="plan-limits-section mb-4">
+              <div class="limits-header">CORE RESOURCE LIMITS</div>
+              <div class="feat-item">
+                <span class="material-symbols-outlined check-icon">apartment</span>
+                <span>Max <strong>{{ p.maxProjects }} Active Projects</strong></span>
+              </div>
+              <div class="feat-item">
+                <span class="material-symbols-outlined check-icon">groups</span>
+                <span>Max <strong>{{ p.maxEmployees }} Workforce Users</strong></span>
+              </div>
+              <div class="feat-item">
+                <span class="material-symbols-outlined check-icon">cloud_upload</span>
+                <span>Storage Quota: <strong>{{ p.maxStorageMB }} MB</strong></span>
+              </div>
+              <div class="feat-item">
+                <span class="material-symbols-outlined check-icon">hourglass_top</span>
+                <span>Trial Period: <strong>{{ p.trialDays }} Days</strong></span>
+              </div>
+            </div>
+
+            @if (getParsedFeatures(p.features).length > 0) {
+              <div class="plan-features-section mb-4">
+                <div class="limits-header">INCLUDED MODULES</div>
+                <div class="plan-feature-chips">
+                  @for (feat of getParsedFeatures(p.features); track feat) {
+                    <span class="module-chip">
+                      <span class="material-symbols-outlined fs-12 text-success">check</span>
+                      <span>{{ feat | titlecase }}</span>
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="plan-card-footer mt-auto pt-4 d-flex align-center gap-2">
+              <button 
+                type="button"
+                class="btn btn-sm"
+                [class.btn-secondary]="p.isActive"
+                [class.btn-primary]="!p.isActive"
+                (click)="togglePublish(p)"
+                [title]="p.isActive ? 'Unpublish plan (hide from customers)' : 'Publish plan (make available for customer purchase)'">
+                <span class="material-symbols-outlined fs-14">{{ p.isActive ? 'visibility_off' : 'rocket_launch' }}</span>
+                <span>{{ p.isActive ? 'Unpublish' : 'Publish' }}</span>
+              </button>
+              <button class="btn btn-secondary flex-1" (click)="openEditPlanModal(p)">
+                <span class="material-symbols-outlined">edit</span>
+                <span>Edit Limits</span>
+              </button>
+              <button 
+                class="btn btn-secondary btn-icon-only btn-delete-plan" 
+                (click)="confirmDeletePlan(p)" 
+                title="Delete Subscription Plan">
+                <span class="material-symbols-outlined text-danger">delete</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- TAB 3: PLATFORM FEATURE REGISTRY                                          -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'features') {
+    <div class="feature-registry-container">
+      <div class="registry-header-card mb-4 ss-card p-4">
+        <div class="d-flex align-center justify-between flex-wrap gap-3">
+          <div>
+            <h3 class="fw-800 text-lg mb-1">Centralized Platform Features Registry</h3>
+            <p class="text-xs text-muted mb-0">Manage the global catalog of modules and features. Each feature maps directly to backend action filters (<code>RequireFeature</code>) and frontend navigation guards.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" (click)="openCreateFeatureModal()">
+            <span class="material-symbols-outlined">add</span>
+            <span>Register New Feature</span>
+          </button>
+        </div>
+      </div>
+
+      @if (featuresLoading()) {
+        <div class="p-4 ss-card">
+          <ss-skeleton height="40px" width="100%" class="mb-3"></ss-skeleton>
+          <ss-skeleton height="40px" width="100%" class="mb-3"></ss-skeleton>
+          <ss-skeleton height="40px" width="100%"></ss-skeleton>
+        </div>
+      } @else if (registeredFeatures().length > 0) {
+        <div class="table-responsive-wrapper ss-card">
+          <table class="ss-table">
+            <thead>
+              <tr>
+                <th>FEATURE KEY</th>
+                <th>DISPLAY NAME</th>
+                <th>CATEGORY</th>
+                <th>DESCRIPTION</th>
+                <th>STATUS</th>
+                <th class="text-right">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of registeredFeatures(); track f.id) {
+                <tr>
+                  <td>
+                    <div class="d-flex align-center gap-2">
+                      <span class="material-symbols-outlined text-brand">widgets</span>
+                      <code class="fw-700 text-xs">{{ f.key }}</code>
+                    </div>
+                  </td>
+                  <td>
+                    <strong class="text-primary">{{ f.name }}</strong>
+                  </td>
+                  <td>
+                    <span class="badge badge-subtle">{{ f.category | uppercase }}</span>
+                  </td>
+                  <td>
+                    <span class="text-xs text-muted">{{ f.description || '—' }}</span>
+                  </td>
+                  <td>
+                    @if (f.isActive) {
+                      <span class="badge badge-emerald">ACTIVE</span>
+                    } @else {
+                      <span class="badge badge-subtle text-muted">INACTIVE</span>
+                    }
+                  </td>
+                  <td class="text-right">
+                    <div class="action-btn-group justify-end">
+                      <button class="action-icon-btn btn-change" title="Edit Feature" (click)="openEditFeatureModal(f)">
+                        <span class="material-symbols-outlined">edit</span>
+                      </button>
+                      <button class="action-icon-btn btn-danger-soft" title="Delete Feature" (click)="confirmDeleteFeature(f)">
+                        <span class="material-symbols-outlined">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <ss-empty
+          icon="widgets"
+          title="No platform features registered"
+          subtitle="Click Register New Feature to define your first subscription-controlled module.">
+        </ss-empty>
+      }
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: CHANGE SUBSCRIPTION PLAN                                            -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <ss-modal
+    [open]="changePlanModalOpen()"
+    title="Change Subscription Plan"
+    size="md"
+    (closed)="changePlanModalOpen.set(false)">
+    @if (targetSubscriber(); as target) {
+      <!-- Target Tenant Summary Box -->
+      <div class="modal-target-summary mb-4">
+        <div class="d-flex align-center justify-between flex-wrap gap-2">
+          <div class="d-flex align-center gap-2">
+            <div class="summary-icon-box">
+              <span class="material-symbols-outlined">corporate_fare</span>
+            </div>
+            <div>
+              <div class="fw-700 text-sm text-primary">{{ target.orgName }}</div>
+              <div class="text-xs text-muted">Currently on <strong class="text-primary">{{ target.planDisplayName }}</strong></div>
+            </div>
+          </div>
+          <ss-badge [status]="target.subscriptionStatus"></ss-badge>
+        </div>
+
+        <div class="summary-usage-row mt-2 pt-2">
+          <div class="d-flex align-center gap-3 text-xs">
+            <span class="text-muted">Current Usage:</span>
+            <span class="usage-chip">
+              <span class="material-symbols-outlined fs-13">apartment</span>
+              <strong>{{ target.currentProjects }}</strong> / {{ target.maxProjects }} Projects
+            </span>
+            <span class="usage-chip">
+              <span class="material-symbols-outlined fs-13">groups</span>
+              <strong>{{ target.currentEmployees }}</strong> / {{ target.maxEmployees }} Workforce
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <form [formGroup]="changePlanForm" (ngSubmit)="submitChangePlan()">
+        <!-- Target Plan Custom Select -->
+        <div class="form-group mb-3">
+          <label class="form-label fw-700 text-xs text-muted mb-1">TARGET SUBSCRIPTION TIER <span class="text-danger">*</span></label>
+          <ss-custom-select
+            formControlName="planId"
+            [options]="planSelectOptions()"
+            placeholder="Select Subscription Tier"
+            icon="card_membership"
+            [allowEmptyOption]="false"
+          ></ss-custom-select>
+        </div>
+
+        <!-- Downgrade / Quota Warning Notice -->
+        @if (isDowngradeQuotaRisk()) {
+          <div class="modal-alert modal-alert-warning mb-3">
+            <div class="alert-icon-box">
+              <span class="material-symbols-outlined">warning</span>
+            </div>
+            <div class="alert-text-body">
+              <div class="alert-heading fw-700 text-sm mb-1">Downgrade Quota Notice</div>
+              <p class="text-xs">The selected tier has lower quotas than the tenant's current usage. Existing projects and users will remain safe, but creating new resources will be locked until usage falls below the plan limits.</p>
+              <div class="mt-2 pt-2 border-top">
+                <label class="d-flex align-center gap-2 cursor-pointer fw-700 text-xs">
+                  <input type="checkbox" formControlName="confirmDowngrade" />
+                  <span>I understand and confirm this plan downgrade</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Validity End Date & Presets -->
+        <div class="form-group mb-3">
+          <label class="form-label fw-700 text-xs text-muted mb-1">VALIDITY END DATE <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" formControlName="endDate" />
+          <div class="preset-chips-row">
+            <button type="button" class="preset-chip" (click)="setPresetValidity(1)">+1 Month</button>
+            <button type="button" class="preset-chip" (click)="setPresetValidity(3)">+3 Months</button>
+            <button type="button" class="preset-chip" (click)="setPresetValidity(6)">+6 Months</button>
+            <button type="button" class="preset-chip" (click)="setPresetValidity(12)">+1 Year</button>
+          </div>
+        </div>
+
+        <!-- Billing Cycle & Custom Amount -->
+        <div class="form-grid-2 mb-3">
+          <div class="form-group">
+            <label class="form-label fw-700 text-xs text-muted mb-1">BILLING CYCLE <span class="text-danger">*</span></label>
+            <ss-custom-select
+              formControlName="billingCycle"
+              [options]="billingCycleOptions"
+              placeholder="Select Cycle"
+              icon="sync"
+              [allowEmptyOption]="false"
+            ></ss-custom-select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label fw-700 text-xs text-muted mb-1">CUSTOM INVOICE AMOUNT (₹)</label>
+            <input type="number" class="form-control" formControlName="customAmount" placeholder="Auto-calculated from plan" />
+          </div>
+        </div>
+
+        <!-- Payment Reference -->
+        <div class="form-group mb-3">
+          <label class="form-label fw-700 text-xs text-muted mb-1">PAYMENT REFERENCE / TRANSACTION ID / UTR</label>
+          <input type="text" class="form-control" formControlName="paymentReference" placeholder="e.g. UTR-829104829, NEFT, Cash" />
+        </div>
+
+        <!-- Notes -->
+        <div class="form-group mb-4">
+          <label class="form-label fw-700 text-xs text-muted mb-1">AUDIT & BILLING NOTES</label>
+          <textarea class="form-textarea" rows="2" formControlName="notes" placeholder="e.g. Negotiated annual tier, custom invoice details..."></textarea>
+        </div>
+
+        <div class="modal-actions-clean d-flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary" (click)="changePlanModalOpen.set(false)">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="changePlanForm.invalid || actionLoading() || (isDowngradeQuotaRisk() && !changePlanForm.get('confirmDowngrade')?.value)">
+            @if (actionLoading()) {
+              <span class="material-symbols-outlined spin-icon">progress_activity</span>
+              <span>Applying...</span>
+            } @else {
+              <span>Apply & Generate Invoice</span>
+            }
+          </button>
+        </div>
+      </form>
+    }
+  </ss-modal>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: SUSPEND SUBSCRIPTION                                                -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <ss-modal
+    [open]="suspendModalOpen()"
+    title="Suspend Company Subscription"
+    size="md"
+    (closed)="suspendModalOpen.set(false)">
+    @if (targetSubscriber(); as target) {
+      <div class="modal-alert modal-alert-danger mb-4">
+        <div class="alert-icon-box">
+          <span class="material-symbols-outlined">gavel</span>
+        </div>
+        <div>
+          Are you sure you want to suspend <strong>{{ target.orgName }}</strong>'s subscription?
+          <p class="mt-1 text-xs">All existing projects, workers, and reports remain safe in read-only mode, but the contractor will be locked from creating new operational resources until reactivated.</p>
+        </div>
+      </div>
+
+      <form [formGroup]="suspendForm" (ngSubmit)="submitSuspend()">
+        <div class="form-group mb-4">
+          <label class="form-label fw-700 text-xs text-muted mb-1">SUSPENSION REASON / INTERNAL AUDIT NOTES</label>
+          <textarea class="form-textarea" rows="3" formControlName="reason" placeholder="e.g. Non-payment of invoice #INV-2026, violation of terms, request by client..."></textarea>
+        </div>
+
+        <div class="modal-actions-clean d-flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary" (click)="suspendModalOpen.set(false)">Cancel</button>
+          <button type="submit" class="btn btn-danger" [disabled]="actionLoading()">
+            @if (actionLoading()) {
+              <span class="material-symbols-outlined spin-icon">progress_activity</span>
+              <span>Suspending...</span>
+            } @else {
+              <span>Confirm Suspension</span>
+            }
+          </button>
+        </div>
+      </form>
+    }
+  </ss-modal>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: REACTIVATE SUBSCRIPTION                                             -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <ss-modal
+    [open]="reactivateModalOpen()"
+    title="Reactivate Company Subscription"
+    size="md"
+    (closed)="reactivateModalOpen.set(false)">
+    @if (targetSubscriber(); as target) {
+      <div class="modal-alert modal-alert-info mb-4">
+        <div class="alert-icon-box">
+          <span class="material-symbols-outlined">restart_alt</span>
+        </div>
+        <div>
+          Reactivate subscription for <strong>{{ target.orgName }}</strong>. This will restore full creation access for their allocated plan ({{ target.planDisplayName }}).
+        </div>
+      </div>
+
+      <form [formGroup]="reactivateForm" (ngSubmit)="submitReactivate()">
+        <div class="form-group mb-3">
+          <label class="form-label fw-700 text-xs text-muted mb-1">NEW VALIDITY END DATE <span class="text-danger">*</span></label>
+          <input type="date" class="form-control" formControlName="newEndDate" />
+        </div>
+
+        <div class="form-group mb-4">
+          <label class="form-label fw-700 text-xs text-muted mb-1">REACTIVATION NOTES</label>
+          <textarea class="form-textarea" rows="2" formControlName="notes" placeholder="e.g. Payment verified, resolved dispute..."></textarea>
+        </div>
+
+        <div class="modal-actions-clean d-flex justify-end gap-2">
+          <button type="button" class="btn btn-secondary" (click)="reactivateModalOpen.set(false)">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="reactivateForm.invalid || actionLoading()">
+            @if (actionLoading()) {
+              <span class="material-symbols-outlined spin-icon">progress_activity</span>
+              <span>Reactivating...</span>
+            } @else {
+              <span>Confirm Reactivation</span>
+            }
+          </button>
+        </div>
+      </form>
+    }
+  </ss-modal>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: TENANT HISTORY & INVOICES                                          -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <ss-modal
+    [open]="historyModalOpen()"
+    [title]="(targetSubscriber()?.orgName || 'Tenant') + ' — History & Invoices'"
+    size="lg"
+    (closed)="historyModalOpen.set(false)">
+    
+    <div class="history-subtabs">
+      <button [class.active]="historySubTab() === 'subs'" (click)="historySubTab.set('subs')">
+        <span class="material-symbols-outlined fs-16 me-1">history</span>
+        <span>Subscription Changes ({{ historySubs().length }})</span>
+      </button>
+      <button [class.active]="historySubTab() === 'invoices'" (click)="historySubTab.set('invoices')">
+        <span class="material-symbols-outlined fs-16 me-1">receipt_long</span>
+        <span>Billing Invoices ({{ historyInvoices().length }})</span>
+      </button>
+    </div>
+
+    @if (historyLoading()) {
+      <div class="p-4">
+        <ss-skeleton height="42px" width="100%" class="mb-2"></ss-skeleton>
+        <ss-skeleton height="42px" width="100%" class="mb-2"></ss-skeleton>
+        <ss-skeleton height="42px" width="100%"></ss-skeleton>
+      </div>
+    } @else if (historySubTab() === 'subs') {
+      @if (historySubs().length > 0) {
+        <div class="table-responsive">
+          <table class="ss-table align-middle">
+            <thead>
+              <tr>
+                <th>Plan Name</th>
+                <th>Status</th>
+                <th>Start Date</th>
+                <th>End / Trial Date</th>
+                <th>Assigned On</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of historySubs(); track h.id) {
+                <tr>
+                  <td class="fw-700 text-sm">{{ h.planDisplayName || h.planName }}</td>
+                  <td><ss-badge [status]="h.status"></ss-badge></td>
+                  <td class="text-xs">{{ h.startDate | ssDate }}</td>
+                  <td class="text-xs">{{ (h.endDate || h.trialEndsAt) | ssDate }}</td>
+                  <td class="text-xs text-muted">{{ h.createdAt | ssDate }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty-invoices-box p-5">
+          <div class="empty-icon-circle">
+            <span class="material-symbols-outlined">history</span>
+          </div>
+          <p class="text-sm fw-600 text-muted">No subscription history entries recorded.</p>
+        </div>
+      }
+    } @else {
+      @if (historyInvoices().length > 0) {
+        <div class="table-responsive">
+          <table class="ss-table align-middle">
+            <thead>
+              <tr>
+                <th>Invoice #</th>
+                <th>Plan</th>
+                <th>Cycle</th>
+                <th>Period</th>
+                <th>Amount</th>
+                <th>Payment Ref</th>
+                <th>Status</th>
+                <th>Created By</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (inv of historyInvoices(); track inv.id) {
+                <tr>
+                  <td>
+                    <span class="invoice-number-chip">{{ inv.invoiceNumber || ('#INV-' + inv.id) }}</span>
+                  </td>
+                  <td><span class="fw-600 text-sm">{{ inv.planName }}</span></td>
+                  <td><span class="text-xs badge badge-neutral">{{ inv.billingCycle }}</span></td>
+                  <td class="text-xs text-muted">{{ inv.periodStart | ssDate }} – {{ inv.periodEnd | ssDate }}</td>
+                  <td class="fw-700 text-sm amount-highlight">{{ inv.amount | inrFormat }}</td>
+                  <td>
+                    @if (inv.paymentReference) {
+                      <span class="payment-ref-chip font-mono" title="{{ inv.paymentMethod || 'MANUAL' }}">{{ inv.paymentReference }}</span>
+                    } @else {
+                      <span class="text-muted text-xs italic">—</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="badge" [class.badge-success]="inv.status === 'PAID'" [class.badge-warning]="inv.status === 'PENDING'">
+                      <span class="badge-dot"></span>
+                      {{ inv.status }}
+                    </span>
+                  </td>
+                  <td class="text-xs text-muted">{{ inv.createdByName || 'System' }}</td>
+                  <td class="text-xs text-muted">{{ inv.createdAt | ssDate }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty-invoices-box p-5">
+          <div class="empty-icon-circle">
+            <span class="material-symbols-outlined">receipt_long</span>
+          </div>
+          <p class="text-sm fw-600 text-muted">No billing invoices found for this organization.</p>
+        </div>
+      }
+    }
+  </ss-modal>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: CREATE / EDIT TIER PLAN                                            -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <ss-modal
+    [open]="planModalOpen()"
+    [title]="isEditingPlan() ? 'Edit Subscription Plan' : 'Create New Subscription Plan'"
+    size="md"
+    (closed)="planModalOpen.set(false)">
+    <form [formGroup]="planForm" (ngSubmit)="submitPlan()">
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label fw-700 text-xs text-muted mb-1">PLAN CODE / SYSTEM NAME *</label>
+          <input type="text" class="form-control" formControlName="name" placeholder="e.g. ENTERPRISE_PRO" />
+        </div>
+        <div class="form-group">
+          <label class="form-label fw-700 text-xs text-muted mb-1">DISPLAY NAME *</label>
+          <input type="text" class="form-control" formControlName="displayName" placeholder="e.g. Enterprise Pro" />
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label fw-700 text-xs text-muted mb-1">MONTHLY PRICE (₹) *</label>
+          <input type="number" class="form-control" formControlName="priceMonthly" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label fw-700 text-xs text-muted mb-1">YEARLY PRICE (₹) *</label>
+          <input type="number" class="form-control" formControlName="priceYearly" />
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label fw-700 text-xs text-muted mb-1">MAX PROJECTS ALLOWED *</label>
+          <input type="number" class="form-control" formControlName="maxProjects" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label fw-700 text-xs text-muted mb-1">MAX WORKFORCE PERSONNEL *</label>
+          <input type="number" class="form-control" formControlName="maxEmployees" />
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label fw-700 text-xs text-muted mb-1">STORAGE QUOTA (MB) *</label>
+          <input type="number" class="form-control" formControlName="maxStorageMB" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label fw-700 text-xs text-muted mb-1">TRIAL PERIOD (DAYS) *</label>
+          <input type="number" class="form-control" formControlName="trialDays" />
+        </div>
+      </div>
+
+      <div class="form-group mb-3">
+        <label class="form-label fw-700 text-xs text-muted mb-1">BILLING CYCLE *</label>
+        <ss-custom-select
+          formControlName="billingCycle"
+          [options]="billingCycleOptions"
+          placeholder="Select cycle"
+          icon="sync"
+          [allowEmptyOption]="false"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group mb-3">
+        <div class="d-flex align-center justify-between mb-1">
+          <label class="form-label fw-700 text-xs text-muted">PLAN INCLUDED FEATURES (ACCESS CONTROL) *</label>
+          <span class="text-xs text-brand fw-600">{{ selectedPlanFeatures().length }} features selected</span>
+        </div>
+        <p class="text-xs text-muted mb-2">Check the platform features that companies on this tier are licensed to use.</p>
+        <div class="feature-matrix-grid">
+          @for (f of registeredFeatures(); track f.key) {
+            <label class="feature-matrix-chip" [class.checked]="isPlanFeatureSelected(f.key)" (click)="$event.preventDefault(); togglePlanFeature(f.key)">
+              <input type="checkbox" [checked]="isPlanFeatureSelected(f.key)" (click)="$event.stopPropagation()" (change)="togglePlanFeature(f.key)" />
+              <div class="chip-content">
+                <div class="chip-title">
+                  <span class="chip-name">{{ f.name }}</span>
+                  <span class="category-tag">{{ f.category }}</span>
+                </div>
+                <div class="chip-key"><code>{{ f.key }}</code></div>
+              </div>
+            </label>
+          }
+        </div>
+      </div>
+
+      <div class="form-group mb-4">
+        <label class="d-flex align-center gap-2 cursor-pointer">
+          <input type="checkbox" formControlName="isActive" />
+          <span class="fw-700 text-sm">Available for contractor assignment</span>
+        </label>
+      </div>
+
+      <div class="modal-actions-clean mt-6 d-flex align-center justify-between gap-2">
+        @if (isEditingPlan()) {
+          <button type="button" class="btn btn-secondary text-danger" (click)="initiateDeleteFromEdit()">
+            <span class="material-symbols-outlined">delete</span>
+            <span>Delete Plan</span>
+          </button>
+        } @else {
+          <div></div>
+        }
+        <div class="d-flex align-center gap-2">
+          <button type="button" class="btn btn-secondary" (click)="planModalOpen.set(false)">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="planForm.invalid || actionLoading()">
+            <span>{{ isEditingPlan() ? 'Save Changes' : 'Create Plan' }}</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </ss-modal>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: DELETE SUBSCRIPTION PLAN CONFIRMATION                              -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <ss-modal
+    [open]="deletePlanModalOpen()"
+    title="Delete Subscription Tier Plan"
+    size="md"
+    (closed)="deletePlanModalOpen.set(false)">
+    @if (planToDelete(); as plan) {
+      <div class="modal-alert modal-alert-danger mb-4">
+        <div class="alert-icon-box">
+          <span class="material-symbols-outlined">warning</span>
+        </div>
+        <div>
+          <div class="fw-700 text-sm mb-1">Permanently Delete Plan</div>
+          <p class="text-xs">Are you sure you want to delete <strong>{{ plan.displayName }}</strong> (<code>{{ plan.name }}</code>)?</p>
+        </div>
+      </div>
+
+      @if (plan.subscriberCount > 0) {
+        <div class="modal-alert modal-alert-warning mb-4">
+          <div class="alert-icon-box">
+            <span class="material-symbols-outlined">group</span>
+          </div>
+          <div class="text-xs">
+            <strong>Active Subscribers Protection:</strong> This plan is currently assigned to <strong>{{ plan.subscriberCount }} active tenant(s)</strong>.
+            You cannot delete this tier plan while companies are actively subscribed to it. Please reassign those tenants to another subscription tier first.
+          </div>
+        </div>
+      }
+
+      <div class="modal-target-summary mb-4">
+        <div class="d-flex align-center justify-between text-xs mb-2">
+          <span class="text-muted">Monthly Rate:</span>
+          <strong class="text-primary">{{ plan.priceMonthly | inrFormat }}</strong>
+        </div>
+        <div class="d-flex align-center justify-between text-xs mb-2">
+          <span class="text-muted">Resource Quotas:</span>
+          <span class="text-primary fw-600">Max {{ plan.maxProjects }} Projects • {{ plan.maxEmployees }} Workforce • {{ plan.maxStorageMB }} MB</span>
+        </div>
+        <div class="d-flex align-center justify-between text-xs pt-2 border-top">
+          <span class="text-muted">Current Active Tenants:</span>
+          <span [class.text-danger]="plan.subscriberCount > 0" class="fw-700">{{ plan.subscriberCount }} active tenant(s)</span>
+        </div>
+      </div>
+
+      <div class="modal-actions-clean d-flex justify-end gap-2">
+        <button type="button" class="btn btn-secondary" (click)="deletePlanModalOpen.set(false)">Cancel</button>
+        <button 
+          type="button" 
+          class="btn btn-danger" 
+          [disabled]="actionLoading() || plan.subscriberCount > 0" 
+          (click)="executeDeletePlan()">
+          @if (actionLoading()) {
+            <span class="material-symbols-outlined spin-icon">progress_activity</span>
+            <span>Deleting...</span>
+          } @else {
+            <span class="material-symbols-outlined">delete</span>
+            <span>Confirm Delete</span>
+          }
+        </button>
+      </div>
+    }
+  </ss-modal>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: CREATE / EDIT PLATFORM FEATURE                                     -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <ss-modal
+    [open]="featureModalOpen()"
+    [title]="isEditingFeature() ? 'Edit Platform Feature' : 'Register New Platform Feature'"
+    size="md"
+    (closed)="featureModalOpen.set(false)">
+    <form [formGroup]="featureForm" (ngSubmit)="submitFeature()">
+      <div class="form-group mb-3">
+        <label class="form-label fw-700 text-xs text-muted mb-1">FEATURE SYSTEM KEY *</label>
+        <input 
+          type="text" 
+          class="form-control" 
+          formControlName="key" 
+          [readonly]="isEditingFeature()"
+          placeholder="e.g. materials, reports, documents, api" 
+        />
+        <span class="text-xs text-muted mt-1 d-block">Unique canonical identifier used in backend <code>RequireFeature</code> filters and route guards.</span>
+      </div>
+
+      <div class="form-group mb-3">
+        <label class="form-label fw-700 text-xs text-muted mb-1">FEATURE DISPLAY NAME *</label>
+        <input type="text" class="form-control" formControlName="name" placeholder="e.g. Materials & Inventory Management" />
+      </div>
+
+      <div class="form-group mb-3">
+        <label class="form-label fw-700 text-xs text-muted mb-1">CATEGORY *</label>
+        <ss-custom-select
+          formControlName="category"
+          [options]="categoryOptions"
+          placeholder="Select category"
+          icon="category"
+          [allowEmptyOption]="false"
+        ></ss-custom-select>
+      </div>
+
+      <div class="form-group mb-3">
+        <label class="form-label fw-700 text-xs text-muted mb-1">DESCRIPTION</label>
+        <textarea class="form-textarea" rows="2" formControlName="description" placeholder="Short description of what this module provides..."></textarea>
+      </div>
+
+      <div class="form-group mb-4">
+        <label class="d-flex align-center gap-2 cursor-pointer">
+          <input type="checkbox" formControlName="isActive" />
+          <span class="fw-700 text-sm">Feature is active and available for plan assignment</span>
+        </label>
+      </div>
+
+      <div class="modal-actions-clean mt-6 d-flex align-center justify-end gap-2">
+        <button type="button" class="btn btn-secondary" (click)="featureModalOpen.set(false)">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="featureForm.invalid || actionLoading()">
+          <span>{{ isEditingFeature() ? 'Save Changes' : 'Register Feature' }}</span>
+        </button>
+      </div>
+    </form>
+  </ss-modal>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- MODAL: DELETE PLATFORM FEATURE CONFIRMATION                               -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <ss-modal
+    [open]="deleteFeatureModalOpen()"
+    title="Delete Platform Feature"
+    size="md"
+    (closed)="deleteFeatureModalOpen.set(false)">
+    @if (featureToDelete(); as feat) {
+      <div class="modal-alert modal-alert-danger mb-4">
+        <div class="alert-icon-box">
+          <span class="material-symbols-outlined">warning</span>
+        </div>
+        <div>
+          <div class="fw-700 text-sm mb-1">Delete Platform Feature</div>
+          <p class="text-xs">Are you sure you want to delete <strong>{{ feat.name }}</strong> (<code>{{ feat.key }}</code>)?</p>
+        </div>
+      </div>
+      <p class="text-xs text-muted mb-4">If this feature is currently assigned to existing tier plans, deletion will be blocked by backend dependency validation.</p>
+
+      <div class="modal-actions-clean d-flex justify-end gap-2">
+        <button type="button" class="btn btn-secondary" (click)="deleteFeatureModalOpen.set(false)">Cancel</button>
+        <button type="button" class="btn btn-danger" [disabled]="actionLoading()" (click)="executeDeleteFeature()">
+          @if (actionLoading()) {
+            <span class="material-symbols-outlined spin-icon">progress_activity</span>
+            <span>Deleting...</span>
+          } @else {
+            <span class="material-symbols-outlined">delete</span>
+            <span>Confirm Delete</span>
+          }
+        </button>
+      </div>
+    }
+  </ss-modal>
+
+</div>

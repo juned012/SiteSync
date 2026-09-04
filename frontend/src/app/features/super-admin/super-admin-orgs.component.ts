@@ -225,12 +225,20 @@ import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
     .header-filters-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1; }
     .search-box { width: 280px; }
     .filter-pills-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .filter-pill { display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; height: 36px; border-radius: var(--r-full); font-size: 12.5px; font-weight: 600; background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease;
+    .filter-pill { display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; height: 36px; border-radius: var(--r-full); font-size: 12.5px; font-weight: 600; background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0;
       &:hover { background: var(--brand-amber-subtle); color: var(--brand-amber); border-color: var(--brand-amber-border); }
       &.active { background: var(--brand-amber-subtle); border-color: var(--brand-amber-border); color: var(--brand-amber); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
     }
+    .table-container { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .ss-table { min-width: 680px; }
     .text-xs { font-size: 11px; }
     .justify-end { justify-content: flex-end; }
+
+    @media (max-width: 640px) {
+      .header-filters-left { flex-direction: column; align-items: stretch; width: 100%; }
+      .search-box { width: 100%; }
+      .filter-pills-row { overflow-x: auto; flex-wrap: nowrap; width: 100%; padding-bottom: 4px; }
+    }
   `]
 })
 export class SuperAdminOrgsComponent implements OnInit {

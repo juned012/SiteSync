@@ -22,11 +22,16 @@ public class ExpenseService : IExpenseService
 {
     private readonly IExpenseRepository _expenses;
     private readonly IAuditLogRepository _audit;
+    private readonly ISubscriptionEnforcementService _enforcement;
 
-    public ExpenseService(IExpenseRepository expenses, IAuditLogRepository audit)
+    public ExpenseService(
+        IExpenseRepository expenses,
+        IAuditLogRepository audit,
+        ISubscriptionEnforcementService enforcement)
     {
         _expenses = expenses;
         _audit = audit;
+        _enforcement = enforcement;
     }
 
     public async Task<(IEnumerable<ExpenseResponseDto> Items, int Total)> GetAllAsync(ExpenseFilterDto filter, ICurrentUserService currentUser)
@@ -48,6 +53,11 @@ public class ExpenseService : IExpenseService
     public async Task<ExpenseResponseDto> CreateAsync(CreateExpenseDto dto, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceFeatureAccessAsync(orgId, "expenses");
+        }
 
         var expense = new Expense
         {
@@ -85,6 +95,11 @@ public class ExpenseService : IExpenseService
     {
         var expense = await _expenses.GetByIdAsync(id) ?? throw new NotFoundException("Expense", id);
         ResourceGuard.EnsureOrgAccess(expense.OrgId, currentUser, "expense");
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(expense.OrgId);
+        }
 
         var diffs = new Dictionary<string, object>();
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "ProjectId", expense.ProjectId, dto.ProjectId);
@@ -124,6 +139,11 @@ public class ExpenseService : IExpenseService
     {
         var expense = await _expenses.GetByIdAsync(id) ?? throw new NotFoundException("Expense", id);
         ResourceGuard.EnsureOrgAccess(expense.OrgId, currentUser, "expense");
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(expense.OrgId);
+        }
 
         await _expenses.DeleteAsync(id);
 

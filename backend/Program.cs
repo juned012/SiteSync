@@ -191,6 +191,12 @@ builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 
+// Subscription Enforcement (centralized quota checking for all resource operations)
+builder.Services.AddScoped<ISubscriptionEnforcementService, SubscriptionEnforcementService>();
+
+// Background Services
+builder.Services.AddHostedService<SubscriptionExpirationService>();
+
 // ══════════════════════════════════════════════════════════════
 //  BUILD APP
 // ══════════════════════════════════════════════════════════════

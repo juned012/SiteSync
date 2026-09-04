@@ -1,9 +1,9 @@
-// src/app/features/settings/settings.component.ts
 import {
   Component,
   OnInit,
   inject,
   signal,
+  computed,
   ChangeDetectionStrategy,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
@@ -14,6 +14,8 @@ import { ToastService } from "../../shared/components/ui.components";
 import {
   OrganizationResponseDto,
   SubscriptionResponseDto,
+  SubscriptionUsageDto,
+  BillingInvoiceDto,
   UserResponseDto,
   UpdateOrganizationDto,
   UpdateUserDto,
@@ -26,6 +28,7 @@ import {
   SkeletonComponent,
   SsPhoneInputComponent,
 } from "../../shared/components/ui.components";
+import { RouterLink } from "@angular/router";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
 import { strongPasswordValidator } from "../../core/utils/password.validator";
 
@@ -35,6 +38,7 @@ import { strongPasswordValidator } from "../../core/utils/password.validator";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
+    RouterLink,
     ReactiveFormsModule,
     AvatarComponent,
     BadgeComponent,
@@ -42,6 +46,7 @@ import { strongPasswordValidator } from "../../core/utils/password.validator";
     EmptyStateComponent,
     SkeletonComponent,
     SsDatePipe,
+    InrFormatPipe,
     SsPhoneInputComponent,
   ],
   templateUrl: "./settings.component.html",
@@ -62,7 +67,39 @@ export class SettingsComponent implements OnInit {
 
   orgData = signal<OrganizationResponseDto | null>(null);
   subData = signal<SubscriptionResponseDto | null>(null);
+  usageData = signal<SubscriptionUsageDto | null>(null);
+  billingHistory = signal<BillingInvoiceDto[]>([]);
+  subscriptionHistory = signal<SubscriptionResponseDto[]>([]);
+  historySubTab = signal<"invoices" | "timeline">("invoices");
   userData = signal<UserResponseDto | null>(null);
+
+  storageUsagePercent = computed(() => {
+    const u = this.usageData();
+    if (!u || !u.maxStorageMB) return 0;
+    const usedMB = (u.currentStorageBytes || 0) / (1024 * 1024);
+    return Math.min(100, Math.round((usedMB / u.maxStorageMB) * 100));
+  });
+
+  storageUsedMB = computed(() => {
+    const u = this.usageData();
+    if (!u) return 0;
+    return Number(((u.currentStorageBytes || 0) / (1024 * 1024)).toFixed(1));
+  });
+
+  parsedFeatures = computed<string[]>(() => {
+    const u = this.usageData();
+    const raw = u?.features || this.subData()?.planFeatures;
+    if (!raw) return [];
+    try {
+      if (raw.trim().startsWith('[')) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr.map((f: any) => String(f).trim()).filter(Boolean);
+      }
+      return raw.split(',').map((f: string) => f.trim()).filter(Boolean);
+    } catch {
+      return raw.split(',').map((f: string) => f.trim()).filter(Boolean);
+    }
+  });
 
   // Forms
   companyForm = this.fb.group({
@@ -116,6 +153,18 @@ export class SettingsComponent implements OnInit {
 
       this.subSvc.getMySubscription().subscribe({
         next: (sub) => this.subData.set(sub),
+      });
+
+      this.subSvc.getMyUsage().subscribe({
+        next: (usage) => this.usageData.set(usage),
+      });
+
+      this.subSvc.getMyBillingHistory().subscribe({
+        next: (invoices) => this.billingHistory.set(invoices || []),
+      });
+
+      this.subSvc.getMySubscriptionHistory().subscribe({
+        next: (history) => this.subscriptionHistory.set(history || []),
       });
     }
 
@@ -240,5 +289,22 @@ export class SettingsComponent implements OnInit {
           this.toast.error(err?.error?.message || "Incorrect current password.");
         },
       });
+  }
+
+  cancellingDowngrade = signal(false);
+
+  cancelDowngrade() {
+    this.cancellingDowngrade.set(true);
+    this.subSvc.cancelScheduledDowngrade().subscribe({
+      next: () => {
+        this.cancellingDowngrade.set(false);
+        this.toast.success("Scheduled downgrade cancelled. Your current plan will renew normally.");
+        this.loadData();
+      },
+      error: (err: any) => {
+        this.cancellingDowngrade.set(false);
+        this.toast.error(err?.error?.message || "Failed to cancel scheduled downgrade.");
+      },
+    });
   }
 }

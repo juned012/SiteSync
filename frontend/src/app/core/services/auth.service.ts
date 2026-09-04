@@ -133,6 +133,7 @@ export class AuthService {
     }
     this._user.set(null);
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem('ss_sub_cache');
     this.router.navigate(['/login'], { replaceUrl: true });
   }
 

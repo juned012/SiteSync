@@ -30,11 +30,64 @@ public class Subscription
     public DateTime StartDate { get; set; }
     public DateTime? EndDate { get; set; }
     public DateTime? TrialEndsAt { get; set; }
+    public int? ScheduledDowngradePlanId { get; set; }
+    public DateTime? ScheduledDowngradeAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
     // Joined
     public string? OrgName { get; set; }
+    public string? AdminName { get; set; }
     public string? PlanName { get; set; }
     public string? PlanDisplayName { get; set; }
+    public string? ScheduledDowngradePlanName { get; set; }
+    public string? ScheduledDowngradePlanDisplayName { get; set; }
+    public decimal? PlanPriceMonthly { get; set; }
+    public decimal? PlanPriceYearly { get; set; }
+    public int? PlanMaxProjects { get; set; }
+    public int? PlanMaxEmployees { get; set; }
+    public int? PlanMaxStorageMB { get; set; }
+    public string? PlanFeatures { get; set; }
+
+    // Computed usage (joined from project/user counts)
+    public int CurrentProjects { get; set; }
+    public int CurrentEmployees { get; set; }
 }
+
+public class BillingInvoice
+{
+    public int Id { get; set; }
+    public int OrgId { get; set; }
+    public int? SubscriptionId { get; set; }
+    public string? InvoiceNumber { get; set; }
+    public int PlanId { get; set; }
+    public string PlanName { get; set; } = string.Empty;
+    public string BillingCycle { get; set; } = "MONTHLY";
+    public decimal Amount { get; set; }
+    public string Currency { get; set; } = "INR";
+    public string Status { get; set; } = "PAID";
+    public string? PaymentReference { get; set; }
+    public string? PaymentMethod { get; set; }
+    public DateTime PeriodStart { get; set; }
+    public DateTime? PeriodEnd { get; set; }
+    public string? Notes { get; set; }
+    public int? CreatedBy { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    // Joined
+    public string? OrgName { get; set; }
+    public string? CreatedByName { get; set; }
+}
+
+public class SubscriptionFeature
+{
+    public int Id { get; set; }
+    public string Key { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string Category { get; set; } = "operations";
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+

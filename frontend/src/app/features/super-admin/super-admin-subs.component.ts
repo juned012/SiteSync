@@ -4,24 +4,39 @@ import {
   OnInit,
   inject,
   signal,
+  computed,
   ChangeDetectionStrategy,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
+import { ReactiveFormsModule, FormsModule, FormBuilder, Validators } from "@angular/forms";
 import { SubscriptionService } from "../../core/services/api.services";
 import { ToastService } from "../../shared/components/ui.components";
 import {
   SubscriptionPlanResponseDto,
   CreateSubscriptionPlanDto,
   UpdateSubscriptionPlanDto,
+  SubscriptionDetailDto,
+  PlatformAnalyticsDto,
+  SubscriptionResponseDto,
+  BillingInvoiceDto,
+  AdminChangeSubscriptionDto,
+  AdminSuspendDto,
+  AdminReactivateDto,
+  SubscriptionFeatureDto,
+  CreateSubscriptionFeatureDto,
+  UpdateSubscriptionFeatureDto,
 } from "../../core/models/domain.models";
 import {
   BadgeComponent,
   ModalComponent,
   EmptyStateComponent,
   SkeletonComponent,
+  KpiCardComponent,
+  AvatarComponent,
+  CustomSelectComponent,
+  CustomSelectOption,
 } from "../../shared/components/ui.components";
-import { InrFormatPipe } from "../../shared/pipes/format.pipe";
+import { InrFormatPipe, SsDatePipe, getLocalDateString } from "../../shared/pipes/format.pipe";
 
 @Component({
   selector: "ss-super-admin-subs",
@@ -30,194 +45,110 @@ import { InrFormatPipe } from "../../shared/pipes/format.pipe";
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    FormsModule,
     ModalComponent,
     SkeletonComponent,
+    EmptyStateComponent,
+    BadgeComponent,
+    KpiCardComponent,
+    AvatarComponent,
+    CustomSelectComponent,
     InrFormatPipe,
+    SsDatePipe,
   ],
-  template: `
-    <div class="subs-page animate-page">
-      <!-- Header -->
-      <div class="page-actions-header">
-        <div>
-          <h3 class="fw-800 text-lg">Subscription Tier Plans</h3>
-          <p class="text-xs text-muted">Configure SaaS pricing tiers, project quotas, and workforce limits.</p>
-        </div>
-
-        <button class="btn btn-primary" (click)="openCreateModal()">
-          <span class="material-symbols-outlined">add_card</span>
-          <span>Create New Plan</span>
-        </button>
-      </div>
-
-      <!-- Loading State -->
-      @if (loading()) {
-        <div class="plans-grid">
-          @for (i of [1, 2, 3]; track i) {
-            <div class="ss-card">
-              <ss-skeleton height="28px" width="60%" class="mb-3"></ss-skeleton>
-              <ss-skeleton height="36px" width="40%" class="mb-4"></ss-skeleton>
-              <ss-skeleton height="80px" width="100%"></ss-skeleton>
-            </div>
-          }
-        </div>
-      }
-
-      <!-- Plans Grid -->
-      @if (!loading() && plans().length > 0) {
-        <div class="plans-grid">
-          @for (p of plans(); track p.id) {
-            <div class="ss-card plan-card" [class.popular]="p.name.includes('Pro')">
-              <div class="d-flex justify-between align-center mb-2">
-                <span class="plan-name">{{ p.displayName || p.name }}</span>
-                <span class="badge" [class.badge-success]="p.isActive" [class.badge-neutral]="!p.isActive">
-                  {{ p.isActive ? 'Active Plan' : 'Archived' }}
-                </span>
-              </div>
-
-              <div class="plan-price-row">
-                <span class="plan-price">{{ p.priceMonthly | inrFormat }}</span>
-                <span class="plan-cycle">/ month</span>
-              </div>
-
-              <p class="plan-desc text-xs text-muted mb-4">{{ p.features || 'Complete contractor access tier' }}</p>
-
-              <div class="plan-features-list">
-                <div class="feat-item">
-                  <span class="material-symbols-outlined check-icon">check</span>
-                  <span>Up to <strong>{{ p.maxProjects }} Projects</strong></span>
-                </div>
-                <div class="feat-item">
-                  <span class="material-symbols-outlined check-icon">check</span>
-                  <span>Up to <strong>{{ p.maxEmployees }} Workforce Users</strong></span>
-                </div>
-                <div class="feat-item">
-                  <span class="material-symbols-outlined check-icon">check</span>
-                  <span>Storage: <strong>{{ p.maxStorageMB }} MB</strong></span>
-                </div>
-                <div class="feat-item">
-                  <span class="material-symbols-outlined check-icon">check</span>
-                  <span>Trial Period: <strong>{{ p.trialDays }} Days</strong></span>
-                </div>
-              </div>
-
-              <div class="plan-card-footer mt-6">
-                <button class="btn btn-secondary w-full" (click)="openEditModal(p)">
-                  <span class="material-symbols-outlined">edit</span>
-                  <span>Edit Plan Limits</span>
-                </button>
-              </div>
-            </div>
-          }
-        </div>
-      }
-
-      <!-- Create / Edit Plan Modal -->
-      <ss-modal [open]="modalOpen()" [title]="isEditing() ? 'Edit Subscription Plan' : 'Create New Subscription Plan'" size="md" (closed)="modalOpen.set(false)">
-        <form [formGroup]="planForm" (ngSubmit)="submitPlan()">
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label>Plan Code / System Name *</label>
-              <input type="text" class="form-control" formControlName="name" placeholder="e.g. ENTERPRISE_PRO" />
-            </div>
-            <div class="form-group">
-              <label>Display Name *</label>
-              <input type="text" class="form-control" formControlName="displayName" placeholder="e.g. Enterprise Pro" />
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label>Monthly Price (₹) *</label>
-              <input type="number" class="form-control" formControlName="priceMonthly" />
-            </div>
-
-            <div class="form-group">
-              <label>Yearly Price (₹) *</label>
-              <input type="number" class="form-control" formControlName="priceYearly" />
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label>Max Projects Allowed *</label>
-              <input type="number" class="form-control" formControlName="maxProjects" />
-            </div>
-
-            <div class="form-group">
-              <label>Max Workforce Users *</label>
-              <input type="number" class="form-control" formControlName="maxEmployees" />
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label>Storage Quota (MB) *</label>
-              <input type="number" class="form-control" formControlName="maxStorageMB" />
-            </div>
-
-            <div class="form-group">
-              <label>Trial Period (Days) *</label>
-              <input type="number" class="form-control" formControlName="trialDays" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>Features Bullet List</label>
-            <textarea class="form-textarea" rows="2" formControlName="features"></textarea>
-          </div>
-
-          <div class="form-group">
-            <label class="d-flex align-center gap-2 cursor-pointer">
-              <input type="checkbox" formControlName="isActive" />
-              <span>Available for public contractor assignment</span>
-            </label>
-          </div>
-
-          <div class="modal-actions-clean mt-6">
-            <button type="button" class="btn btn-secondary" (click)="modalOpen.set(false)">Cancel</button>
-            <button type="submit" class="btn btn-primary" [disabled]="planForm.invalid || actionLoading()">
-              <span>{{ isEditing() ? 'Save Changes' : 'Create Plan' }}</span>
-            </button>
-          </div>
-        </form>
-      </ss-modal>
-    </div>
-  `,
-  styles: [`
-    .subs-page { display: flex; flex-direction: column; gap: 20px; }
-    .page-actions-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .plans-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
-    .plan-card { display: flex; flex-direction: column; padding: 24px; border-radius: var(--r-xl);
-      &.popular { border-color: var(--brand-amber-border); background: var(--brand-amber-subtle); }
-    }
-    .plan-name { font-size: 18px; font-weight: 800; color: var(--text-primary); }
-    .plan-price-row { display: flex; align-items: baseline; gap: 6px; margin: 12px 0 6px; }
-    .plan-price { font-size: 28px; font-weight: 800; color: var(--text-primary); }
-    .plan-cycle { font-size: 13px; color: var(--text-muted); }
-    .plan-features-list { display: flex; flex-direction: column; gap: 10px; }
-    .feat-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary);
-      .check-icon { font-size: 16px; color: var(--success); }
-    }
-    .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-    .text-xs { font-size: 11px; }
-    .w-full { width: 100%; }
-    .cursor-pointer { cursor: pointer; }
-  `]
+  templateUrl: "./super-admin-subs.component.html",
+  styleUrl: "./super-admin-subs.component.scss",
 })
 export class SuperAdminSubsComponent implements OnInit {
   private subSvc = inject(SubscriptionService);
   private toast = inject(ToastService);
   private fb = inject(FormBuilder);
 
-  plans = signal<SubscriptionPlanResponseDto[]>([]);
+  // ── Tab & State ─────────────────────────────────────
+  activeTab = signal<"subscribers" | "plans" | "features">("subscribers");
   loading = signal(true);
-  error = signal("");
-
-  modalOpen = signal(false);
-  isEditing = signal(false);
+  subscribersLoading = signal(true);
+  featuresLoading = signal(false);
   actionLoading = signal(false);
-  selectedPlanId = signal<number | null>(null);
 
+  plans = signal<SubscriptionPlanResponseDto[]>([]);
+  subscribers = signal<SubscriptionDetailDto[]>([]);
+  registeredFeatures = signal<SubscriptionFeatureDto[]>([]);
+  selectedPlanFeatures = signal<string[]>([]);
+  analytics = signal<PlatformAnalyticsDto | null>(null);
+
+  // ── Filters ─────────────────────────────────────────
+  searchTerm = signal("");
+  statusFilter = signal<string>("ALL");
+
+  filteredSubscribers = computed(() => {
+    let list = this.subscribers();
+    const query = this.searchTerm().trim().toLowerCase();
+    const status = this.statusFilter();
+
+    if (status !== "ALL") {
+      list = list.filter(
+        (s) => (s.subscriptionStatus || "").toUpperCase() === status.toUpperCase()
+      );
+    }
+
+    if (query) {
+      list = list.filter(
+        (s) =>
+          s.orgName.toLowerCase().includes(query) ||
+          (s.adminName && s.adminName.toLowerCase().includes(query)) ||
+          (s.adminEmail && s.adminEmail.toLowerCase().includes(query)) ||
+          (s.planDisplayName && s.planDisplayName.toLowerCase().includes(query)) ||
+          (s.orgCity && s.orgCity.toLowerCase().includes(query))
+      );
+    }
+
+    return list;
+  });
+
+  // ── Modal States ────────────────────────────────────
+  planModalOpen = signal(false);
+  isEditingPlan = signal(false);
+  selectedPlanId = signal<number | null>(null);
+  deletePlanModalOpen = signal(false);
+  planToDelete = signal<SubscriptionPlanResponseDto | null>(null);
+
+  changePlanModalOpen = signal(false);
+  targetSubscriber = signal<SubscriptionDetailDto | null>(null);
+
+  suspendModalOpen = signal(false);
+  reactivateModalOpen = signal(false);
+
+  historyModalOpen = signal(false);
+  historySubTab = signal<"subs" | "invoices">("subs");
+  historySubs = signal<SubscriptionResponseDto[]>([]);
+  historyInvoices = signal<BillingInvoiceDto[]>([]);
+  historyLoading = signal(false);
+
+  // ── Platform Features Management State ──────────────
+  featureModalOpen = signal(false);
+  isEditingFeature = signal(false);
+  selectedFeatureId = signal<number | null>(null);
+  deleteFeatureModalOpen = signal(false);
+  featureToDelete = signal<SubscriptionFeatureDto | null>(null);
+
+  featureForm = this.fb.group({
+    key: ["", [Validators.required, Validators.pattern(/^[a-z0-9_-]+$/)]],
+    name: ["", [Validators.required]],
+    category: ["operations", [Validators.required]],
+    description: [""],
+    isActive: [true],
+  });
+
+  categoryOptions: CustomSelectOption[] = [
+    { value: "core", label: "Core Workspace", icon: "construction" },
+    { value: "operations", label: "Site Operations", icon: "history_edu" },
+    { value: "finance", label: "Financial & Payroll", icon: "payments" },
+    { value: "governance", label: "Governance & Audit", icon: "history" },
+    { value: "analytics", label: "Analytics & BI", icon: "analytics" },
+  ];
+
+  // ── Forms ───────────────────────────────────────────
   planForm = this.fb.group({
     name: ["", [Validators.required]],
     displayName: ["", [Validators.required]],
@@ -232,8 +163,101 @@ export class SuperAdminSubsComponent implements OnInit {
     isActive: [true],
   });
 
+  changePlanForm = this.fb.group({
+    planId: [0, [Validators.required, Validators.min(1)]],
+    endDate: ["", [Validators.required]],
+    billingCycle: ["MONTHLY", [Validators.required]],
+    customAmount: [null as number | null],
+    paymentReference: [""],
+    confirmDowngrade: [false],
+    notes: [""],
+  });
+
+  suspendForm = this.fb.group({
+    reason: [""],
+  });
+
+  reactivateForm = this.fb.group({
+    newEndDate: ["", [Validators.required]],
+    notes: [""],
+  });
+
+  statusOptions: CustomSelectOption[] = [
+    { value: "ALL", label: "All Statuses", icon: "all_inclusive" },
+    { value: "ACTIVE", label: "Active Only", icon: "verified", badge: "Active", badgeStatus: "ACTIVE" },
+    { value: "TRIAL", label: "In Trial Only", icon: "hourglass_top", badge: "Trial", badgeStatus: "TRIAL" },
+    { value: "EXPIRED", label: "Expired Only", icon: "lock_clock", badge: "Expired", badgeStatus: "EXPIRED" },
+    { value: "SUSPENDED", label: "Suspended Only", icon: "pause_circle", badge: "Suspended", badgeStatus: "SUSPENDED" },
+  ];
+
+  billingCycleOptions: CustomSelectOption[] = [
+    { value: "MONTHLY", label: "Monthly Billing", subtext: "Standard 30-day term", icon: "calendar_today" },
+    { value: "YEARLY", label: "Yearly Billing", subtext: "Annual billing term", icon: "event_repeat" },
+    { value: "CUSTOM", label: "Custom Period", subtext: "Negotiated ad-hoc term", icon: "tune" },
+  ];
+
+  selectedPlanIdSignal = signal<number>(0);
+
+  planSelectOptions = computed<CustomSelectOption[]>(() => {
+    return this.plans().map((p) => ({
+      value: p.id,
+      label: p.displayName || p.name,
+      subtext: `₹${p.priceMonthly.toLocaleString("en-IN")}/mo • Max ${p.maxProjects} Proj, ${p.maxEmployees} Users, ${p.maxStorageMB} MB`,
+      icon: "card_membership",
+      badge: p.isActive ? "Active" : "Archived",
+      badgeStatus: p.isActive ? "ACTIVE" : "EXPIRED",
+    }));
+  });
+
+  // Selected plan in change form (for limit comparison)
+  selectedNewPlan = computed(() => {
+    const planId = this.selectedPlanIdSignal();
+    return this.plans().find((p) => p.id === planId) || null;
+  });
+
+  isDowngradeQuotaRisk = computed(() => {
+    const target = this.targetSubscriber();
+    const newPlan = this.selectedNewPlan();
+    if (!target || !newPlan) return false;
+    return (
+      target.currentProjects > newPlan.maxProjects ||
+      target.currentEmployees > newPlan.maxEmployees
+    );
+  });
+
   ngOnInit() {
+    this.changePlanForm.get("planId")?.valueChanges.subscribe((id) => {
+      this.selectedPlanIdSignal.set(Number(id));
+    });
+    this.loadAll();
+  }
+
+  loadAll() {
+    this.loadAnalytics();
+    this.loadSubscribers();
     this.loadPlans();
+    this.loadFeatures();
+  }
+
+  loadAnalytics() {
+    this.subSvc.getPlatformAnalytics().subscribe({
+      next: (res) => this.analytics.set(res),
+      error: () => {},
+    });
+  }
+
+  loadSubscribers() {
+    this.subscribersLoading.set(true);
+    this.subSvc.getAllSubscriptionsWithDetails().subscribe({
+      next: (subs) => {
+        this.subscribers.set(subs || []);
+        this.subscribersLoading.set(false);
+      },
+      error: (err: any) => {
+        this.toast.error(err?.error?.message || "Failed to load subscribers.");
+        this.subscribersLoading.set(false);
+      },
+    });
   }
 
   loadPlans() {
@@ -244,15 +268,32 @@ export class SuperAdminSubsComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err: any) => {
-        this.error.set(err?.error?.message || "Failed to load plans.");
+        this.toast.error(err?.error?.message || "Failed to load plans.");
         this.loading.set(false);
       },
     });
   }
 
-  openCreateModal() {
-    this.isEditing.set(false);
+  loadFeatures() {
+    this.featuresLoading.set(true);
+    this.subSvc.getFeatures().subscribe({
+      next: (feats) => {
+        this.registeredFeatures.set(feats || []);
+        this.featuresLoading.set(false);
+      },
+      error: (err: any) => {
+        this.toast.error(err?.error?.message || "Failed to load platform features.");
+        this.featuresLoading.set(false);
+      },
+    });
+  }
+
+  // ── Plan CRUD Modals ─────────────────────────────────
+
+  openCreatePlanModal() {
+    this.isEditingPlan.set(false);
     this.selectedPlanId.set(null);
+    this.selectedPlanFeatures.set(["projects", "tasks", "attendance"]);
     this.planForm.reset({
       name: "ENTERPRISE",
       displayName: "Enterprise Tier",
@@ -263,15 +304,20 @@ export class SuperAdminSubsComponent implements OnInit {
       maxEmployees: 100,
       maxStorageMB: 10240,
       trialDays: 14,
-      features: "Unlimited Site Progress Reports, Real-time Stock Movements, CSV/PDF Export",
+      features: "",
       isActive: true,
     });
-    this.modalOpen.set(true);
+    if (this.registeredFeatures().length === 0) {
+      this.loadFeatures();
+    }
+    this.planModalOpen.set(true);
   }
 
-  openEditModal(p: SubscriptionPlanResponseDto) {
-    this.isEditing.set(true);
+  openEditPlanModal(p: SubscriptionPlanResponseDto) {
+    this.isEditingPlan.set(true);
     this.selectedPlanId.set(p.id);
+    const parsed = this.getParsedFeatures(p.features).map((f) => f.toLowerCase().trim());
+    this.selectedPlanFeatures.set(parsed);
     this.planForm.patchValue({
       name: p.name,
       displayName: p.displayName || p.name,
@@ -285,7 +331,24 @@ export class SuperAdminSubsComponent implements OnInit {
       features: p.features || "",
       isActive: p.isActive,
     });
-    this.modalOpen.set(true);
+    if (this.registeredFeatures().length === 0) {
+      this.loadFeatures();
+    }
+    this.planModalOpen.set(true);
+  }
+
+  togglePlanFeature(key: string) {
+    const cur = this.selectedPlanFeatures();
+    const k = key.toLowerCase().trim();
+    if (cur.includes(k)) {
+      this.selectedPlanFeatures.set(cur.filter((x) => x !== k));
+    } else {
+      this.selectedPlanFeatures.set([...cur, k]);
+    }
+  }
+
+  isPlanFeatureSelected(key: string): boolean {
+    return this.selectedPlanFeatures().includes(key.toLowerCase().trim());
   }
 
   submitPlan() {
@@ -293,8 +356,9 @@ export class SuperAdminSubsComponent implements OnInit {
     this.actionLoading.set(true);
 
     const v = this.planForm.value;
+    const featuresJson = JSON.stringify(this.selectedPlanFeatures());
 
-    if (this.isEditing()) {
+    if (this.isEditingPlan()) {
       const updateDto: UpdateSubscriptionPlanDto = {
         name: v.name!,
         displayName: v.displayName!,
@@ -305,14 +369,14 @@ export class SuperAdminSubsComponent implements OnInit {
         maxEmployees: Number(v.maxEmployees),
         maxStorageMB: Number(v.maxStorageMB),
         trialDays: Number(v.trialDays),
-        features: v.features || undefined,
+        features: featuresJson,
         isActive: v.isActive ?? true,
       };
 
       this.subSvc.updatePlan(this.selectedPlanId()!, updateDto).subscribe({
         next: () => {
           this.actionLoading.set(false);
-          this.modalOpen.set(false);
+          this.planModalOpen.set(false);
           this.toast.success("Subscription plan updated ✓");
           this.loadPlans();
         },
@@ -332,13 +396,14 @@ export class SuperAdminSubsComponent implements OnInit {
         maxEmployees: Number(v.maxEmployees),
         maxStorageMB: Number(v.maxStorageMB),
         trialDays: Number(v.trialDays),
-        features: v.features || undefined,
+        features: featuresJson,
+        isActive: v.isActive ?? true,
       };
 
       this.subSvc.createPlan(createDto).subscribe({
         next: () => {
           this.actionLoading.set(false);
-          this.modalOpen.set(false);
+          this.planModalOpen.set(false);
           this.toast.success("New subscription plan created ✓");
           this.loadPlans();
         },
@@ -349,4 +414,334 @@ export class SuperAdminSubsComponent implements OnInit {
       });
     }
   }
+
+  togglePublish(p: SubscriptionPlanResponseDto) {
+    const actionLabel = p.isActive ? "Unpublishing" : "Publishing";
+    this.subSvc.togglePlanPublish(p.id).subscribe({
+      next: (isNowActive) => {
+        p.isActive = isNowActive;
+        this.toast.success(
+          isNowActive
+            ? `Plan '${p.displayName}' is now Published and available for purchase.`
+            : `Plan '${p.displayName}' is now Unpublished (hidden from new customers).`
+        );
+        this.loadPlans();
+      },
+      error: (err: any) => {
+        this.toast.error(err?.error?.message || `Failed to toggle publish status.`);
+      },
+    });
+  }
+
+  // ── Platform Feature Registry Management ─────────────
+
+  openCreateFeatureModal() {
+    this.isEditingFeature.set(false);
+    this.selectedFeatureId.set(null);
+    this.featureForm.reset({
+      key: "",
+      name: "",
+      category: "operations",
+      description: "",
+      isActive: true,
+    });
+    this.featureModalOpen.set(true);
+  }
+
+  openEditFeatureModal(f: SubscriptionFeatureDto) {
+    this.isEditingFeature.set(true);
+    this.selectedFeatureId.set(f.id);
+    this.featureForm.patchValue({
+      key: f.key,
+      name: f.name,
+      category: f.category,
+      description: f.description || "",
+      isActive: f.isActive,
+    });
+    this.featureModalOpen.set(true);
+  }
+
+  submitFeature() {
+    if (this.featureForm.invalid) return;
+    this.actionLoading.set(true);
+    const v = this.featureForm.value;
+
+    if (this.isEditingFeature()) {
+      const updateDto: UpdateSubscriptionFeatureDto = {
+        name: v.name!,
+        description: v.description || undefined,
+        category: v.category!,
+        isActive: v.isActive ?? true,
+      };
+      this.subSvc.updateFeature(this.selectedFeatureId()!, updateDto).subscribe({
+        next: () => {
+          this.actionLoading.set(false);
+          this.featureModalOpen.set(false);
+          this.toast.success("Platform feature updated ✓");
+          this.loadFeatures();
+        },
+        error: (err: any) => {
+          this.actionLoading.set(false);
+          this.toast.error(err?.error?.message || "Failed to update feature.");
+        },
+      });
+    } else {
+      const createDto: CreateSubscriptionFeatureDto = {
+        key: v.key!.toLowerCase().trim(),
+        name: v.name!,
+        description: v.description || undefined,
+        category: v.category!,
+        isActive: v.isActive ?? true,
+      };
+      this.subSvc.createFeature(createDto).subscribe({
+        next: () => {
+          this.actionLoading.set(false);
+          this.featureModalOpen.set(false);
+          this.toast.success("New platform feature registered ✓");
+          this.loadFeatures();
+        },
+        error: (err: any) => {
+          this.actionLoading.set(false);
+          this.toast.error(err?.error?.message || "Failed to create feature.");
+        },
+      });
+    }
+  }
+
+  confirmDeleteFeature(f: SubscriptionFeatureDto) {
+    this.featureToDelete.set(f);
+    this.deleteFeatureModalOpen.set(true);
+  }
+
+  executeDeleteFeature() {
+    const f = this.featureToDelete();
+    if (!f) return;
+    this.actionLoading.set(true);
+
+    this.subSvc.deleteFeature(f.id).subscribe({
+      next: () => {
+        this.actionLoading.set(false);
+        this.deleteFeatureModalOpen.set(false);
+        this.featureToDelete.set(null);
+        this.toast.success(`Feature "${f.name}" deleted successfully ✓`);
+        this.loadFeatures();
+      },
+      error: (err: any) => {
+        this.actionLoading.set(false);
+        this.toast.error(err?.error?.message || "Failed to delete feature. It may still be in use by subscription plans.");
+      },
+    });
+  }
+
+  confirmDeletePlan(plan: SubscriptionPlanResponseDto) {
+    this.planToDelete.set(plan);
+    this.deletePlanModalOpen.set(true);
+  }
+
+  initiateDeleteFromEdit() {
+    const planId = this.selectedPlanId();
+    const plan = this.plans().find((p) => p.id === planId) || null;
+    if (plan) {
+      this.planModalOpen.set(false);
+      this.confirmDeletePlan(plan);
+    }
+  }
+
+  executeDeletePlan() {
+    const plan = this.planToDelete();
+    if (!plan) return;
+
+    this.actionLoading.set(true);
+    this.subSvc.deletePlan(plan.id).subscribe({
+      next: () => {
+        this.actionLoading.set(false);
+        this.deletePlanModalOpen.set(false);
+        this.toast.success(`Subscription plan '${plan.displayName}' deleted ✓`);
+        this.loadPlans();
+      },
+      error: (err: any) => {
+        this.actionLoading.set(false);
+        this.toast.error(err?.error?.message || "Failed to delete subscription plan.");
+      },
+    });
+  }
+
+  // ── Change Plan Modal ────────────────────────────────
+
+  openChangePlanModal(sub: SubscriptionDetailDto) {
+    this.targetSubscriber.set(sub);
+
+    // Default validity to 1 month from now
+    const d = new Date();
+    d.setMonth(d.getMonth() + 1);
+    const defaultDate = getLocalDateString(d);
+
+    this.changePlanForm.reset({
+      planId: sub.planId,
+      endDate: defaultDate,
+      billingCycle: "MONTHLY",
+      customAmount: null,
+      paymentReference: "",
+      confirmDowngrade: false,
+      notes: "",
+    });
+
+    this.selectedPlanIdSignal.set(sub.planId);
+    this.changePlanModalOpen.set(true);
+  }
+
+  setPresetValidity(months: number) {
+    const d = new Date();
+    d.setMonth(d.getMonth() + months);
+    this.changePlanForm.patchValue({
+      endDate: getLocalDateString(d),
+      billingCycle: months >= 12 ? "YEARLY" : "MONTHLY",
+    });
+  }
+
+  submitChangePlan() {
+    if (this.changePlanForm.invalid) return;
+    const target = this.targetSubscriber();
+    if (!target) return;
+
+    this.actionLoading.set(true);
+    const v = this.changePlanForm.value;
+
+    const dto: AdminChangeSubscriptionDto = {
+      orgId: target.orgId,
+      planId: Number(v.planId),
+      endDate: v.endDate ? new Date(v.endDate).toISOString() : undefined,
+      billingCycle: v.billingCycle || "MONTHLY",
+      customAmount: v.customAmount != null ? Number(v.customAmount) : undefined,
+      notes: v.notes || undefined,
+      paymentReference: v.paymentReference?.trim() || undefined,
+      confirmDowngrade: !!v.confirmDowngrade,
+    };
+
+    this.subSvc.adminChangeSubscription(dto).subscribe({
+      next: () => {
+        this.actionLoading.set(false);
+        this.changePlanModalOpen.set(false);
+        this.toast.success(`Subscription updated for ${target.orgName} ✓`);
+        this.loadAll();
+      },
+      error: (err: any) => {
+        this.actionLoading.set(false);
+        this.toast.error(err?.error?.message || "Failed to update subscription.");
+      },
+    });
+  }
+
+  // ── Suspend Modal ────────────────────────────────────
+
+  openSuspendModal(sub: SubscriptionDetailDto) {
+    this.targetSubscriber.set(sub);
+    this.suspendForm.reset({ reason: "" });
+    this.suspendModalOpen.set(true);
+  }
+
+  submitSuspend() {
+    const target = this.targetSubscriber();
+    if (!target) return;
+
+    this.actionLoading.set(true);
+    const dto: AdminSuspendDto = {
+      orgId: target.orgId,
+      reason: this.suspendForm.value.reason || undefined,
+    };
+
+    this.subSvc.adminSuspend(dto).subscribe({
+      next: () => {
+        this.actionLoading.set(false);
+        this.suspendModalOpen.set(false);
+        this.toast.warning(`Subscription suspended for ${target.orgName}`);
+        this.loadAll();
+      },
+      error: (err: any) => {
+        this.actionLoading.set(false);
+        this.toast.error(err?.error?.message || "Failed to suspend subscription.");
+      },
+    });
+  }
+
+  // ── Reactivate Modal ─────────────────────────────────
+
+  openReactivateModal(sub: SubscriptionDetailDto) {
+    this.targetSubscriber.set(sub);
+
+    const d = new Date();
+    d.setMonth(d.getMonth() + 1);
+    this.reactivateForm.reset({
+      newEndDate: getLocalDateString(d),
+      notes: "",
+    });
+
+    this.reactivateModalOpen.set(true);
+  }
+
+  submitReactivate() {
+    const target = this.targetSubscriber();
+    if (!target) return;
+
+    this.actionLoading.set(true);
+    const v = this.reactivateForm.value;
+
+    const dto: AdminReactivateDto = {
+      orgId: target.orgId,
+      newEndDate: v.newEndDate ? new Date(v.newEndDate).toISOString() : undefined,
+      notes: v.notes || undefined,
+    };
+
+    this.subSvc.adminReactivate(dto).subscribe({
+      next: () => {
+        this.actionLoading.set(false);
+        this.reactivateModalOpen.set(false);
+        this.toast.success(`Subscription reactivated for ${target.orgName} ✓`);
+        this.loadAll();
+      },
+      error: (err: any) => {
+        this.actionLoading.set(false);
+        this.toast.error(err?.error?.message || "Failed to reactivate subscription.");
+      },
+    });
+  }
+
+  // ── History & Invoices Modal ─────────────────────────
+
+  openHistoryModal(sub: SubscriptionDetailDto) {
+    this.targetSubscriber.set(sub);
+    this.historySubTab.set("subs");
+    this.historyModalOpen.set(true);
+    this.historyLoading.set(true);
+
+    this.subSvc.getOrgSubscriptionHistory(sub.orgId).subscribe({
+      next: (subs) => {
+        this.historySubs.set(subs || []);
+      },
+    });
+
+    this.subSvc.getOrgBillingHistory(sub.orgId).subscribe({
+      next: (invoices) => {
+        this.historyInvoices.set(invoices || []);
+        this.historyLoading.set(false);
+      },
+      error: () => {
+        this.historyLoading.set(false);
+      },
+    });
+  }
+
+  getParsedFeatures(featuresStr?: string): string[] {
+    if (!featuresStr) return [];
+    try {
+      if (featuresStr.trim().startsWith('[')) {
+        const arr = JSON.parse(featuresStr);
+        if (Array.isArray(arr)) return arr.map((f: any) => String(f).trim()).filter(Boolean);
+      }
+      return featuresStr.split(',').map((f: string) => f.trim()).filter(Boolean);
+    } catch {
+      return featuresStr.split(',').map((f: string) => f.trim()).filter(Boolean);
+    }
+  }
 }
+

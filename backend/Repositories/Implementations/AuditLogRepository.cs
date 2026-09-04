@@ -62,8 +62,8 @@ public class AuditLogRepository : IAuditLogRepository
             VALUES (@OrgId, @UserId, @Action, @Entity, @EntityId, @Details, @IpAddress, @Status)
             RETURNING Id", new
         {
-            log.OrgId,
-            log.UserId,
+            OrgId = (log.OrgId.HasValue && log.OrgId.Value > 0) ? log.OrgId.Value : (int?)null,
+            UserId = (log.UserId.HasValue && log.UserId.Value > 0) ? log.UserId.Value : (int?)null,
             log.Action,
             log.Entity,
             log.EntityId,

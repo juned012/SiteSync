@@ -25,12 +25,18 @@ public class TaskService : ITaskService
     private readonly ITaskRepository _tasks;
     private readonly IAuditLogRepository _audit;
     private readonly INotificationRepository _notifications;
+    private readonly ISubscriptionEnforcementService _enforcement;
 
-    public TaskService(ITaskRepository tasks, IAuditLogRepository audit, INotificationRepository notifications)
+    public TaskService(
+        ITaskRepository tasks,
+        IAuditLogRepository audit,
+        INotificationRepository notifications,
+        ISubscriptionEnforcementService enforcement)
     {
         _tasks = tasks;
         _audit = audit;
         _notifications = notifications;
+        _enforcement = enforcement;
     }
 
     public async Task<(IEnumerable<TaskResponseDto> Items, int Total)> GetAllAsync(TaskFilterDto filter, ICurrentUserService currentUser)
@@ -57,6 +63,11 @@ public class TaskService : ITaskService
     public async Task<TaskResponseDto> CreateAsync(CreateTaskDto dto, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceFeatureAccessAsync(orgId, "tasks");
+        }
 
         var task = TaskMapper.ToEntity(dto, orgId, currentUser.UserId);
         var id = await _tasks.CreateAsync(task);
@@ -109,6 +120,11 @@ public class TaskService : ITaskService
         var task = await _tasks.GetByIdAsync(id) ?? throw new NotFoundException("Task", id);
         ResourceGuard.EnsureOrgAccess(task.OrgId, currentUser, "task");
 
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(task.OrgId);
+        }
+
         var diffs = new Dictionary<string, object>();
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Title", task.Title, dto.Title);
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Description", task.Description, dto.Description);
@@ -151,6 +167,11 @@ public class TaskService : ITaskService
     {
         var task = await _tasks.GetByIdAsync(id) ?? throw new NotFoundException("Task", id);
         ResourceGuard.EnsureOrgAccess(task.OrgId, currentUser, "task");
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(task.OrgId);
+        }
 
         // Labour can only update tasks assigned to them
         if (currentUser.IsLabour && task.AssignedTo != currentUser.UserId)
@@ -198,6 +219,11 @@ public class TaskService : ITaskService
     {
         var task = await _tasks.GetByIdAsync(id) ?? throw new NotFoundException("Task", id);
         ResourceGuard.EnsureOrgAccess(task.OrgId, currentUser, "task");
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceActiveSubscriptionAsync(task.OrgId);
+        }
 
         await _tasks.DeleteAsync(id);
 
