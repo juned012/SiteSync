@@ -53,6 +53,7 @@ export class AuthService {
               expires: res.data.expires,
             };
             this._user.set(user);
+            localStorage.removeItem('ss_sub_cache');
             localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
             this.redirectByRole(user.role);
           }
@@ -78,8 +79,9 @@ export class AuthService {
               expires: res.data.expires,
             };
             this._user.set(user);
+            localStorage.removeItem('ss_sub_cache');
             localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-            this.redirectByRole(user.role);
+            this.router.navigate(['/onboarding'], { replaceUrl: true });
           }
         })
       );

@@ -88,6 +88,9 @@ public class ProjectService : IProjectService
             ? dto.ProjectCode.Trim()
             : await _projects.GenerateNextProjectCodeAsync(orgId);
 
+        if (!string.IsNullOrWhiteSpace(dto.ClientPhone))
+            dto.ClientPhone = PhoneNumberValidator.NormalizeAndValidate(dto.ClientPhone);
+
         var project = ProjectMapper.ToEntity(dto, orgId, projectCode);
         var id = await _projects.CreateAsync(project);
 
@@ -173,6 +176,9 @@ public class ProjectService : IProjectService
                 AuditPayloadBuilder.AddDiffIfChanged(diffs, "Name", project.Name, dto.Name);
                 project.Name = dto.Name;
             }
+
+            if (!string.IsNullOrWhiteSpace(dto.ClientPhone))
+                dto.ClientPhone = PhoneNumberValidator.NormalizeAndValidate(dto.ClientPhone);
 
             AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientName", project.ClientName, dto.ClientName);
             AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientPhone", project.ClientPhone, dto.ClientPhone);

@@ -77,6 +77,8 @@ builder.Services.AddControllers()
     {
         opts.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
         opts.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        opts.JsonSerializerOptions.Converters.Add(new SiteSync.API.Common.JsonConverters.UtcDateTimeConverter());
+        opts.JsonSerializerOptions.Converters.Add(new SiteSync.API.Common.JsonConverters.NullableUtcDateTimeConverter());
     });
 
 builder.Services.AddEndpointsApiExplorer();

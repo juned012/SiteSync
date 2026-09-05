@@ -21,6 +21,7 @@ import {
 } from "../../shared/components/ui.components";
 import { FormsModule } from "@angular/forms";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
+import { toIsoDateString } from "../../core/utils/date.utils";
 import {
   ConfirmModalComponent,
   ConfirmService,
@@ -81,14 +82,14 @@ export class SitesComponent implements OnInit {
     name: ["", Validators.required],
     city: ["", Validators.required],
     clientId: ["", Validators.required],
-    startDate: [new Date().toISOString().split("T")[0]],
+    startDate: [toIsoDateString()],
     budget: [0],
     status: ["active"],
     address: [""],
   });
 
   sColor(s: string) {
-    return { active: "#43e8a0", hold: "#ffa94d", done: "#6c63ff" }[s] ?? "#888";
+    return { active: "var(--success)", hold: "var(--warning)", done: "var(--info)" }[s] ?? "var(--text-muted)";
   }
 
   ngOnInit() {
@@ -138,7 +139,7 @@ export class SitesComponent implements OnInit {
           this.saving.set(false);
           this.showModal.set(false);
           this.form.reset({
-            startDate: new Date().toISOString().split("T")[0],
+            startDate: toIsoDateString(),
             status: "active",
           });
           this.load();

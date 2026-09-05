@@ -15,6 +15,7 @@ import {
 import { Site, Worker, Invoice } from "../../data/models/models";
 import { KpiCardComponent } from "../../shared/components/ui.components";
 import { InrFormatPipe } from "../../shared/pipes/format.pipe";
+import { parseDateSafe } from "../../core/utils/date.utils";
 
 @Component({
   selector: "ss-analytics",
@@ -61,10 +62,10 @@ export class AnalyticsComponent implements OnInit {
     this.invoices()
       .filter((i) => i.status === "paid")
       .forEach((i) => {
-        const m = new Date(i.createdAt).toLocaleString("en-IN", {
+        const m = parseDateSafe(i.createdAt)?.toLocaleString("en-IN", {
           month: "short",
         });
-        map[m] = (map[m] ?? 0) + i.amount;
+        if (m) map[m] = (map[m] ?? 0) + i.amount;
       });
     return Object.entries(map).map(([month, revenue]) => ({ month, revenue }));
   };
@@ -76,7 +77,7 @@ export class AnalyticsComponent implements OnInit {
   };
 
   sColor = (s: string) =>
-    ({ active: "#43e8a0", hold: "#ffa94d", done: "#6c63ff" })[s] ?? "#888";
+    ({ active: "var(--success)", hold: "var(--warning)", done: "var(--info)" })[s] ?? "var(--text-muted)";
 
   statusBreakdown = () => {
     const s = this.sites();
@@ -85,19 +86,19 @@ export class AnalyticsComponent implements OnInit {
       {
         label: "Active",
         count: s.filter((x) => x.status === "active").length,
-        color: "#43e8a0",
+        color: "var(--success)",
         pct: (s.filter((x) => x.status === "active").length / total) * 100,
       },
       {
         label: "On Hold",
         count: s.filter((x) => x.status === "hold").length,
-        color: "#ffa94d",
+        color: "var(--warning)",
         pct: (s.filter((x) => x.status === "hold").length / total) * 100,
       },
       {
         label: "Complete",
         count: s.filter((x) => x.status === "done").length,
-        color: "#6c63ff",
+        color: "var(--info)",
         pct: (s.filter((x) => x.status === "done").length / total) * 100,
       },
     ];

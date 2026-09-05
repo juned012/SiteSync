@@ -3,10 +3,10 @@
 
   <!-- KPI Overview -->
   <div class="kpi-grid">
-    <ss-kpi label="Total Disbursed (Receipts)" [value]="totalDisbursed() | inrFormat" icon="payments" iconColor="#10b981" iconBg="rgba(16, 185, 129, 0.12)"></ss-kpi>
-    <ss-kpi label="Pending Wage Balances" [value]="totalPendingWages() | inrFormat" icon="hourglass_top" iconColor="#ef4444" iconBg="rgba(239, 68, 68, 0.12)"></ss-kpi>
-    <ss-kpi label="Enrolled Workforce" [value]="wageSummaries().length" icon="badge" iconColor="#f59e0b" iconBg="rgba(245, 158, 11, 0.12)"></ss-kpi>
-    <ss-kpi label="Payment Transactions" [value]="payments().length" icon="receipt_long" iconColor="#3b82f6" iconBg="rgba(59, 130, 246, 0.12)"></ss-kpi>
+    <ss-kpi label="Total Disbursed (Receipts)" [value]="totalDisbursed() | inrFormat" icon="payments" iconColor="var(--success)" iconBg="var(--success-subtle)"></ss-kpi>
+    <ss-kpi label="Pending Wage Balances" [value]="totalPendingWages() | inrFormat" icon="hourglass_top" iconColor="var(--danger)" iconBg="var(--danger-subtle)"></ss-kpi>
+    <ss-kpi label="Enrolled Workforce" [value]="wageSummaries().length" icon="badge" iconColor="var(--warning)" iconBg="var(--warning-subtle)"></ss-kpi>
+    <ss-kpi label="Payment Transactions" [value]="payments().length" icon="receipt_long" iconColor="var(--info)" iconBg="var(--info-subtle)"></ss-kpi>
   </div>
 
   <!-- Tabs & Actions Bar -->
@@ -15,11 +15,9 @@
       <!-- Tabs Switcher -->
       <div class="tabs-nav-row">
         <button class="tab-btn" [class.active]="activeTab() === 'history'" (click)="activeTab.set('history')">
-          <span class="material-symbols-outlined">receipt_long</span>
           <span>Payment History ({{ payments().length }})</span>
         </button>
         <button class="tab-btn" [class.active]="activeTab() === 'wages'" (click)="activeTab.set('wages')">
-          <span class="material-symbols-outlined">account_balance_wallet</span>
           <span>Labour Wage Summaries ({{ wageSummaries().length }})</span>
         </button>
       </div>
@@ -45,7 +43,6 @@
     <div class="header-actions-right">
       @if (auth.isManagerOrAbove()) {
         <button class="btn btn-primary" (click)="openRecordModal()">
-          <span class="material-symbols-outlined">add_card</span>
           <span>Record Payment / Advance</span>
         </button>
       }
@@ -199,7 +196,6 @@
                 <td style="text-align: right">
                   @if (auth.isManagerOrAbove()) {
                     <button class="btn btn-sm btn-primary" (click)="openRecordModal(w.userId)">
-                      <span class="material-symbols-outlined">payments</span>
                       <span>Pay Worker</span>
                     </button>
                   }

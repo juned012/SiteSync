@@ -38,7 +38,7 @@ public static class SubscriptionMapper
         PlanMaxEmployees = s.PlanMaxEmployees,
         PlanMaxStorageMB = s.PlanMaxStorageMB,
         PlanFeatures = s.PlanFeatures,
-        Status = s.Status,
+        Status = s.EffectiveStatus,
         StartDate = s.StartDate,
         EndDate = s.EndDate,
         TrialEndsAt = s.TrialEndsAt,

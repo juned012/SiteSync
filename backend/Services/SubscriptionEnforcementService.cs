@@ -56,7 +56,7 @@ public class SubscriptionEnforcementService : ISubscriptionEnforcementService
         if (sub == null)
         {
             var latest = await _subs.GetByOrgIdAsync(orgId);
-            var status = latest?.Status ?? "NONE";
+            var status = latest?.EffectiveStatus ?? "NONE";
             throw new SubscriptionInactiveException(orgId, status);
         }
 
@@ -182,13 +182,18 @@ public class SubscriptionEnforcementService : ISubscriptionEnforcementService
             };
         }
 
-        // Calculate days remaining based on date comparison
+        // Calculate effective status and real-time days remaining
+        var effectiveStatus = sub.EffectiveStatus;
         int daysRemaining = -1;
         var today = DateTime.UtcNow.Date;
-        if (sub.Status == AppConstants.SubscriptionStatus.Trial && sub.TrialEndsAt.HasValue)
+        if (effectiveStatus == AppConstants.SubscriptionStatus.Trial && sub.TrialEndsAt.HasValue)
             daysRemaining = Math.Max(0, (int)(sub.TrialEndsAt.Value.Date - today).TotalDays);
-        else if (sub.Status == AppConstants.SubscriptionStatus.Active && sub.EndDate.HasValue)
+        else if (effectiveStatus == AppConstants.SubscriptionStatus.Active && sub.EndDate.HasValue)
             daysRemaining = Math.Max(0, (int)(sub.EndDate.Value.Date - today).TotalDays);
+        else
+            daysRemaining = 0;
+
+        var hasUsedTrial = await _subs.HasOrgEverUsedTrialAsync(orgId);
 
         return new SubscriptionUsageDto
         {
@@ -196,10 +201,16 @@ public class SubscriptionEnforcementService : ISubscriptionEnforcementService
             PlanId = sub.PlanId,
             PlanName = sub.PlanName,
             PlanDisplayName = sub.PlanDisplayName,
-            Status = sub.Status,
+            Status = effectiveStatus,
             StartDate = sub.StartDate,
             EndDate = sub.EndDate,
             TrialEndsAt = sub.TrialEndsAt,
+            ScheduledDowngradePlanId = sub.ScheduledDowngradePlanId,
+            ScheduledDowngradePlanName = sub.ScheduledDowngradePlanName,
+            ScheduledDowngradePlanDisplayName = sub.ScheduledDowngradePlanDisplayName,
+            ScheduledDowngradeAt = sub.ScheduledDowngradeAt,
+            HasUsedTrial = hasUsedTrial,
+            IsTrialEligible = !hasUsedTrial,
             MaxProjects = sub.PlanMaxProjects ?? 0,
             MaxEmployees = sub.PlanMaxEmployees ?? 0,
             MaxStorageMB = sub.PlanMaxStorageMB ?? 0,

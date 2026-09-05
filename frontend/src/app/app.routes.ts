@@ -21,6 +21,14 @@ export const routes: Routes = [
         (m) => m.RegisterComponent
       ),
   },
+  {
+    path: "onboarding",
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import("./features/onboarding/onboarding.component").then(
+        (m) => m.OnboardingComponent
+      ),
+  },
 
   // ── Protected SaaS Workspace (Under Shell Layout) ──────
   {

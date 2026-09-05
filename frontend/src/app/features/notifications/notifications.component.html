@@ -9,7 +9,6 @@
         [class.active]="activeTab() === 'all'"
         (click)="activeTab.set('all')"
       >
-        <span class="material-symbols-outlined">notifications</span>
         <span>Inbox & Alerts</span>
         <span class="tab-count" [class.highlight]="unreadCount() > 0">{{ notifications().length }}</span>
       </button>
@@ -19,7 +18,6 @@
         [class.active]="activeTab() === 'announcements'"
         (click)="activeTab.set('announcements')"
       >
-        <span class="material-symbols-outlined">campaign</span>
         <span>Broadcast Announcements</span>
         <span class="tab-count">{{ announcements().length }}</span>
       </button>
@@ -29,19 +27,16 @@
       @if (activeTab() === 'all' && notifications().length > 0) {
         @if (unreadCount() > 0) {
           <button class="btn btn-secondary btn-sm" (click)="markAllRead()">
-            <span class="material-symbols-outlined">done_all</span>
             <span>Mark All Read</span>
           </button>
         }
         <button class="btn btn-ghost btn-sm text-danger" (click)="clearAllNotifications()" title="Clear all notifications">
-          <span class="material-symbols-outlined">delete_sweep</span>
           <span>Clear All</span>
         </button>
       }
 
       @if (canBroadcast()) {
         <button class="btn btn-primary btn-sm" (click)="openAnnouncementModal()">
-          <span class="material-symbols-outlined">campaign</span>
           <span>Broadcast Announcement</span>
         </button>
       }
@@ -79,7 +74,6 @@
           [class.active]="selectedCategory() === 'ANNOUNCEMENT'"
           (click)="selectedCategory.set('ANNOUNCEMENT')"
         >
-          <span class="material-symbols-outlined font-sm">campaign</span>
           <span>Announcements</span>
         </button>
 
@@ -88,7 +82,6 @@
           [class.active]="selectedCategory() === 'SITE_ISSUE'"
           (click)="selectedCategory.set('SITE_ISSUE')"
         >
-          <span class="material-symbols-outlined font-sm text-danger">warning</span>
           <span>Site Issues</span>
         </button>
 
@@ -97,7 +90,6 @@
           [class.active]="selectedCategory() === 'TASK'"
           (click)="selectedCategory.set('TASK')"
         >
-          <span class="material-symbols-outlined font-sm text-info">assignment</span>
           <span>Tasks</span>
         </button>
 
@@ -106,7 +98,6 @@
           [class.active]="selectedCategory() === 'PAYMENT'"
           (click)="selectedCategory.set('PAYMENT')"
         >
-          <span class="material-symbols-outlined font-sm text-success">payments</span>
           <span>Payments</span>
         </button>
       </div>
@@ -222,11 +213,9 @@
             <div class="announcement-footer">
               <div class="ann-tags-row">
                 <div class="ann-tag role-tag">
-                  <span class="material-symbols-outlined font-sm">groups</span>
                   <span>{{ a.targetRole ? ('Target: ' + a.targetRole) : 'Audience: All Workforce' }}</span>
                 </div>
                 <div class="ann-tag site-tag">
-                  <span class="material-symbols-outlined font-sm">location_city</span>
                   <span>{{ a.projectName ? ('Site: ' + a.projectName) : 'All Construction Sites' }}</span>
                 </div>
               </div>
@@ -291,7 +280,6 @@
           <span class="material-symbols-outlined spin-icon">progress_activity</span>
           <span>Broadcasting...</span>
         } @else {
-          <span class="material-symbols-outlined">send</span>
           <span>Broadcast Now</span>
         }
       </button>

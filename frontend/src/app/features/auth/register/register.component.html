@@ -1,180 +1,410 @@
 <!-- src/app/features/auth/register/register.component.html -->
-<div class="register-wrapper">
-  
-  <div class="glow-orb glow-top"></div>
-  <div class="glow-orb glow-bottom"></div>
+<div class="auth-page-wrapper">
+  <!-- Minimal Top Navigation Bar -->
+  <header class="auth-top-bar">
+    <div class="auth-brand-mini">
+      <ss-logo [size]="28"></ss-logo>
+      <span class="auth-brand-name">SiteSync</span>
+    </div>
+    <div class="top-bar-right">
+      <button
+        type="button"
+        class="theme-toggle-btn"
+        (click)="theme.toggleTheme()"
+        [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+        title="Toggle theme"
+      >
+        <span class="material-symbols-outlined">
+          {{ theme.isDark() ? 'light_mode' : 'dark_mode' }}
+        </span>
+        <span class="theme-label">{{ theme.isDark() ? 'Light' : 'Dark' }}</span>
+      </button>
+      <a routerLink="/login" class="top-signin-link">
+        <span>Sign in</span>
+        <span class="material-symbols-outlined">arrow_forward</span>
+      </a>
+    </div>
+  </header>
 
-  <div class="register-card">
-    <!-- Header -->
-    <div class="register-header">
-      <div class="brand-block" routerLink="/login" title="Back to SiteSync Sign In">
-        <div class="brand-logo-box">
-          <ss-logo [size]="38"></ss-logo>
+  <!-- Main Registration Container -->
+  <main class="auth-main-container">
+    <div class="register-card">
+      <!-- Card Header -->
+      <div class="auth-header">
+        <div class="auth-logo-center">
+          <ss-logo [size]="44"></ss-logo>
         </div>
-        <div class="brand-text">
-          <span class="brand-title">SiteSync</span>
-          <span class="brand-sub">Contractor Onboarding</span>
-        </div>
+        <h1 class="auth-title">Create your Contractor Account</h1>
+        <p class="auth-subtitle">
+          Start your 14-day full access Pro trial. No credit card required.
+        </p>
       </div>
 
-      <!-- Step Indicator -->
-      <div class="steps-indicator">
-        <div class="step-node" [class.active]="step() === 1" [class.completed]="step() === 2">
-          <div class="node-circle">
+      <!-- 2-Step Stepper Navigation -->
+      <nav class="stepper-nav" aria-label="Registration Progress">
+        <button
+          type="button"
+          class="step-tab"
+          [class.active]="step() === 1"
+          [class.completed]="step() === 2"
+          (click)="step() === 2 && prevStep()"
+          [disabled]="step() === 1"
+        >
+          <div class="step-badge">
             @if (step() === 2) {
-              <span class="material-symbols-outlined step-check-icon">check</span>
+              <span class="material-symbols-outlined check-icon">check</span>
             } @else {
               <span>1</span>
             }
           </div>
-          <span class="node-label">Admin Profile</span>
-        </div>
-        <div class="step-line" [class.active]="step() === 2"></div>
-        <div class="step-node" [class.active]="step() === 2">
-          <div class="node-circle">2</div>
-          <span class="node-label">Company Details</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Error Alert -->
-    @if (error()) {
-      <div class="alert-banner alert-danger">
-        <span class="material-symbols-outlined alert-icon">error</span>
-        <span class="alert-text">{{ error() }}</span>
-      </div>
-    }
-
-    <form [formGroup]="form" (ngSubmit)="submit()" class="register-form">
-      <!-- ── STEP 1: Personal & Security ─────────────────── -->
-      @if (step() === 1) {
-        <div class="step-content animate-page">
-          <div class="section-title-wrap">
-            <h2 class="section-heading">Contractor Admin Profile</h2>
-            <p class="section-subtext">You will be the primary administrator for your construction firm account.</p>
+          <div class="step-info">
+            <span class="step-title">Admin Account</span>
+            <span class="step-desc">Personal & Security</span>
           </div>
+        </button>
 
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label class="form-label">Full Name *</label>
-              <input type="text" class="form-control" formControlName="fullName" placeholder="e.g. Marcus Vance" autocomplete="name" />
+        <div class="step-track-divider" [class.filled]="step() === 2"></div>
+
+        <div class="step-tab" [class.active]="step() === 2">
+          <div class="step-badge">
+            <span>2</span>
+          </div>
+          <div class="step-info">
+            <span class="step-title">Company Profile</span>
+            <span class="step-desc">Firm & Specialization</span>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Error Alert Banner -->
+      @if (error()) {
+        <div class="alert-banner alert-danger" role="alert">
+          <span class="material-symbols-outlined alert-icon">error</span>
+          <span class="alert-text">{{ error() }}</span>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="register-form" novalidate>
+        <!-- ══════════════════════════════════════════════════════
+             STEP 1: PERSONAL & SECURITY CREDENTIALS
+             ══════════════════════════════════════════════════════ -->
+        @if (step() === 1) {
+          <div class="step-content-pane">
+            <div class="step-intro">
+              <h2 class="step-section-heading">Administrator Credentials</h2>
+              <p class="step-section-desc">You will be designated as the primary Organization Administrator.</p>
             </div>
 
-            <div class="form-group">
-              <label class="form-label">Email Address *</label>
-              <input type="email" class="form-control" formControlName="email" placeholder="marcus.vance@apexbuild.com" autocomplete="email" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Mobile Number *</label>
-            <ss-phone-input formControlName="phone" [required]="true"></ss-phone-input>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label class="form-label">Password (min 8 chars, A-Z, a-z, 0-9, special) *</label>
-              <div class="input-icon-wrapper">
+            <!-- Full Name & Work Email Grid -->
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="reg-fullName" class="form-label">Full Name *</label>
                 <input
-                  [type]="showPassword() ? 'text' : 'password'"
+                  id="reg-fullName"
+                  type="text"
                   class="form-control"
-                  formControlName="password"
-                  placeholder="e.g. Site#7392!x"
-                  autocomplete="new-password"
+                  formControlName="fullName"
+                  placeholder="e.g. Marcus Vance"
+                  autocomplete="name"
                 />
-                <button type="button" class="input-action-btn" (click)="toggleShowPassword()" tabindex="-1" title="Toggle password visibility">
-                  <span class="material-symbols-outlined">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
-                </button>
+              </div>
+
+              <div class="form-group">
+                <label for="reg-email" class="form-label">Work Email *</label>
+                <input
+                  id="reg-email"
+                  type="email"
+                  class="form-control"
+                  formControlName="email"
+                  placeholder="marcus@apexinfra.com"
+                  autocomplete="email"
+                />
               </div>
             </div>
 
+            <!-- Mobile Phone with Country Code Picker -->
             <div class="form-group">
-              <label class="form-label">Confirm Password *</label>
+              <div class="label-row">
+                <label class="form-label">Mobile Phone (SMS & Verification) *</label>
+                <span class="form-hint">E.164 Standard</span>
+              </div>
+              <ss-phone-input formControlName="phone" [required]="true"></ss-phone-input>
+            </div>
+
+            <!-- Password & Confirm Password Grid -->
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="reg-password" class="form-label">Account Password *</label>
+                <div class="password-input-wrapper">
+                  <input
+                    id="reg-password"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    class="form-control"
+                    formControlName="password"
+                    placeholder="Min. 8 chars with mixed case"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="visibility-toggle-btn"
+                    (click)="toggleShowPassword()"
+                    tabindex="-1"
+                    [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                    title="Toggle password visibility"
+                  >
+                    <span class="material-symbols-outlined">
+                      {{ showPassword() ? 'visibility_off' : 'visibility' }}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="reg-confirmPassword" class="form-label">Confirm Password *</label>
+                <div class="password-input-wrapper">
+                  <input
+                    id="reg-confirmPassword"
+                    [type]="showConfirmPassword() ? 'text' : 'password'"
+                    class="form-control"
+                    formControlName="confirmPassword"
+                    placeholder="Re-enter password"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="visibility-toggle-btn"
+                    (click)="toggleShowConfirmPassword()"
+                    tabindex="-1"
+                    [attr.aria-label]="showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'"
+                    title="Toggle password visibility"
+                  >
+                    <span class="material-symbols-outlined">
+                      {{ showConfirmPassword() ? 'visibility_off' : 'visibility' }}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Real-time Password Strength Meter -->
+            @if (passwordValue().length > 0) {
+              <div class="password-meter-panel">
+                <div class="meter-status-row">
+                  <span class="meter-label">Password Strength:</span>
+                  <span class="meter-badge" [ngClass]="passwordMetrics().colorClass">
+                    {{ passwordMetrics().label }}
+                  </span>
+                </div>
+                <div class="meter-track">
+                  <div
+                    class="meter-fill"
+                    [ngClass]="passwordMetrics().colorClass"
+                    [style.width.%]="passwordMetrics().widthPercent"
+                  ></div>
+                </div>
+
+                <div class="requirements-list">
+                  <span class="req-item" [class.passed]="passwordMetrics().hasMinLength">
+                    <span class="material-symbols-outlined req-icon">
+                      {{ passwordMetrics().hasMinLength ? 'check_circle' : 'radio_button_unchecked' }}
+                    </span>
+                    8+ Chars
+                  </span>
+                  <span class="req-item" [class.passed]="passwordMetrics().hasUpper">
+                    <span class="material-symbols-outlined req-icon">
+                      {{ passwordMetrics().hasUpper ? 'check_circle' : 'radio_button_unchecked' }}
+                    </span>
+                    Uppercase
+                  </span>
+                  <span class="req-item" [class.passed]="passwordMetrics().hasLower">
+                    <span class="material-symbols-outlined req-icon">
+                      {{ passwordMetrics().hasLower ? 'check_circle' : 'radio_button_unchecked' }}
+                    </span>
+                    Lowercase
+                  </span>
+                  <span class="req-item" [class.passed]="passwordMetrics().hasNumber">
+                    <span class="material-symbols-outlined req-icon">
+                      {{ passwordMetrics().hasNumber ? 'check_circle' : 'radio_button_unchecked' }}
+                    </span>
+                    Number
+                  </span>
+                  <span class="req-item" [class.passed]="passwordMetrics().hasSpecial">
+                    <span class="material-symbols-outlined req-icon">
+                      {{ passwordMetrics().hasSpecial ? 'check_circle' : 'radio_button_unchecked' }}
+                    </span>
+                    Symbol
+                  </span>
+                </div>
+              </div>
+            }
+
+            <!-- Step 1 Action Buttons -->
+            <div class="actions-row">
+              <a routerLink="/login" class="btn btn-secondary back-btn">
+                <span class="material-symbols-outlined">arrow_back</span>
+                <span>Back to Sign In</span>
+              </a>
+
+              <button type="button" class="btn btn-primary next-btn" (click)="nextStep()">
+                <span>Continue: Company Details</span>
+                <span class="material-symbols-outlined">arrow_forward</span>
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- ══════════════════════════════════════════════════════
+             STEP 2: COMPANY & BUSINESS PROFILE
+             ══════════════════════════════════════════════════════ -->
+        @if (step() === 2) {
+          <div class="step-content-pane">
+            <div class="step-intro">
+              <h2 class="step-section-heading">Company & Operations Profile</h2>
+              <p class="step-section-desc">Configure your construction firm organization and workspace defaults.</p>
+            </div>
+
+            <!-- Company Name & Tax ID Grid -->
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="reg-companyName" class="form-label">Company / Firm Name *</label>
+                <input
+                  id="reg-companyName"
+                  type="text"
+                  class="form-control"
+                  formControlName="companyName"
+                  placeholder="e.g. Apex Horizon Construction LLC"
+                  autocomplete="organization"
+                />
+              </div>
+
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="reg-gstNumber" class="form-label">Tax ID / GST Number</label>
+                  <span class="form-hint">Optional</span>
+                </div>
+                <input
+                  id="reg-gstNumber"
+                  type="text"
+                  class="form-control"
+                  formControlName="gstNumber"
+                  placeholder="e.g. 27AAACA1234A1Z5"
+                />
+              </div>
+            </div>
+
+            <!-- Primary Construction Specialization -->
+            <div class="form-group">
+              <label class="form-label">Primary Construction Specialization</label>
+              <div class="spec-cards-grid">
+                @for (spec of specializations; track spec.id) {
+                  <button
+                    type="button"
+                    class="spec-card"
+                    [class.active]="selectedSpecialization() === spec.label"
+                    (click)="setSpecialization(spec.label)"
+                  >
+                    <span class="material-symbols-outlined spec-icon">{{ spec.icon }}</span>
+                    <div class="spec-text">
+                      <span class="spec-label">{{ spec.label }}</span>
+                      <span class="spec-desc">{{ spec.desc }}</span>
+                    </div>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Business Address -->
+            <div class="form-group">
+              <div class="label-row">
+                <label for="reg-businessAddress" class="form-label">Registered Office Address</label>
+                <span class="form-hint">Optional</span>
+              </div>
               <input
-                [type]="showPassword() ? 'text' : 'password'"
+                id="reg-businessAddress"
+                type="text"
                 class="form-control"
-                formControlName="confirmPassword"
-                placeholder="Re-enter password"
-                autocomplete="new-password"
+                formControlName="businessAddress"
+                placeholder="e.g. Suite 400, Industrial Park Avenue"
+                autocomplete="street-address"
               />
             </div>
-          </div>
 
-          <div class="form-actions-clean mt-6">
-            <a routerLink="/login" class="btn btn-ghost btn-action-back">
-              <span class="material-symbols-outlined">arrow_back</span>
-              <span>Back to Sign In</span>
-            </a>
-            <button type="button" class="btn btn-primary btn-action-next" (click)="nextStep()">
-              <span>Next: Company Details</span>
-              <span class="material-symbols-outlined">arrow_forward</span>
-            </button>
-          </div>
-        </div>
-      }
+            <!-- City & State Grid -->
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="reg-city" class="form-label">City</label>
+                <input
+                  id="reg-city"
+                  type="text"
+                  class="form-control"
+                  formControlName="city"
+                  placeholder="e.g. Mumbai, Bengaluru"
+                  autocomplete="address-level2"
+                />
+              </div>
 
-      <!-- ── STEP 2: Company & Business Details ──────────── -->
-      @if (step() === 2) {
-        <div class="step-content animate-page">
-          <div class="section-title-wrap">
-            <h2 class="section-heading">Company & Site Details</h2>
-            <p class="section-subtext">Configure your construction company profile and billing information.</p>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label class="form-label">Company / Firm Name *</label>
-              <input type="text" class="form-control" formControlName="companyName" placeholder="e.g. Apex Horizon Construction LLC" autocomplete="organization" />
+              <div class="form-group">
+                <label for="reg-state" class="form-label">State / Province</label>
+                <input
+                  id="reg-state"
+                  type="text"
+                  class="form-control"
+                  formControlName="state"
+                  placeholder="e.g. Maharashtra, Karnataka"
+                  autocomplete="address-level1"
+                />
+              </div>
             </div>
 
-            <div class="form-group">
-              <label class="form-label">Tax ID / GST Number (Optional)</label>
-              <input type="text" class="form-control" formControlName="gstNumber" placeholder="e.g. TAX-94827104-B" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Registered Business Address</label>
-            <input type="text" class="form-control" formControlName="businessAddress" placeholder="e.g. 742 Evergreen Terrace, Suite 400" autocomplete="street-address" />
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label class="form-label">City</label>
-              <input type="text" class="form-control" formControlName="city" placeholder="e.g. San Francisco, Denver, Chicago" autocomplete="address-level2" />
+            <!-- Trial Confirmation Callout -->
+            <div class="trial-callout-card">
+              <span class="material-symbols-outlined trial-badge-icon">verified</span>
+              <div class="trial-callout-text">
+                <strong class="trial-title">14-Day Full Access Pro Plan Included</strong>
+                <p class="trial-desc">
+                  Your trial activates immediately upon registration with full access to multi-site projects, supervisor portals, and labour muster roll-calls.
+                </p>
+              </div>
             </div>
 
-            <div class="form-group">
-              <label class="form-label">State / Province</label>
-              <input type="text" class="form-control" formControlName="state" placeholder="e.g. California, Colorado, Illinois" autocomplete="address-level1" />
+            <!-- Step 2 Action Buttons -->
+            <div class="actions-row">
+              <button type="button" class="btn btn-secondary back-btn" (click)="prevStep()">
+                <span class="material-symbols-outlined">arrow_back</span>
+                <span>Back</span>
+              </button>
+
+              <button
+                type="submit"
+                class="btn btn-primary submit-btn"
+                [disabled]="form.invalid || loading()"
+              >
+                @if (loading()) {
+                  <span class="material-symbols-outlined spin-icon">progress_activity</span>
+                  <span>Creating Workspace...</span>
+                } @else {
+                  <span>Complete Registration & Launch</span>
+                  <span class="material-symbols-outlined">rocket_launch</span>
+                }
+              </button>
             </div>
           </div>
+        }
+      </form>
 
-          <div class="trial-included-callout">
-            <span class="material-symbols-outlined trial-icon">verified</span>
-            <div class="trial-text">
-              <strong>Free 14-Day Pro Trial Included</strong>
-              <p>No credit card required. Full access to multi-site management, bulk attendance, material requests, and wage disbursement ledgers.</p>
-            </div>
-          </div>
+      <!-- Card Footer -->
+      <div class="register-card-footer">
+        <span class="footer-text">Already have an account?</span>
+        <a routerLink="/login" class="signin-anchor">
+          <span>Sign In to SiteSync</span>
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </a>
+      </div>
+    </div>
 
-          <div class="form-actions-clean mt-6">
-            <button type="button" class="btn btn-secondary btn-action-back" (click)="prevStep()">
-              <span class="material-symbols-outlined">arrow_back</span>
-              <span>Back</span>
-            </button>
-            <button type="submit" class="btn btn-primary btn-action-submit" [disabled]="form.invalid || loading()">
-              @if (loading()) {
-                <span class="material-symbols-outlined spin-icon">progress_activity</span>
-                <span>Creating Account...</span>
-              } @else {
-                <span>Complete Registration & Launch</span>
-                <span class="material-symbols-outlined">rocket_launch</span>
-              }
-            </button>
-          </div>
-        </div>
-      }
-    </form>
-  </div>
+    <!-- Page Footnote -->
+    <footer class="auth-page-footer">
+      <p class="copyright-text">© 2026 SiteSync SaaS Inc. All rights reserved.</p>
+    </footer>
+  </main>
 </div>

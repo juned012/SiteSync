@@ -4,10 +4,10 @@
   <!-- Summary KPI Cards -->
   @if (summary(); as s) {
     <div class="kpi-grid">
-      <ss-kpi label="Present Days (Month)" [value]="s.presentDays" icon="check_circle" iconColor="#10b981" iconBg="rgba(16, 185, 129, 0.12)"></ss-kpi>
-      <ss-kpi label="Absent Days (Month)" [value]="s.absentDays" icon="cancel" iconColor="#ef4444" iconBg="rgba(239, 68, 68, 0.12)"></ss-kpi>
-      <ss-kpi label="Half Days / Leave" [value]="s.halfDays + s.leaveDays" icon="hourglass_bottom" iconColor="#f59e0b" iconBg="rgba(245, 158, 11, 0.12)"></ss-kpi>
-      <ss-kpi label="Total Hours Worked" [value]="s.totalHoursWorked + ' hrs'" icon="timer" iconColor="#3b82f6" iconBg="rgba(59, 130, 246, 0.12)"></ss-kpi>
+      <ss-kpi label="Present Days (Month)" [value]="s.presentDays" icon="check_circle" iconColor="var(--success)" iconBg="var(--success-subtle)"></ss-kpi>
+      <ss-kpi label="Absent Days (Month)" [value]="s.absentDays" icon="cancel" iconColor="var(--danger)" iconBg="var(--danger-subtle)"></ss-kpi>
+      <ss-kpi label="Half Days / Leave" [value]="s.halfDays + s.leaveDays" icon="hourglass_bottom" iconColor="var(--warning)" iconBg="var(--warning-subtle)"></ss-kpi>
+      <ss-kpi label="Total Hours Worked" [value]="s.totalHoursWorked + ' hrs'" icon="timer" iconColor="var(--info)" iconBg="var(--info-subtle)"></ss-kpi>
     </div>
   }
 
@@ -57,11 +57,9 @@
     <div class="header-actions-right">
       @if (auth.isSupervisorOrAbove()) {
         <button class="btn btn-secondary" (click)="openSingleMarkModal()">
-          <span class="material-symbols-outlined">edit_note</span>
           <span>Mark Individual</span>
         </button>
         <button class="btn btn-primary" (click)="openBulkModal()">
-          <span class="material-symbols-outlined">checklist</span>
           <span>Bulk Attendance Roll</span>
         </button>
       }
@@ -174,7 +172,6 @@
     <div class="d-flex gap-2 align-center">
       <span class="text-xs text-muted fw-700">1-CLICK BATCH:</span>
       <button type="button" class="btn btn-sm btn-secondary" (click)="setAllBulkStatus('PRESENT')">
-        <span class="material-symbols-outlined text-success">done_all</span>
         <span>Mark All Present</span>
       </button>
       <button type="button" class="btn btn-sm btn-secondary" (click)="setAllBulkStatus('HALF_DAY')">
@@ -249,7 +246,6 @@
         <span class="material-symbols-outlined spin-icon">progress_activity</span>
         <span>Saving Roll-Call...</span>
       } @else {
-        <span class="material-symbols-outlined">save</span>
         <span>Submit Roll-Call for {{ bulkRows().length }} Personnel</span>
       }
     </button>

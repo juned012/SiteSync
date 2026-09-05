@@ -25,9 +25,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: var(--bg-subtle, #141b2d);
+  background: var(--bg-subtle);
   padding: 4px;
-  border-radius: var(--r-lg, 12px);
+  border-radius: var(--r-lg);
   border: 1px solid var(--border);
 }
 
@@ -63,7 +63,7 @@
 
     &.highlight {
       background: var(--brand-amber);
-      color: #0b132b;
+      color: var(--accent-text);
       font-weight: 800;
     }
   }
@@ -148,9 +148,9 @@
   }
 
   &.active {
-    background: var(--brand-amber-subtle, rgba(245, 158, 11, 0.12));
-    border-color: var(--brand-amber, #f59e0b);
-    color: var(--brand-amber, #f59e0b);
+    background: var(--brand-amber-subtle);
+    border-color: var(--brand-amber);
+    color: var(--brand-amber);
     font-weight: 700;
   }
 }
@@ -217,28 +217,28 @@
   }
 
   &.SITE_ISSUE {
-    background: rgba(239, 68, 68, 0.15);
-    border-color: rgba(239, 68, 68, 0.35);
-    color: #ef4444;
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger);
   }
 
   &.PAYMENT_UPDATE {
-    background: rgba(16, 185, 129, 0.15);
-    border-color: rgba(16, 185, 129, 0.35);
-    color: #10b981;
+    background: var(--success-bg);
+    border-color: var(--success-border);
+    color: var(--success);
   }
 
   &.PROJECT_ASSIGNMENT {
-    background: rgba(99, 102, 241, 0.15);
-    border-color: rgba(99, 102, 241, 0.35);
-    color: #6366f1;
+    background: var(--info-bg);
+    border-color: var(--info-border);
+    color: var(--info);
   }
 
   &.TASK_ASSIGNED,
   &.TASK_UPDATE {
-    background: rgba(14, 165, 233, 0.15);
-    border-color: rgba(14, 165, 233, 0.35);
-    color: #0ea5e9;
+    background: var(--info-bg);
+    border-color: var(--info-border);
+    color: var(--info);
   }
 }
 

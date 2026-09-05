@@ -105,13 +105,13 @@
 
 /* BUTTONS */
 .btn-primary {
-  background: var(--accent);
-  color: #fff;
+  background: var(--brand-amber);
+  color: var(--accent-text);
   border: none;
-  border-radius: 9px;
-  padding: 10px 20px;
+  border-radius: var(--r-sm);
+  padding: 8px 16px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -122,20 +122,20 @@
 }
 
 .btn-ghost {
-  background: var(--surface2);
-  color: var(--text);
-  border: 0.5px solid var(--border);
-  border-radius: 9px;
-  padding: 9px 18px;
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 8px 16px;
   font-size: 13px;
   cursor: pointer;
 }
 
 .btn-danger-sm {
-  background: rgba(255, 107, 107, 0.1);
-  color: #ff6b6b;
-  border: 0.5px solid rgba(255, 107, 107, 0.2);
-  border-radius: 7px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--r-xs);
   padding: 5px 10px;
   font-size: 11px;
   cursor: pointer;

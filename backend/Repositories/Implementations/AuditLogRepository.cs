@@ -58,8 +58,8 @@ public class AuditLogRepository : IAuditLogRepository
     {
         using var conn = _db.Create();
         return await conn.ExecuteScalarAsync<int>(@"
-            INSERT INTO AuditLogs (OrgId, UserId, Action, Entity, EntityId, Details, IpAddress, Status)
-            VALUES (@OrgId, @UserId, @Action, @Entity, @EntityId, @Details, @IpAddress, @Status)
+            INSERT INTO AuditLogs (OrgId, UserId, Action, Entity, EntityId, Details, IpAddress, Status, CreatedAt)
+            VALUES (@OrgId, @UserId, @Action, @Entity, @EntityId, @Details, @IpAddress, @Status, @CreatedAt)
             RETURNING Id", new
         {
             OrgId = (log.OrgId.HasValue && log.OrgId.Value > 0) ? log.OrgId.Value : (int?)null,
@@ -69,20 +69,29 @@ public class AuditLogRepository : IAuditLogRepository
             log.EntityId,
             log.Details,
             log.IpAddress,
-            Status = !string.IsNullOrWhiteSpace(log.Status) ? log.Status : "SUCCESS"
+            Status = !string.IsNullOrWhiteSpace(log.Status) ? log.Status : "SUCCESS",
+            CreatedAt = DateTime.UtcNow  // Always use application-side UTC — never rely on DB server timezone
         });
     }
 
-    public async Task<AuditLogAnalyticsDto> GetAnalyticsAsync(int? orgId)
+    public async Task<AuditLogAnalyticsDto> GetAnalyticsAsync(int? orgId, bool isSuperAdmin = false)
     {
         using var conn = _db.Create();
         var p = new DynamicParameters();
         var orgScope = "";
-        if (orgId.HasValue)
+        if (!isSuperAdmin)
         {
+            // Strict company isolation and Super Admin redaction for non-superadmin users
+            orgScope = " AND al.OrgId = @OrgId AND (u.Role IS NULL OR u.Role != 'SUPER_ADMIN') AND (u.OrgId = @OrgId OR al.UserId IS NULL)";
+            p.Add("OrgId", orgId ?? -1);
+        }
+        else if (orgId.HasValue)
+        {
+            // Super Admin scoped to a specific organization
             orgScope = " AND (al.OrgId = @OrgId OR u.OrgId = @OrgId)";
             p.Add("OrgId", orgId.Value);
         }
+        // else: Super Admin platform-wide overview (orgScope remains "")
 
         var result = new AuditLogAnalyticsDto();
 
@@ -163,27 +172,67 @@ public class AuditLogRepository : IAuditLogRepository
         return result;
     }
 
+    public async Task<AuditLog?> GetByIdAsync(int id)
+    {
+        using var conn = _db.Create();
+        var sql = @"SELECT al.Id, al.OrgId, al.UserId, al.Action, al.Entity, al.EntityId, 
+                           al.Details, al.IpAddress, COALESCE(al.Status, 'SUCCESS') AS Status, al.CreatedAt,
+                           u.FullName AS UserName, u.Role AS UserRole, o.Name AS OrgName
+                    FROM AuditLogs al
+                    LEFT JOIN Users u ON u.Id = al.UserId
+                    LEFT JOIN Organizations o ON o.Id = al.OrgId
+                    WHERE al.Id = @Id";
+        return await conn.QueryFirstOrDefaultAsync<AuditLog>(sql, new { Id = id });
+    }
+
     private static (string Sql, DynamicParameters Parameters) BuildWhere(AuditLogFilterDto f)
     {
         var w = "";
         var p = new DynamicParameters();
 
-        if (f.OrgId.HasValue)
+        if (!f.IsSuperAdminCaller)
         {
-            w += " AND (al.OrgId = @OrgId OR u.OrgId = @OrgId)";
-            p.Add("OrgId", f.OrgId.Value);
+            // Strict tenant isolation and SuperAdmin activity redaction:
+            // 1. Audit log must belong strictly to the caller's organization.
+            // 2. The actor user must NOT be a Super Admin.
+            // 3. If an actor user is present, they must belong to the caller's organization.
+            w += " AND al.OrgId = @CallerOrgId AND (u.Role IS NULL OR u.Role != 'SUPER_ADMIN') AND (u.OrgId = @CallerOrgId OR al.UserId IS NULL)";
+            p.Add("CallerOrgId", f.OrgId);
+
+            // Block any attempt to query for SUPER_ADMIN role
+            if (!string.IsNullOrWhiteSpace(f.Role))
+            {
+                if (f.Role.Trim().Equals("SUPER_ADMIN", StringComparison.OrdinalIgnoreCase))
+                {
+                    w += " AND 1=0"; // Block completely
+                }
+                else
+                {
+                    w += " AND u.Role = @Role";
+                    p.Add("Role", f.Role.Trim().ToUpperInvariant());
+                }
+            }
+        }
+        else
+        {
+            // Super Admin platform-wide visibility
+            if (f.OrgId.HasValue)
+            {
+                w += " AND (al.OrgId = @OrgId OR u.OrgId = @OrgId)";
+                p.Add("OrgId", f.OrgId.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(f.Role))
+            {
+                w += " AND u.Role = @Role";
+                p.Add("Role", f.Role.Trim().ToUpperInvariant());
+            }
         }
 
         if (f.UserId.HasValue)
         {
             w += " AND al.UserId = @UserId";
             p.Add("UserId", f.UserId.Value);
-        }
-
-        if (!string.IsNullOrWhiteSpace(f.Role))
-        {
-            w += " AND u.Role = @Role";
-            p.Add("Role", f.Role.Trim().ToUpperInvariant());
         }
 
         if (!string.IsNullOrWhiteSpace(f.Status))

@@ -72,6 +72,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   profileDropdownOpen = signal(false);
   searchModalOpen = signal(false);
   changePasswordModalOpen = signal(false);
+  expiredModalOpen = signal(false);
+  private expiredModalDismissed = false;
 
   // ── Subscription Usage & Alerts ─────────────────────
   subUsage = this.subSvc.subUsage;
@@ -83,7 +85,9 @@ export class ShellComponent implements OnInit, OnDestroy {
       return {
         type: 'danger',
         icon: 'error',
-        message: 'Your company subscription has expired. Creating or editing resources is locked in read-only mode.',
+        message: this.auth.isAdmin()
+          ? `Your company subscription (${u.planDisplayName || u.planName || 'Plan'}) has expired. Operational modifications are locked in read-only mode.`
+          : `Your company's subscription has expired. All operational features are locked in read-only mode. Please contact your company Administrator to renew.`,
         actionLabel: this.auth.isAdmin() ? 'Renew Subscription' : undefined,
         actionLink: '/subscription',
       };
@@ -155,6 +159,16 @@ export class ShellComponent implements OnInit, OnDestroy {
   currentUser = this.auth.user;
   userRole = this.auth.role;
   userFullName = this.auth.fullName;
+  homeRoute = computed(() => (this.auth.isSuperAdmin() ? "/super-admin" : "/"));
+  userRoleFormatted = computed(() => {
+    const r = this.userRole();
+    if (r === "SUPER_ADMIN") return "Super Administrator";
+    if (r === "ADMIN") return "Company Admin";
+    if (r === "MANAGER") return "Project Manager";
+    if (r === "SUPERVISOR") return "Site Supervisor";
+    if (r === "LABOUR") return "Field Workforce";
+    return r || "User";
+  });
   userInitials = computed(() => {
     const name = this.userFullName() || "User";
     return name
@@ -171,7 +185,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     {
       title: "Platform Administration",
       items: [
-        { path: "/super-admin", label: "Super Admin Dashboard", icon: "dashboard" },
+        { path: "/super-admin", label: "Dashboard", icon: "dashboard" },
         { path: "/super-admin/organizations", label: "Organizations", icon: "domain" },
         { path: "/super-admin/users", label: "Platform Users", icon: "group" },
         { path: "/super-admin/subscriptions", label: "Subscriptions & Plans", icon: "card_membership" },
@@ -183,6 +197,12 @@ export class ShellComponent implements OnInit, OnDestroy {
       title: "Communications & Alerts",
       items: [
         { path: "/notifications", label: "Broadcast & Notifications", icon: "campaign" },
+      ],
+    },
+    {
+      title: "System & Settings",
+      items: [
+        { path: "/settings", label: "Account & Settings", icon: "settings" },
       ],
     },
   ];
@@ -269,8 +289,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   isFeatureLocked(item: NavItem): boolean {
     if (!item.feature) return false;
     if (this.auth.isSuperAdmin()) return false;
-    // Prevent premature locked-state evaluation before subscription is loaded
-    if (!this.subSvc.isSubscriptionLoaded() && !this.subSvc.subUsage()) {
+    // Prevent premature locked-state evaluation while subscription is loading
+    if (!this.subSvc.isSubscriptionLoaded()) {
       return false;
     }
     return !this.subSvc.hasFeature(item.feature);
@@ -325,6 +345,11 @@ export class ShellComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit() {
+    // If super admin visits '/', redirect to canonical '/super-admin'
+    if (this.auth.isLoggedIn() && this.auth.isSuperAdmin() && (this.router.url === "/" || this.router.url === "")) {
+      this.router.navigate(["/super-admin"], { replaceUrl: true });
+    }
+
     // Check if user must change password
     if (this.auth.mustChangePassword()) {
       this.changePasswordModalOpen.set(true);
@@ -368,9 +393,24 @@ export class ShellComponent implements OnInit, OnDestroy {
   refreshSubscriptionUsage() {
     if (this.auth.isLoggedIn() && !this.auth.isSuperAdmin()) {
       this.subSvc.getMyUsage().subscribe({
+        next: (usage) => {
+          if (usage?.status === 'EXPIRED' && this.auth.isAdmin() && !this.expiredModalDismissed) {
+            this.expiredModalOpen.set(true);
+          }
+        },
         error: () => {},
       });
     }
+  }
+
+  closeExpiredModal() {
+    this.expiredModalDismissed = true;
+    this.expiredModalOpen.set(false);
+  }
+
+  goToRenew() {
+    this.closeExpiredModal();
+    this.router.navigate(['/subscription']);
   }
 
   ngOnDestroy() {

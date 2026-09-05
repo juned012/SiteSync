@@ -26,40 +26,40 @@ import { CommonModule } from '@angular/common';
   styles: [`
     .empty-state {
       text-align: center;
-      padding: 52px 24px;
+      padding: 38px 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
     }
     .empty-icon-wrap {
-      width: 58px;
-      height: 58px;
-      border-radius: var(--r-xl);
+      width: 46px;
+      height: 46px;
+      border-radius: var(--r-md);
       background: var(--bg-subtle);
       border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       .empty-icon {
-        font-size: 28px;
+        font-size: 24px;
         color: var(--text-muted);
       }
     }
     .empty-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
-      line-height: 1.4;
+      line-height: 1.35;
       color: var(--text-primary);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .empty-subtitle {
-      font-size: 13px;
-      line-height: 1.55;
+      font-size: 12.5px;
+      line-height: 1.5;
       color: var(--text-muted);
-      max-width: 440px;
-      margin-bottom: 20px;
+      max-width: 400px;
+      margin-bottom: 16px;
     }
   `]
 })

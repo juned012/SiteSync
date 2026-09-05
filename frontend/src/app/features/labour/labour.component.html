@@ -5,11 +5,9 @@
   </div>
   <button
     class="btn-primary"
-    style="display: flex; align-items: center; gap: 6px"
     (click)="showModal.set(true)"
   >
-    <span class="material-icon" style="font-size: 18px">person_add</span> Add
-    Worker
+    Add Worker
   </button>
 </div>
 
@@ -18,7 +16,8 @@
     [value]="present().toString()"
     label="Present Today"
     icon="check_circle"
-    iconColor="#43e8a0"
+    iconColor="var(--success)"
+    iconBg="var(--success-subtle)"
     trend="Today"
     [trendUp]="true"
   />
@@ -26,20 +25,21 @@
     [value]="absent().toString()"
     label="Absent Today"
     icon="cancel"
-    iconColor="#ff6b6b"
+    iconColor="var(--danger)"
+    iconBg="var(--danger-subtle)"
   />
   <ss-kpi
     [value]="wages() | inrFormat"
     label="Est. Monthly Wages"
     icon="payments"
-    iconColor="#ffa94d"
+    iconColor="var(--warning)"
+    iconBg="var(--warning-subtle)"
   />
 </div>
 
 <div class="card">
   <div class="card-hd">
     <div style="display: flex; align-items: center; gap: 10px">
-      <span class="material-icon" style="color: #4ecdc4">engineering</span>
       <div class="card-title">All Workers ({{ workers().length }})</div>
     </div>
   </div>
@@ -112,8 +112,8 @@
                 </button>
               </td>
               <td>
-                <button class="btn-danger-sm" (click)="del(w.id)">
-                  <span class="material-icon">delete_outline</span> Delete
+                <button class="btn-danger-sm" (click)="del(w.id)" title="Delete Worker">
+                  Delete
                 </button>
               </td>
             </tr>

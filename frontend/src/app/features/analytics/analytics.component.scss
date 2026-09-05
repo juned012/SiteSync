@@ -112,7 +112,7 @@
 .bar-col {
   width: 100%;
   border-radius: 4px 4px 0 0; /* Reverted */
-  background: rgba(108, 99, 255, 0.25);
+  background: var(--brand-amber-subtle);
   min-height: 4px;
   transition: background 0.2s;
   cursor: pointer;

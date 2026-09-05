@@ -468,7 +468,7 @@ export const COUNTRIES: CountryInfo[] = [
           [placeholder]="placeholder || selectedCountry().sample"
           [value]="localNumber()"
           [disabled]="disabled"
-          [attr.maxlength]="selectedCountry().maxLength + 2"
+          [attr.maxlength]="selectedCountry().maxLength"
           autocomplete="tel-national"
           (keydown)="onKeyDown($event)"
           (focus)="onInputFocus()"
@@ -476,8 +476,13 @@ export const COUNTRIES: CountryInfo[] = [
           (input)="onNumberChange($any($event.target).value)"
         />
 
-        <!-- Clear / Validation Status Icon -->
+        <!-- Digit Counter & Validation Status Icon -->
         <div class="status-indicator">
+          @if (localNumber().length > 0) {
+            <span class="digit-count-badge" [class.valid]="isValidNumber()" [class.invalid]="hasError()">
+              {{ localNumber().length }}/{{ selectedCountry().maxLength }}
+            </span>
+          }
           @if (isValidNumber()) {
             <span class="material-symbols-outlined check-icon" title="Valid phone number">check_circle</span>
           } @else if (hasError()) {
@@ -531,12 +536,12 @@ export const COUNTRIES: CountryInfo[] = [
           } @else if (localNumber().length > 0 && isValidNumber()) {
             <span class="phone-success-text">
               <span class="material-symbols-outlined helper-icon">verified</span>
-              Valid {{ selectedCountry().name }} mobile (E.164: {{ selectedCountry().dialCode }}{{ localNumber() }})
+              Valid {{ selectedCountry().name }} mobile (Saved as: {{ selectedCountry().dialCode }}{{ localNumber() }})
             </span>
           } @else {
             <span class="phone-hint-text">
               <span class="c-hint-flag">{{ selectedCountry().flag }}</span>
-              {{ selectedCountry().name }} mobile: {{ selectedCountry().hint }} (e.g. {{ selectedCountry().sample }})
+              Enter {{ selectedCountry().maxLength }} digits (without {{ selectedCountry().dialCode }}). e.g. {{ selectedCountry().sample }}
             </span>
           }
         </div>
@@ -561,27 +566,27 @@ export const COUNTRIES: CountryInfo[] = [
       display: flex;
       align-items: stretch;
       width: 100%;
-      background: var(--surface, #1e2433);
-      border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-      border-radius: var(--r-md, 8px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
       &:hover:not(.disabled) {
-        border-color: var(--border-subtle, rgba(255, 255, 255, 0.2));
+        border-color: var(--border-strong);
       }
 
       &.focused {
-        border-color: var(--brand-amber, #f59e0b);
-        box-shadow: 0 0 0 3px var(--brand-amber-subtle, rgba(245, 158, 11, 0.15));
+        border-color: var(--brand-amber);
+        box-shadow: 0 0 0 3px var(--brand-amber-subtle);
       }
 
       &.is-invalid {
-        border-color: #ef4444 !important;
-        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+        border-color: var(--danger) !important;
+        box-shadow: 0 0 0 3px var(--danger-border) !important;
       }
 
       &.is-valid:not(.focused) {
-        border-color: rgba(16, 185, 129, 0.5);
+        border-color: var(--success-border);
       }
 
       &.disabled {
@@ -595,11 +600,11 @@ export const COUNTRIES: CountryInfo[] = [
       align-items: center;
       gap: 6px;
       padding: 0 10px;
-      background: var(--bg-subtle, rgba(255, 255, 255, 0.04));
+      background: var(--bg-subtle);
       border: none;
-      border-right: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-      border-radius: var(--r-md, 8px) 0 0 var(--r-md, 8px);
-      color: var(--text-primary, #f8fafc);
+      border-right: 1px solid var(--border);
+      border-radius: var(--r-sm) 0 0 var(--r-sm);
+      color: var(--text-primary);
       font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
@@ -607,7 +612,7 @@ export const COUNTRIES: CountryInfo[] = [
       transition: background 0.15s ease;
 
       &:hover:not(:disabled) {
-        background: var(--surface-hover, rgba(255, 255, 255, 0.08));
+        background: var(--surface-hover);
       }
 
       .flag-icon {
@@ -616,7 +621,7 @@ export const COUNTRIES: CountryInfo[] = [
       }
 
       .dial-code-text {
-        color: var(--text-secondary, #94a3b8);
+        color: var(--text-secondary);
         font-size: 13px;
         font-weight: 600;
         letter-spacing: -0.01em;
@@ -624,7 +629,7 @@ export const COUNTRIES: CountryInfo[] = [
 
       .arrow-icon {
         font-size: 18px;
-        color: var(--text-muted, #64748b);
+        color: var(--text-muted);
         margin-left: -2px;
       }
     }
@@ -632,18 +637,18 @@ export const COUNTRIES: CountryInfo[] = [
     .phone-text-input {
       flex: 1;
       min-width: 0;
-      height: 40px;
+      height: 38px;
       padding: 0 12px;
       border: none;
       background: transparent;
-      color: var(--text-primary, #f8fafc);
-      font-size: 13.5px;
+      color: var(--text-primary);
+      font-size: 13px;
       font-weight: 500;
       font-family: inherit;
       outline: none;
 
       &::placeholder {
-        color: var(--text-muted, #64748b);
+        color: var(--text-muted);
         opacity: 0.65;
       }
     }
@@ -654,14 +659,39 @@ export const COUNTRIES: CountryInfo[] = [
       padding-right: 10px;
       flex-shrink: 0;
 
+      .digit-count-badge {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+        font-variant-numeric: tabular-nums;
+        padding: 2px 6px;
+        border-radius: var(--r-xs);
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        margin-right: 6px;
+        user-select: none;
+
+        &.valid {
+          color: var(--success);
+          background: var(--success-bg, rgba(34, 197, 94, 0.1));
+          border-color: var(--success-border, rgba(34, 197, 94, 0.25));
+        }
+
+        &.invalid {
+          color: var(--danger);
+          background: var(--danger-bg, rgba(239, 68, 68, 0.1));
+          border-color: var(--danger-border, rgba(239, 68, 68, 0.25));
+        }
+      }
+
       .check-icon {
         font-size: 18px;
-        color: #10b981;
+        color: var(--success);
       }
 
       .error-icon {
         font-size: 18px;
-        color: #ef4444;
+        color: var(--danger);
       }
     }
 
@@ -672,10 +702,10 @@ export const COUNTRIES: CountryInfo[] = [
       width: 310px;
       max-width: 92vw;
       max-height: 290px;
-      background: var(--surface, #1e2433);
-      border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.15));
-      border-radius: var(--r-lg, 12px);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      box-shadow: var(--shadow-dropdown);
       z-index: 1050;
       display: flex;
       flex-direction: column;
@@ -693,12 +723,12 @@ export const COUNTRIES: CountryInfo[] = [
       align-items: center;
       gap: 8px;
       padding: 8px 12px;
-      border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-      background: var(--bg-subtle, rgba(255, 255, 255, 0.04));
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
 
       .search-icon {
         font-size: 18px;
-        color: var(--text-muted, #64748b);
+        color: var(--text-muted);
       }
 
       .country-filter-input {
@@ -706,12 +736,12 @@ export const COUNTRIES: CountryInfo[] = [
         background: transparent;
         border: none;
         outline: none;
-        color: var(--text-primary, #f8fafc);
+        color: var(--text-primary);
         font-size: 12.5px;
         font-family: inherit;
 
         &::placeholder {
-          color: var(--text-muted, #64748b);
+          color: var(--text-muted);
         }
       }
     }
@@ -729,7 +759,7 @@ export const COUNTRIES: CountryInfo[] = [
       padding: 16px;
       text-align: center;
       font-size: 12.5px;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
     }
 
     .country-item {
@@ -737,10 +767,10 @@ export const COUNTRIES: CountryInfo[] = [
       align-items: center;
       gap: 10px;
       padding: 7px 10px;
-      border-radius: var(--r-sm, 6px);
+      border-radius: var(--r-xs);
       cursor: pointer;
       font-size: 13px;
-      color: var(--text-secondary, #94a3b8);
+      color: var(--text-secondary);
       transition: all 0.12s ease;
 
       .c-flag {
@@ -754,22 +784,23 @@ export const COUNTRIES: CountryInfo[] = [
         overflow: hidden;
         text-overflow: ellipsis;
         font-weight: 500;
-        color: var(--text-primary, #f8fafc);
+        color: var(--text-primary);
       }
 
       .c-code {
         font-size: 12px;
         font-weight: 700;
-        color: var(--brand-amber, #f59e0b);
+        color: var(--brand-amber);
       }
 
       &:hover {
-        background: var(--surface-hover, rgba(255, 255, 255, 0.08));
+        background: var(--surface-hover);
+        color: var(--text-primary);
       }
 
       &.active {
-        background: var(--brand-amber-subtle, rgba(245, 158, 11, 0.15));
-        color: var(--brand-amber, #f59e0b);
+        background: var(--brand-amber-subtle);
+        color: var(--brand-amber);
       }
     }
 
@@ -791,21 +822,21 @@ export const COUNTRIES: CountryInfo[] = [
     .phone-error-text {
       display: inline-flex;
       align-items: center;
-      color: #ef4444;
+      color: var(--danger);
       font-weight: 500;
     }
 
     .phone-success-text {
       display: inline-flex;
       align-items: center;
-      color: #10b981;
+      color: var(--success);
       font-weight: 500;
     }
 
     .phone-hint-text {
       display: inline-flex;
       align-items: center;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted);
       font-weight: 400;
 
       .c-hint-flag {
@@ -957,18 +988,52 @@ export class SsPhoneInputComponent implements ControlValueAccessor, Validator {
   }
 
   onNumberChange(val: string) {
-    // Filter to digits only
-    let digits = (val || "").replace(/\D/g, "");
+    if (!val) {
+      this.localNumber.set("");
+      this.emitValue();
+      this.onValidatorChange();
+      return;
+    }
 
-    // Strip leading zero if country allows/requires it (e.g. India)
-    if (this.selectedCountry().stripLeadingZero && digits.startsWith("0")) {
+    let raw = val.trim();
+
+    // 1. If user pasted a number with a leading '+', detect and switch country
+    if (raw.startsWith("+")) {
+      const sorted = [...COUNTRIES].sort((a, b) => b.dialCode.length - a.dialCode.length);
+      for (const c of sorted) {
+        if (raw.startsWith(c.dialCode)) {
+          this.selectedCountry.set(c);
+          raw = raw.substring(c.dialCode.length);
+          break;
+        }
+      }
+    }
+
+    // 2. Filter to digits only
+    let digits = raw.replace(/\D/g, "");
+
+    // 3. If user typed or pasted the dial code without '+', e.g. "919876543210":
+    // Only strip dial digits if digits.length > maxLength AND starts with dialDigits!
+    // If length <= maxLength (e.g. 10 digits "9123456789"), do NOT strip!
+    const country = this.selectedCountry();
+    const dialDigits = country.dialCode.replace(/\D/g, "");
+    if (digits.startsWith(dialDigits) && digits.length > country.maxLength) {
+      digits = digits.substring(dialDigits.length);
+    }
+
+    // 4. Strip leading trunk zero if applicable (e.g. 09876543210 -> 9876543210)
+    if (country.stripLeadingZero && digits.startsWith("0")) {
       digits = digits.replace(/^0+/, "");
     }
 
-    // Cap at max length
-    const max = this.selectedCountry().maxLength;
-    if (digits.length > max) {
-      digits = digits.slice(0, max);
+    // Check again if 091... was entered and now starts with dialDigits with length > maxLength
+    if (digits.startsWith(dialDigits) && digits.length > country.maxLength) {
+      digits = digits.substring(dialDigits.length);
+    }
+
+    // 5. Cap at exact country maxLength
+    if (digits.length > country.maxLength) {
+      digits = digits.slice(0, country.maxLength);
     }
 
     this.localNumber.set(digits);
@@ -1014,8 +1079,15 @@ export class SsPhoneInputComponent implements ControlValueAccessor, Validator {
       if (trimmed.startsWith(c.dialCode)) {
         this.selectedCountry.set(c);
         let national = trimmed.substring(c.dialCode.length).replace(/\D/g, "");
+        const dialDigits = c.dialCode.replace(/\D/g, "");
+        if (national.startsWith(dialDigits) && national.length > c.maxLength) {
+          national = national.substring(dialDigits.length);
+        }
         if (c.stripLeadingZero && national.startsWith("0")) {
           national = national.replace(/^0+/, "");
+        }
+        if (national.length > c.maxLength) {
+          national = national.slice(0, c.maxLength);
         }
         this.localNumber.set(national);
         matched = true;
@@ -1027,11 +1099,14 @@ export class SsPhoneInputComponent implements ControlValueAccessor, Validator {
       // Default to India (+91)
       this.selectedCountry.set(COUNTRIES[0]);
       let national = trimmed.replace(/\D/g, "");
-      if (national.startsWith("91") && national.length === 12) {
+      if (national.startsWith("91") && national.length > 10) {
         national = national.substring(2);
       }
       if (national.startsWith("0")) {
         national = national.replace(/^0+/, "");
+      }
+      if (national.length > 10) {
+        national = national.slice(0, 10);
       }
       this.localNumber.set(national);
     }

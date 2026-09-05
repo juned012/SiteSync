@@ -88,6 +88,9 @@ public static class PhoneNumberValidator
         if (cleaned.Count(c => c == '+') > 1 || (cleaned.Contains('+') && !cleaned.StartsWith("+")))
             throw new BadRequestException("Malformed phone number. Country code '+' must only appear once at the start.");
 
+        var defaultRule = SupportedCountries.FirstOrDefault(r => r.Code.Equals(defaultCountryCode, StringComparison.OrdinalIgnoreCase))
+                          ?? SupportedCountries[0];
+
         CountryRule? matchedRule = null;
         string nationalDigits = string.Empty;
         string dialCode = string.Empty;
@@ -116,36 +119,68 @@ public static class PhoneNumberValidator
 
                 return cleaned; // Allow standard valid international numbers outside explicit presets
             }
+
+            // Check if user accidentally duplicated dial code, e.g. "+91919876543210"
+            var dialDigits = dialCode.TrimStart('+');
+            if (nationalDigits.StartsWith(dialDigits) && nationalDigits.Length > matchedRule.MaxLength)
+            {
+                nationalDigits = nationalDigits.Substring(dialDigits.Length);
+            }
         }
         else
         {
-            // No leading '+' provided: Check if starts with a known country code digits (e.g. 919876543210)
-            foreach (var rule in SortedRules)
-            {
-                var dialDigits = rule.DialCode.TrimStart('+');
-                if (cleaned.StartsWith(dialDigits) && cleaned.Length > dialDigits.Length + 6)
-                {
-                    matchedRule = rule;
-                    dialCode = rule.DialCode;
-                    nationalDigits = cleaned.Substring(dialDigits.Length);
-                    break;
-                }
-            }
+            var defaultDialDigits = defaultRule.DialCode.TrimStart('+');
 
-            // If still not matched, apply defaultCountryCode (defaults to India "+91")
-            if (matchedRule == null)
+            // Did the user enter the default country dial code as a prefix?
+            // E.g. for India (dialDigits = "91", MaxLength = 10):
+            // If cleaned starts with "91" AND cleaned.Length > defaultRule.MaxLength (e.g. 12 digits: "919876543210")
+            // then strip the dial code. BUT if cleaned.Length <= defaultRule.MaxLength (e.g. 10 digits "9123456789"),
+            // do NOT strip it because it's a valid 10-digit national number!
+            if (cleaned.StartsWith(defaultDialDigits) && cleaned.Length > defaultRule.MaxLength)
             {
-                matchedRule = SupportedCountries.FirstOrDefault(r => r.Code.Equals(defaultCountryCode, StringComparison.OrdinalIgnoreCase))
-                    ?? SupportedCountries[0];
-                dialCode = matchedRule.DialCode;
-                nationalDigits = cleaned;
+                matchedRule = defaultRule;
+                dialCode = defaultRule.DialCode;
+                nationalDigits = cleaned.Substring(defaultDialDigits.Length);
+            }
+            else
+            {
+                // Check if user entered another known country's dial code without '+'
+                foreach (var rule in SortedRules)
+                {
+                    if (rule.Code.Equals(defaultRule.Code, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    var ruleDialDigits = rule.DialCode.TrimStart('+');
+                    if (cleaned.StartsWith(ruleDialDigits) && cleaned.Length == ruleDialDigits.Length + rule.MaxLength)
+                    {
+                        matchedRule = rule;
+                        dialCode = rule.DialCode;
+                        nationalDigits = cleaned.Substring(ruleDialDigits.Length);
+                        break;
+                    }
+                }
+
+                // If not matched to another country, treat as national digits for defaultRule
+                if (matchedRule == null)
+                {
+                    matchedRule = defaultRule;
+                    dialCode = defaultRule.DialCode;
+                    nationalDigits = cleaned;
+                }
             }
         }
 
         // 2. Strip leading trunk zero if applicable (e.g. India '09876543210' -> '9876543210')
-        if (matchedRule.StripLeadingZero && nationalDigits.StartsWith("0"))
+        if (matchedRule.StripLeadingZero && nationalDigits.StartsWith("0") && nationalDigits.Length > matchedRule.MinLength)
         {
             nationalDigits = nationalDigits.TrimStart('0');
+        }
+
+        // Strip duplicate dial digits if still present after trunk zero removal
+        var ruleDialDigitsClean = matchedRule.DialCode.TrimStart('+');
+        if (nationalDigits.StartsWith(ruleDialDigitsClean) && nationalDigits.Length > matchedRule.MaxLength)
+        {
+            nationalDigits = nationalDigits.Substring(ruleDialDigitsClean.Length);
         }
 
         // 3. Ensure nationalDigits only contains numbers

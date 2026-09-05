@@ -25,9 +25,10 @@ import { InitialsPipe, avatarColor } from '../../pipes/format.pipe';
       font-family: var(--font-heading);
       font-weight: 700;
       color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
       flex-shrink: 0;
       user-select: none;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      box-shadow: var(--shadow-xs);
     }
   `]
 })

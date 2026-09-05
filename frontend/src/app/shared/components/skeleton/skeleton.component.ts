@@ -29,9 +29,9 @@ export class SkeletonComponent {
   `,
   styles: [`
     .ss-spinner {
-      border: 2.5px solid rgba(245, 158, 11, 0.2);
-      border-top-color: var(--brand-amber, #f59e0b);
-      border-radius: 50%;
+      border: 2.5px solid var(--brand-amber-border);
+      border-top-color: var(--brand-amber);
+      border-radius: var(--r-full);
       animation: ssSpin 0.75s linear infinite;
     }
     @keyframes ssSpin {

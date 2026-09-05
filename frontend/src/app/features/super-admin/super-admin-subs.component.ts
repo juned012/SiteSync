@@ -610,7 +610,7 @@ export class SuperAdminSubsComponent implements OnInit {
     const dto: AdminChangeSubscriptionDto = {
       orgId: target.orgId,
       planId: Number(v.planId),
-      endDate: v.endDate ? new Date(v.endDate).toISOString() : undefined,
+      endDate: v.endDate || undefined,
       billingCycle: v.billingCycle || "MONTHLY",
       customAmount: v.customAmount != null ? Number(v.customAmount) : undefined,
       notes: v.notes || undefined,
@@ -688,7 +688,7 @@ export class SuperAdminSubsComponent implements OnInit {
 
     const dto: AdminReactivateDto = {
       orgId: target.orgId,
-      newEndDate: v.newEndDate ? new Date(v.newEndDate).toISOString() : undefined,
+      newEndDate: v.newEndDate || undefined,
       notes: v.notes || undefined,
     };
 

@@ -10,7 +10,8 @@
     [value]="avgProgress() + '%'"
     label="Avg Site Progress"
     icon="trending_up"
-    iconColor="#6c63ff"
+    iconColor="var(--brand-amber)"
+    iconBg="var(--brand-amber-subtle)"
     trend="↑ 12%"
     [trendUp]="true"
   />
@@ -18,7 +19,8 @@
     [value]="attendPct() + '%'"
     label="Labour Attendance"
     icon="engineering"
-    iconColor="#43e8a0"
+    iconColor="var(--success)"
+    iconBg="var(--success-subtle)"
     trend="Today"
     [trendUp]="true"
   />
@@ -26,13 +28,15 @@
     [value]="budgetUtil() + '%'"
     label="Budget Utilisation"
     icon="account_balance_wallet"
-    iconColor="#ffa94d"
+    iconColor="var(--warning)"
+    iconBg="var(--warning-subtle)"
   />
   <ss-kpi
     [value]="sites().length.toString()"
     label="Total Sites"
     icon="location_city"
-    iconColor="#4ecdc4"
+    iconColor="var(--info)"
+    iconBg="var(--info-subtle)"
     trend="All time"
     [trendUp]="true"
   />
@@ -41,7 +45,6 @@
 <div class="two-col">
   <div class="card">
     <div class="card-hd">
-      <span class="material-icon" style="color: #6c63ff">insights</span>
       <div class="card-title">Monthly Revenue</div>
     </div>
     @if (monthlyRevenue().length > 0) {
@@ -73,9 +76,6 @@
 
   <div class="card">
     <div class="card-hd">
-      <span class="material-icon" style="color: #4ecdc4"
-        >incomplete_circle</span
-      >
       <div class="card-title">Site Progress</div>
     </div>
     @for (s of sites(); track s.id) {
@@ -99,7 +99,6 @@
 <div class="two-col">
   <div class="card">
     <div class="card-hd">
-      <span class="material-icon" style="color: #ffa94d">donut_large</span>
       <div class="card-title">Site Status Breakdown</div>
     </div>
     <div class="status-grid">
@@ -123,7 +122,6 @@
 
   <div class="card">
     <div class="card-hd">
-      <span class="material-icon" style="color: #ff6b6b">payments</span>
       <div class="card-title">Budget vs Invoiced</div>
     </div>
     @for (s of sites().slice(0, 6); track s.id) {
@@ -133,7 +131,7 @@
           <div class="br-track">
             <div
               class="br-fill"
-              style="background: #6c63ff"
+              style="background: var(--brand-amber)"
               [style.width.%]="100"
             ></div>
           </div>

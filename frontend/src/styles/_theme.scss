@@ -1,0 +1,301 @@
+/* ==========================================================================
+   SiteSync — Platform Design System: Single Source of Truth Theme Engine
+   ==========================================================================
+   This file contains all design tokens for the SiteSync application.
+   Changing any token here propagates instantly across the entire platform
+   (logo, navigation, headers, tables, cards, buttons, forms, modals, alerts,
+   badges, charts, settings, and feature components) in both Light & Dark modes.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+  /* ── 1. BRAND & IDENTITY FOUNDATION ── */
+  --brand-navy: #090d16;
+  --brand-navy-light: #161f30;
+  --brand-navy-border: rgba(9, 13, 22, 0.12);
+  --brand-amber: #f59e0b;
+  --brand-amber-hover: #d97706;
+  --brand-amber-light: #fbbf24;
+  --brand-amber-subtle: rgba(245, 158, 11, 0.08);
+  --brand-amber-border: rgba(245, 158, 11, 0.24);
+  --brand-amber-glow: rgba(245, 158, 11, 0.35);
+
+  /* ── 2. SURFACES & CANVAS (LIGHT MODE) ── */
+  --bg: #f8fafc;
+  --bg-subtle: #f1f5f9;
+  --bg-inset: #e2e8f0;
+  --surface: #ffffff;
+  --surface-hover: #f8fafc;
+  --surface-raised: #ffffff;
+  --surface-active: #e2e8f0;
+  --surface-overlay: rgba(255, 255, 255, 0.94);
+  --surface-translucent: rgba(255, 255, 255, 0.8);
+  --backdrop: rgba(15, 23, 42, 0.55);
+
+  /* ── 3. BORDERS & SEPARATORS ── */
+  --border: #e2e8f0;
+  --border-subtle: #f1f5f9;
+  --border-strong: #cbd5e1;
+  --border-hover: #94a3b8;
+  --border-focus: #f59e0b;
+
+  /* ── 4. TYPOGRAPHY & TEXT COLORS ── */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-disabled: #94a3b8;
+  --text-inverse: #ffffff;
+  --text-brand: #d97706;
+
+  /* ── 5. INTERACTIVE CONTROLS & ACCENTS ── */
+  --primary: #0f172a;
+  --primary-hover: #1e293b;
+  --primary-active: #020617;
+  --primary-text: #ffffff;
+  --primary-border: #0f172a;
+
+  --accent: #f59e0b;
+  --accent-hover: #d97706;
+  --accent-active: #b45309;
+  --accent-text: #090d16;
+  --accent-subtle: rgba(245, 158, 11, 0.08);
+  --accent-border: rgba(245, 158, 11, 0.24);
+
+  --focus-ring: 0 0 0 3px rgba(245, 158, 11, 0.22);
+  --focus-ring-offset: 2px;
+
+  /* ── 6. SEMANTIC STATUS PALETTES ── */
+  /* Success (Completed, Approved, Active, Present) */
+  --success: #10b981;
+  --success-hover: #059669;
+  --success-bg: rgba(16, 185, 129, 0.08);
+  --success-border: rgba(16, 185, 129, 0.22);
+  --success-text: #059669;
+  --success-subtle: rgba(16, 185, 129, 0.12);
+
+  /* Warning (Pending, On Hold, Medium Priority, In Progress) */
+  --warning: #f59e0b;
+  --warning-hover: #d97706;
+  --warning-bg: rgba(245, 158, 11, 0.08);
+  --warning-border: rgba(245, 158, 11, 0.22);
+  --warning-text: #b45309;
+  --warning-subtle: rgba(245, 158, 11, 0.14);
+
+  /* Danger (Absent, Blocked, Critical, Rejected, Expired) */
+  --danger: #ef4444;
+  --danger-hover: #dc2626;
+  --danger-bg: rgba(239, 68, 68, 0.08);
+  --danger-border: rgba(239, 68, 68, 0.22);
+  --danger-text: #dc2626;
+  --danger-subtle: rgba(239, 68, 68, 0.12);
+
+  /* Info (Planned, In-Progress, Informational) */
+  --info: #3b82f6;
+  --info-hover: #2563eb;
+  --info-bg: rgba(59, 130, 246, 0.08);
+  --info-border: rgba(59, 130, 246, 0.22);
+  --info-text: #2563eb;
+  --info-subtle: rgba(59, 130, 246, 0.12);
+
+  /* ── 7. SHADOWS & ELEVATION (DIFFUSE MULTI-LAYER) ── */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+  --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+  --shadow-accent: 0 4px 14px 0 rgba(245, 158, 11, 0.18);
+  --shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04);
+  --shadow-dropdown: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+  --shadow-modal: 0 20px 30px -10px rgba(0, 0, 0, 0.16), 0 10px 15px -5px rgba(0, 0, 0, 0.08);
+
+  /* ── 8. GEOMETRY & BORDER RADIUS SCALE ── */
+  --r-2xs: 2px;
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-2xl: 20px;
+  --r-full: 9999px;
+
+  /* ── 9. TYPOGRAPHY SYSTEM ── */
+  --font-primary: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-brand: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13.5px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 28px;
+  --text-4xl: 34px;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+
+  --lh-none: 1;
+  --lh-tight: 1.25;
+  --lh-snug: 1.375;
+  --lh-normal: 1.5;
+  --lh-relaxed: 1.625;
+
+  /* ── 10. SPACING SCALE ── */
+  --space-0_5: 2px;
+  --space-1: 4px;
+  --space-1_5: 6px;
+  --space-2: 8px;
+  --space-2_5: 10px;
+  --space-3: 12px;
+  --space-3_5: 14px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ── 11. LAYOUT METRICS ── */
+  --sidebar-w: 240px;
+  --sidebar-collapsed-w: 68px;
+  --header-h: 58px;
+  --content-max-w: 1600px;
+  --control-h-sm: 30px;
+  --control-h-md: 38px;
+  --control-h-lg: 46px;
+
+  /* ── 12. Z-INDEX SYSTEM ── */
+  --z-base: 1;
+  --z-sticky: 100;
+  --z-header: 200;
+  --z-sidebar: 300;
+  --z-dropdown: 1000;
+  --z-popover: 1020;
+  --z-drawer: 1040;
+  --z-modal: 1060;
+  --z-toast: 1080;
+  --z-splash: 9999999;
+
+  /* ── 13. ANIMATION & TRANSITIONS ── */
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --duration-fast: 0.12s;
+  --duration-normal: 0.2s;
+  --duration-slow: 0.3s;
+
+  /* ── 14. BACKWARD COMPATIBILITY ALIASES ── */
+  --text: var(--text-primary);
+  --muted: var(--text-muted);
+  --surface2: var(--surface-hover);
+  --surface3: var(--surface-active);
+  --accent2: var(--brand-amber-hover);
+}
+
+/* ==========================================================================
+   DARK THEME OVERRIDES (Deep Carbon Zinc, Crisp Micro-Borders, Pure Contrast)
+   ========================================================================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ── SURFACES & CANVAS ── */
+  --bg: #09090b;
+  --bg-subtle: #121215;
+  --bg-inset: #18181b;
+  --surface: #121215;
+  --surface-hover: #18181b;
+  --surface-raised: #18181b;
+  --surface-active: #27272a;
+  --surface-overlay: rgba(18, 18, 21, 0.94);
+  --surface-translucent: rgba(18, 18, 21, 0.8);
+  --backdrop: rgba(0, 0, 0, 0.72);
+
+  /* ── BORDERS & SEPARATORS ── */
+  --border: rgba(255, 255, 255, 0.1);
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --border-hover: rgba(255, 255, 255, 0.3);
+  --border-focus: #f59e0b;
+
+  /* ── TEXT COLORS (HIGH-CONTRAST WCAG AAA) ── */
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-disabled: #64748b;
+  --text-inverse: #ffffff;
+  --text-brand: #fbbf24;
+
+  /* ── INTERACTIVE CONTROLS & ACCENTS ── */
+  --primary: #f59e0b;
+  --primary-hover: #d97706;
+  --primary-active: #b45309;
+  --primary-text: #09090b;
+  --primary-border: #f59e0b;
+
+  --accent: #f59e0b;
+  --accent-hover: #d97706;
+  --accent-active: #b45309;
+  --accent-text: #09090b;
+  --accent-subtle: rgba(245, 158, 11, 0.12);
+  --accent-border: rgba(245, 158, 11, 0.25);
+
+  --focus-ring: 0 0 0 3px rgba(245, 158, 11, 0.25);
+
+  /* ── SEMANTIC STATUS PALETTES ── */
+  --success: #34d399;
+  --success-hover: #10b981;
+  --success-bg: rgba(52, 211, 153, 0.1);
+  --success-border: rgba(52, 211, 153, 0.22);
+  --success-text: #6ee7b7;
+  --success-subtle: rgba(52, 211, 153, 0.16);
+
+  --warning: #fbbf24;
+  --warning-hover: #f59e0b;
+  --warning-bg: rgba(251, 191, 36, 0.1);
+  --warning-border: rgba(251, 191, 36, 0.22);
+  --warning-text: #fcd34d;
+  --warning-subtle: rgba(251, 191, 36, 0.16);
+
+  --danger: #f87171;
+  --danger-hover: #ef4444;
+  --danger-bg: rgba(248, 113, 113, 0.1);
+  --danger-border: rgba(248, 113, 113, 0.22);
+  --danger-text: #fca5a5;
+  --danger-subtle: rgba(248, 113, 113, 0.16);
+
+  --info: #60a5fa;
+  --info-hover: #3b82f6;
+  --info-bg: rgba(96, 165, 250, 0.1);
+  --info-border: rgba(96, 165, 250, 0.22);
+  --info-text: #93c5fd;
+  --info-subtle: rgba(96, 165, 250, 0.16);
+
+  /* ── SHADOWS & ELEVATION (DEEP CARBON AMBIENT) ── */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.5), 0 1px 2px -1px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.6), 0 2px 4px -2px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.7), 0 4px 6px -4px rgba(0, 0, 0, 0.6);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.8), 0 8px 10px -6px rgba(0, 0, 0, 0.7);
+  --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.9);
+  --shadow-accent: 0 4px 14px 0 rgba(245, 158, 11, 0.2);
+  --shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.5);
+  --shadow-dropdown: 0 10px 25px -5px rgba(0, 0, 0, 0.8), 0 8px 10px -6px rgba(0, 0, 0, 0.6);
+  --shadow-modal: 0 20px 30px -10px rgba(0, 0, 0, 0.9), 0 10px 15px -5px rgba(0, 0, 0, 0.7);
+
+  /* ── BACKWARD COMPATIBILITY ALIASES ── */
+  --text: var(--text-primary);
+  --muted: var(--text-muted);
+  --surface2: var(--surface-hover);
+  --surface3: var(--surface-active);
+  --accent2: var(--brand-amber-hover);
+}

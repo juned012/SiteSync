@@ -51,7 +51,6 @@
     <!-- What You Unlock Highlights Grid -->
     <div class="benefits-section">
       <div class="benefits-header">
-        <span class="material-symbols-outlined">bolt</span>
         <span>What this module unlocks for your sites</span>
       </div>
       <div class="benefits-grid">
@@ -68,7 +67,6 @@
     <div class="action-footer">
       @if (auth.isAdmin()) {
         <button type="button" class="btn-upgrade" (click)="goToUpgrade()">
-          <span class="material-symbols-outlined btn-upgrade-icon">rocket_launch</span>
           <span>Upgrade to {{ featureInfo().minPlan }} Plan</span>
         </button>
       } @else {
@@ -83,12 +81,10 @@
       <div class="secondary-actions-row">
         @if (auth.isAdmin()) {
           <button type="button" class="btn-secondary-action" (click)="goToUpgrade()">
-            <span class="material-symbols-outlined">view_carousel</span>
             <span>View All Plans & Features</span>
           </button>
         }
         <button type="button" class="btn-back-action" (click)="goBack()">
-          <span class="material-symbols-outlined">arrow_back</span>
           <span>Back to Dashboard</span>
         </button>
       </div>

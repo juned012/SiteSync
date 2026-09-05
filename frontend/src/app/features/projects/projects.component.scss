@@ -43,37 +43,37 @@
    ══════════════════════════════════════════════════════════════════════════ */
 .projects-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 22px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
 
   @media (max-width: 640px) {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
   }
 }
 
 .project-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 22px 24px;
+  gap: 14px;
+  padding: 16px 18px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-xl);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-xs);
   cursor: pointer;
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.15s ease;
   position: relative;
 
   &:hover {
-    border-color: var(--brand-amber-border);
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-lg);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
   }
 
   @media (max-width: 480px) {
-    padding: 18px 16px;
-    gap: 14px;
+    padding: 14px 14px;
+    gap: 12px;
   }
 }
 
@@ -81,76 +81,76 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .project-title-box {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   flex: 1;
 }
 
 .project-header-top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .project-code-tag {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 1px 6px;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  font-size: 11px;
+  border-radius: var(--r-xs);
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--text-muted);
   letter-spacing: 0.02em;
 }
 
 .project-type-tag {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--brand-amber);
   text-transform: capitalize;
 }
 
 .project-name {
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 15px;
+  font-weight: 700;
   color: var(--text-primary);
   line-height: 1.3;
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
 /* Metadata Chips: Client & Location */
 .project-meta-chips {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .meta-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
+  gap: 5px;
+  padding: 3px 8px;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  font-size: 12px;
+  border-radius: var(--r-xs);
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--text-secondary);
   max-width: 100%;
 
   .chip-icon {
-    font-size: 15px;
+    font-size: 14px;
     color: var(--text-muted);
     flex-shrink: 0;
   }
@@ -162,13 +162,13 @@
 
 /* Milestone Progress Box */
 .project-progress-box {
-  padding: 12px 14px;
+  padding: 10px 12px;
   background: var(--bg-subtle);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 
   .progress-header-row {
     display: flex;
@@ -180,26 +180,27 @@
   .progress-title-wrap {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
 
   .progress-icon {
-    font-size: 16px;
+    font-size: 15px;
     color: var(--brand-amber);
   }
 
   .progress-lbl {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--text-muted);
     line-height: 1.3;
   }
 
   .progress-val {
-    font-size: 12.5px;
-    font-weight: 800;
+    font-size: 12px;
+    font-weight: 700;
     color: var(--text-primary);
     line-height: 1.3;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -207,22 +208,22 @@
 .project-finances-row {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  gap: 10px;
 
   .finance-block {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
+    gap: 8px;
+    padding: 8px 10px;
     background: var(--bg-subtle);
     border: 1px solid var(--border);
-    border-radius: var(--r-md);
+    border-radius: var(--r-sm);
     transition: all 0.15s ease;
 
     .finance-icon-wrap {
-      width: 32px;
-      height: 32px;
-      border-radius: var(--r-sm);
+      width: 28px;
+      height: 28px;
+      border-radius: var(--r-xs);
       background: var(--surface);
       border: 1px solid var(--border);
       display: flex;
@@ -232,7 +233,7 @@
       color: var(--text-muted);
 
       span {
-        font-size: 17px;
+        font-size: 15px;
       }
 
       &.amber-icon {
@@ -245,25 +246,26 @@
     .finance-content {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
       min-width: 0;
     }
 
     .lbl {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--text-muted);
       line-height: 1.3;
     }
 
     .val {
-      font-size: 14.5px;
-      font-weight: 800;
+      font-size: 13px;
+      font-weight: 700;
       color: var(--text-primary);
       line-height: 1.3;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
     }
   }
 }
@@ -347,7 +349,7 @@
     .batch-icon-cluster {
       transform: scale(1.05);
       background: var(--brand-amber);
-      color: #0b132b;
+      color: var(--accent-text);
     }
 
     .batch-count {
@@ -499,7 +501,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: var(--bg-subtle, #141b2d);
+  background: var(--bg-subtle);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   font-size: 13.5px;
@@ -545,7 +547,7 @@
 }
 
 .field-locked {
-  background-color: var(--bg-subtle, #141b2d) !important;
+  background-color: var(--bg-subtle) !important;
   color: var(--text-muted) !important;
   cursor: not-allowed !important;
   border-color: var(--border) !important;

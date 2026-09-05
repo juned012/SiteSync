@@ -35,7 +35,7 @@ export interface UpdateSubscriptionPlanDto extends CreateSubscriptionPlanDto {
   isActive: boolean;
 }
 
-export type SubscriptionStatus = 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'TRIAL' | 'SUSPENDED';
+export type SubscriptionStatus = 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'TRIAL' | 'SUSPENDED' | 'NONE';
 
 export interface SubscriptionResponseDto {
   id: number;

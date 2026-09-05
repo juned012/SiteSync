@@ -32,6 +32,7 @@ import {
   CustomSelectOption,
 } from "../../shared/components/ui.components";
 import { SsDatePipe } from "../../shared/pipes/format.pipe";
+import { toIsoDateString } from "../../core/utils/date.utils";
 
 @Component({
   selector: "ss-tasks",
@@ -90,10 +91,10 @@ export class TasksComponent implements OnInit {
 
   // Kanban Columns Definition
   kanbanColumns = [
-    { key: "TODO", title: "To Do / Backlog", icon: "pending_actions", color: "#f59e0b" },
-    { key: "IN_PROGRESS", title: "In Progress", icon: "engineering", color: "#3b82f6" },
-    { key: "BLOCKED", title: "Blocked / On Hold", icon: "block", color: "#ef4444" },
-    { key: "COMPLETED", title: "Completed", icon: "task_alt", color: "#10b981" },
+    { key: "TODO", title: "To Do / Backlog", icon: "pending_actions", color: "var(--warning)" },
+    { key: "IN_PROGRESS", title: "In Progress", icon: "engineering", color: "var(--info)" },
+    { key: "BLOCKED", title: "Blocked / On Hold", icon: "block", color: "var(--danger)" },
+    { key: "COMPLETED", title: "Completed", icon: "task_alt", color: "var(--success)" },
   ];
 
   priorityOptions: CustomSelectOption[] = [
@@ -202,7 +203,7 @@ export class TasksComponent implements OnInit {
       projectId: defaultProjId,
       assignedTo: null,
       priority: "MEDIUM",
-      startDate: new Date().toISOString().split("T")[0],
+      startDate: toIsoDateString(),
       dueDate: "",
       description: "",
     });
@@ -219,8 +220,8 @@ export class TasksComponent implements OnInit {
       projectId: Number(v.projectId),
       assignedTo: v.assignedTo ? Number(v.assignedTo) : undefined,
       priority: v.priority || "MEDIUM",
-      startDate: v.startDate ? new Date(v.startDate).toISOString() : undefined,
-      dueDate: v.dueDate ? new Date(v.dueDate).toISOString() : undefined,
+      startDate: v.startDate || undefined,
+      dueDate: v.dueDate || undefined,
       description: v.description || undefined,
     };
 
@@ -268,8 +269,8 @@ export class TasksComponent implements OnInit {
       priority: v.priority || "MEDIUM",
       status: v.status || "TODO",
       progress: Number(v.progress) || 0,
-      startDate: v.startDate ? new Date(v.startDate).toISOString() : undefined,
-      dueDate: v.dueDate ? new Date(v.dueDate).toISOString() : undefined,
+      startDate: v.startDate || undefined,
+      dueDate: v.dueDate || undefined,
       description: v.description || undefined,
     };
 

@@ -52,6 +52,38 @@ public class Subscription
     // Computed usage (joined from project/user counts)
     public int CurrentProjects { get; set; }
     public int CurrentEmployees { get; set; }
+
+    /// <summary>
+    /// Evaluates the real-time lifecycle status of the subscription,
+    /// dynamically identifying expiration even before the background expiration job runs.
+    /// </summary>
+    public string EffectiveStatus
+    {
+        get
+        {
+            if (string.Equals(Status, "SUSPENDED", StringComparison.OrdinalIgnoreCase)) return "SUSPENDED";
+            if (string.Equals(Status, "CANCELLED", StringComparison.OrdinalIgnoreCase)) return "CANCELLED";
+            if (string.Equals(Status, "EXPIRED", StringComparison.OrdinalIgnoreCase)) return "EXPIRED";
+
+            if (string.Equals(Status, "TRIAL", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TrialEndsAt.HasValue && TrialEndsAt.Value.Date < DateTime.UtcNow.Date)
+                    return "EXPIRED";
+                return "TRIAL";
+            }
+
+            if (string.Equals(Status, "ACTIVE", StringComparison.OrdinalIgnoreCase))
+            {
+                if (EndDate.HasValue && EndDate.Value < DateTime.UtcNow)
+                    return "EXPIRED";
+                return "ACTIVE";
+            }
+
+            return Status;
+        }
+    }
+
+    public bool IsExpired => string.Equals(EffectiveStatus, "EXPIRED", StringComparison.OrdinalIgnoreCase);
 }
 
 public class BillingInvoice

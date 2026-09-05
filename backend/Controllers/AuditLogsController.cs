@@ -36,4 +36,11 @@ public class AuditLogsController : ControllerBase
         var analytics = await _auditLogService.GetAnalyticsAsync(orgId, _currentUser);
         return Ok(ApiResponse<AuditLogAnalyticsDto>.Ok(analytics, "Audit analytics retrieved successfully"));
     }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var log = await _auditLogService.GetByIdAsync(id, _currentUser);
+        return Ok(ApiResponse<AuditLogResponseDto>.Ok(log, "Audit log retrieved successfully"));
+    }
 }

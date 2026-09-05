@@ -31,6 +31,7 @@ import {
   CustomSelectOption,
 } from "../../shared/components/ui.components";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
+import { toIsoDateString } from "../../core/utils/date.utils";
 
 @Component({
   selector: "ss-payments",
@@ -109,7 +110,7 @@ export class PaymentsComponent implements OnInit {
     userId: [null as number | null, [Validators.required]],
     projectId: [null as number | null],
     amount: [0, [Validators.required, Validators.min(1)]],
-    paymentDate: [new Date().toISOString().split("T")[0], [Validators.required]],
+    paymentDate: [toIsoDateString(), [Validators.required]],
     paymentType: ["DAILY", [Validators.required]],
     paymentMethod: ["CASH", [Validators.required]],
     referenceNumber: [""],
@@ -178,7 +179,7 @@ export class PaymentsComponent implements OnInit {
     this.createForm.reset({
       userId: workerId || this.workforce()[0]?.id || 0,
       projectId: this.selectedProjectId() || null,
-      paymentDate: new Date().toISOString().split("T")[0],
+      paymentDate: toIsoDateString(),
       paymentType: "DAILY",
       paymentMethod: "CASH",
       amount: 500,
@@ -195,7 +196,7 @@ export class PaymentsComponent implements OnInit {
       userId: Number(v.userId),
       projectId: v.projectId ? Number(v.projectId) : undefined,
       amount: Number(v.amount),
-      paymentDate: new Date(v.paymentDate!).toISOString(),
+      paymentDate: v.paymentDate || '',
       paymentType: v.paymentType || "DAILY",
       paymentMethod: v.paymentMethod || "CASH",
       referenceNumber: v.referenceNumber || undefined,

@@ -39,7 +39,6 @@
     <div class="header-actions-right">
       @if (auth.isSupervisorOrAbove()) {
         <button class="btn btn-primary" (click)="openCreateModal()">
-          <span class="material-symbols-outlined">post_add</span>
           <span>Submit Progress Report</span>
         </button>
       }
@@ -78,7 +77,6 @@
             <div>
               <h3 class="report-proj-name">{{ r.projectName }}</h3>
               <span class="report-date-tag">
-                <span class="material-symbols-outlined">event</span>
                 {{ r.reportDate | ssDate }}
               </span>
             </div>
@@ -98,7 +96,6 @@
           <!-- Stats Row: Labour Count & Submitter -->
           <div class="report-card-footer">
             <div class="stat-pill">
-              <span class="material-symbols-outlined">group</span>
               <span>{{ r.labourCount }} Labourers On Site</span>
             </div>
 

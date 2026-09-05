@@ -36,7 +36,6 @@
     <div class="header-actions-right">
       @if (auth.isSupervisorOrAbove()) {
         <button class="btn btn-primary" (click)="openCreateModal()">
-          <span class="material-symbols-outlined">add_shopping_cart</span>
           <span>New Material Request</span>
         </button>
       }
@@ -119,7 +118,6 @@
               <td style="text-align: right">
                 @if (auth.isManagerOrAbove()) {
                   <button class="btn btn-secondary btn-sm" (click)="openReviewModal(r)">
-                    <span class="material-symbols-outlined">rate_review</span>
                     <span>Review</span>
                   </button>
                 }

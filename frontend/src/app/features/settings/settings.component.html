@@ -6,20 +6,16 @@
     <div class="tabs-nav-row">
       @if (auth.isAdmin()) {
         <button class="tab-btn" [class.active]="activeTab() === 'company'" (click)="activeTab.set('company')">
-          <span class="material-symbols-outlined">apartment</span>
           <span>Company & GST</span>
         </button>
         <button class="tab-btn" [class.active]="activeTab() === 'subscription'" (click)="activeTab.set('subscription')">
-          <span class="material-symbols-outlined">card_membership</span>
           <span>Subscription & Limits</span>
         </button>
       }
       <button class="tab-btn" [class.active]="activeTab() === 'profile'" (click)="activeTab.set('profile')">
-        <span class="material-symbols-outlined">person</span>
         <span>My Profile</span>
       </button>
       <button class="tab-btn" [class.active]="activeTab() === 'security'" (click)="activeTab.set('security')">
-        <span class="material-symbols-outlined">lock</span>
         <span>Security & Password</span>
       </button>
     </div>
@@ -167,8 +163,7 @@
               <div class="alert-title">Plan Expiring Soon</div>
               <div class="alert-desc">Only <strong>{{ usageData()?.daysRemaining }} day(s)</strong> remaining on your current subscription plan.</div>
             </div>
-            <a routerLink="/subscription" class="btn btn-sm btn-primary d-inline-flex align-center gap-1">
-              <span class="material-symbols-outlined fs-14">rocket_launch</span>
+            <a routerLink="/subscription" class="btn btn-sm btn-primary">
               <span>Renew / Upgrade</span>
             </a>
           </div>
@@ -187,12 +182,11 @@
                 You retain full access to <strong>{{ usageData()?.planDisplayName || subData()?.planDisplayName }}</strong> until that date. No immediate charge has been made.
               </div>
             </div>
-            <button class="btn btn-sm btn-outline-warning d-inline-flex align-center gap-1" (click)="cancelDowngrade()" [disabled]="cancellingDowngrade()">
+            <button class="btn btn-sm btn-outline-warning" (click)="cancelDowngrade()" [disabled]="cancellingDowngrade()">
               @if (cancellingDowngrade()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
                 <span>Cancelling...</span>
               } @else {
-                <span class="material-symbols-outlined fs-14">cancel</span>
                 <span>Cancel Downgrade</span>
               }
             </button>
@@ -207,7 +201,6 @@
             
             <div class="d-flex align-center justify-between gap-2">
               <div class="sub-plan-badge">
-                <span class="material-symbols-outlined badge-icon">workspace_premium</span>
                 <span>CURRENT ACTIVE PLAN</span>
               </div>
               <ss-badge [status]="usageData()?.status || subData()?.status || 'ACTIVE'"></ss-badge>
@@ -223,7 +216,6 @@
 
             <div class="sub-validity-box">
               <div class="validity-item">
-                <span class="material-symbols-outlined item-icon">calendar_today</span>
                 <div class="item-text">
                   <span class="item-label">Started</span>
                   <span class="item-val">{{ (usageData()?.startDate || subData()?.startDate) | ssDate }}</span>
@@ -231,7 +223,6 @@
               </div>
               <div class="validity-divider"></div>
               <div class="validity-item">
-                <span class="material-symbols-outlined item-icon item-icon-amber">event_busy</span>
                 <div class="item-text">
                   <span class="item-label">Valid Until</span>
                   <span class="item-val item-val-amber">{{ ((usageData()?.endDate || usageData()?.trialEndsAt) || (subData()?.endDate || subData()?.trialEndsAt)) | ssDate }}</span>
@@ -242,7 +233,6 @@
             <div class="d-flex align-center gap-2 mt-2">
               @if ((usageData()?.daysRemaining ?? 0) > 0) {
                 <span class="badge" [class.badge-danger]="(usageData()?.daysRemaining ?? 0) <= 3" [class.badge-amber]="(usageData()?.daysRemaining ?? 0) > 3">
-                  <span class="material-symbols-outlined fs-12 me-1">timer</span>
                   {{ usageData()?.daysRemaining }} day(s) remaining
                 </span>
               }
@@ -255,7 +245,6 @@
                 <div class="sub-feature-tags">
                   @for (feat of parsedFeatures(); track feat) {
                     <span class="feature-tag">
-                      <span class="material-symbols-outlined tag-check">check_circle</span>
                       <span>{{ feat | titlecase }}</span>
                     </span>
                   }
@@ -265,8 +254,7 @@
 
             <div class="sub-plan-actions mt-4 pt-3 border-top d-flex align-center justify-between flex-wrap gap-2">
               <span class="text-xs text-muted">Need higher limits or more seats?</span>
-              <a routerLink="/subscription" class="btn btn-sm btn-outline-primary d-inline-flex align-center gap-1">
-                <span class="material-symbols-outlined fs-14">tune</span>
+              <a routerLink="/subscription" class="btn btn-sm btn-outline-primary">
                 <span>Manage / Upgrade Plan</span>
               </a>
             </div>
@@ -379,7 +367,7 @@
               </div>
               <ss-progress 
                 [progress]="storageUsagePercent()" 
-                [color]="storageUsagePercent() >= 100 ? 'var(--danger)' : storageUsagePercent() >= 80 ? 'var(--warning)' : '#06b6d4'"
+                [color]="storageUsagePercent() >= 100 ? 'var(--danger)' : storageUsagePercent() >= 80 ? 'var(--warning)' : 'var(--brand-amber)'"
                 [showLabel]="false">
               </ss-progress>
               <div class="quota-footer-info">

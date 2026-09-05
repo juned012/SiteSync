@@ -55,7 +55,6 @@ interface SystemHealthData {
           </div>
           @if (lastChecked()) {
             <span class="last-checked-tag">
-              <span class="material-symbols-outlined fs-13">schedule</span>
               <span>Updated {{ lastChecked() | date:'mediumTime' }}</span>
             </span>
           }
@@ -86,7 +85,6 @@ interface SystemHealthData {
         </div>
 
         <div class="section-title">
-          <span class="material-symbols-outlined">database</span>
           <h3>Database Table Row Counts</h3>
         </div>
 
@@ -103,7 +101,6 @@ interface SystemHealthData {
         </div>
 
         <div class="section-title mt-6">
-          <span class="material-symbols-outlined">terminal</span>
           <h3>Runtime & Infrastructure</h3>
         </div>
 
@@ -166,7 +163,6 @@ interface SystemHealthData {
 
         <!-- Database Table Records Grid (All 10 Tables) -->
         <div class="section-title">
-          <span class="material-symbols-outlined">database</span>
           <h3>Database Table Row Counts</h3>
         </div>
 
@@ -355,34 +351,33 @@ interface SystemHealthData {
       font-size: 0.8rem;
       font-weight: 700;
       color: var(--text-secondary);
-
-      &.healthy {
-        background: rgba(16, 185, 129, 0.1);
-        border-color: rgba(16, 185, 129, 0.3);
-        color: #10b981;
+      &.online {
+        background: var(--success-bg);
+        border-color: var(--success-border);
+        color: var(--success);
       }
     }
 
     .pulse-dot {
       width: 8px;
       height: 8px;
-      border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+      border-radius: var(--r-full);
+      background: var(--success);
+      box-shadow: 0 0 0 3px var(--success-subtle);
       animation: pulseDot 2s infinite ease-in-out;
     }
 
     @keyframes pulseDot {
-      0%, 100% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25); }
-      50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.45); }
+      0%, 100% { box-shadow: 0 0 0 3px var(--success-subtle); }
+      50% { box-shadow: 0 0 0 6px var(--success-border); }
     }
 
     .last-checked-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
       font-size: 0.8rem;
       color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
     }
 
     .toolbar-actions {
@@ -408,16 +403,18 @@ interface SystemHealthData {
       }
     }
 
-    .status-hero-card {
+    .health-status-banner {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 1.25rem 1.5rem;
-      border-radius: var(--r-lg);
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(16, 185, 129, 0.02));
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      gap: 1.5rem;
+      border-radius: var(--r-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 2rem;
       flex-wrap: wrap;
+      gap: 1rem;
     }
 
     .status-left {
@@ -426,24 +423,24 @@ interface SystemHealthData {
       gap: 1rem;
     }
 
-    .status-indicator-dot {
+    .status-pulse-large {
       width: 14px;
       height: 14px;
-      border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+      border-radius: var(--r-full);
+      background: var(--success);
+      box-shadow: 0 0 0 4px var(--success-subtle);
       animation: pulse 2s infinite ease-in-out;
     }
 
     @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2); }
-      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.4); }
+      0%, 100% { box-shadow: 0 0 0 4px var(--success-subtle); }
+      50% { box-shadow: 0 0 0 8px var(--success-border); }
     }
 
     .status-title {
       font-size: 1.1rem;
       font-weight: 700;
-      color: #10b981;
+      color: var(--success);
     }
 
     .status-sub {
@@ -459,8 +456,8 @@ interface SystemHealthData {
     }
 
     .latency-good {
-      background: rgba(16, 185, 129, 0.15);
-      color: #10b981;
+      background: var(--success-bg);
+      color: var(--success);
     }
 
     .status-right {
@@ -537,14 +534,14 @@ interface SystemHealthData {
       }
     }
 
-    .icon-purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
-    .icon-blue { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
-    .icon-amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
-    .icon-green { background: rgba(16, 185, 129, 0.15); color: #34d399; }
-    .icon-teal { background: rgba(20, 184, 166, 0.15); color: #2dd4bf; }
-    .icon-red { background: rgba(239, 68, 68, 0.15); color: #f87171; }
-    .icon-cyan { background: rgba(6, 182, 212, 0.15); color: #22d3ee; }
-    .icon-gold { background: rgba(234, 179, 8, 0.15); color: #facc15; }
+    .icon-purple { background: var(--info-bg); color: var(--info); }
+    .icon-blue { background: var(--info-bg); color: var(--info); }
+    .icon-amber { background: var(--brand-amber-subtle); color: var(--brand-amber); }
+    .icon-green { background: var(--success-bg); color: var(--success); }
+    .icon-teal { background: var(--info-bg); color: var(--info); }
+    .icon-red { background: var(--danger-bg); color: var(--danger); }
+    .icon-cyan { background: var(--info-bg); color: var(--info); }
+    .icon-gold { background: var(--brand-amber-subtle); color: var(--brand-amber); }
 
     .metric-number {
       font-size: 1.4rem;

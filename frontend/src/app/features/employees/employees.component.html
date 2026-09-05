@@ -25,16 +25,13 @@
           <span>All Roles</span>
         </button>
         <button class="filter-pill" [class.active]="selectedRole() === 'MANAGER'" (click)="onFilterRole('MANAGER')">
-          <span class="material-symbols-outlined pill-icon">manage_accounts</span>
           <span>Managers</span>
         </button>
         <button class="filter-pill" [class.active]="selectedRole() === 'SUPERVISOR'"
           (click)="onFilterRole('SUPERVISOR')">
-          <span class="material-symbols-outlined pill-icon">badge</span>
           <span>Supervisors</span>
         </button>
         <button class="filter-pill" [class.active]="selectedRole() === 'LABOUR'" (click)="onFilterRole('LABOUR')">
-          <span class="material-symbols-outlined pill-icon">engineering</span>
           <span>Labourers</span>
         </button>
       </div>
@@ -73,7 +70,6 @@
 
       @if (auth.isManagerOrAbove()) {
       <button class="btn btn-primary" (click)="openCreateModal()">
-        <span class="material-symbols-outlined">person_add</span>
         <span>Add Employee</span>
       </button>
       }
@@ -135,15 +131,11 @@
           @if (isProtectedAccount(u)) {
           <span class="emp-role-pill role-protected"
             title="This account is protected and cannot be managed from this page">
-            <span class="material-symbols-outlined role-icon">shield</span>
             <span>{{ u.role === 'SUPER_ADMIN' ? 'SUPER ADMIN' : 'ADMIN' }}</span>
           </span>
           } @else {
           <span class="emp-role-pill" [class.role-manager]="u.role === 'MANAGER'"
             [class.role-supervisor]="u.role === 'SUPERVISOR'" [class.role-labour]="u.role === 'LABOUR'">
-            <span class="material-symbols-outlined role-icon">
-              {{ u.role === 'MANAGER' ? 'manage_accounts' : u.role === 'SUPERVISOR' ? 'badge' : 'engineering' }}
-            </span>
             <span>{{ u.role }}</span>
           </span>
           }
@@ -153,7 +145,6 @@
       <!-- Trade Skill & Assignment Strip -->
       <div class="emp-tags-strip">
         <div class="skill-tag">
-          <span class="material-symbols-outlined">handyman</span>
           <span class="ellipsis">{{ u.skill || 'General Construction' }}</span>
         </div>
 

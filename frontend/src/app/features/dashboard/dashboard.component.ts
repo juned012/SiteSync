@@ -21,6 +21,7 @@ import {
 } from "../../shared/components/ui.components";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
 import { getRoleBadgeClass, getEntityIcon } from "../../core/utils";
+import { getRelativeTimeAgo } from "../../core/utils/date.utils";
 import {
   SuperAdminDashboardDto,
   AdminDashboardDto,
@@ -139,10 +140,18 @@ export class DashboardComponent implements OnInit {
 
   getActivitySummary(act: RecentActivityDto): string {
     if (act.summary) return act.summary;
-    if (act.details && !act.details.startsWith("{")) return act.details;
-    const actor = act.userName || "System";
-    const entity = act.entity || "record";
-    const idStr = act.entityId ? ` #${act.entityId}` : "";
+    if (act.details && !act.details.startsWith('{')) return act.details;
+    const actor = act.userName || 'System';
+    const entity = act.entity || 'record';
+    const idStr = act.entityId ? ` #${act.entityId}` : '';
     return `${actor} performed ${act.action} on ${entity}${idStr}`;
+  }
+
+  /**
+   * Compute relative time-ago client-side from UTC createdAt timestamp.
+   * This replaces the buggy server-side GetTimeAgo which compared IST wall-clock vs UtcNow.
+   */
+  getTimeAgo(createdAt: string | Date | null | undefined): string {
+    return getRelativeTimeAgo(createdAt);
   }
 }

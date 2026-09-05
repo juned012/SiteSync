@@ -38,11 +38,16 @@ public class DashboardRepository : IDashboardRepository
             FROM AuditLogs al 
             LEFT JOIN Users u ON u.Id = al.UserId
             LEFT JOIN Organizations o ON o.Id = al.OrgId
-            ORDER BY al.CreatedAt DESC 
-            LIMIT 10")).ToList();
+            ORDER BY al.CreatedAt DESC, al.Id DESC
+            LIMIT 4")).ToList();
 
         foreach (var a in d.RecentActivities)
-            FormatActivity(a);
+        {
+            // TimeAgo is computed client-side from createdAt UTC timestamp
+            // Summary is still extracted server-side from the Details JSON payload
+            a.TimeAgo = string.Empty;
+            a.Summary = ExtractSummary(a.Action, a.Entity, a.EntityId, a.Details, a.UserName);
+        }
 
         d.OrgGrowth = (await conn.QueryAsync<OrgGrowthDto>(@"
             SELECT TO_CHAR(CreatedAt, 'Mon YY') AS Month, COUNT(*) AS Count
@@ -115,12 +120,15 @@ public class DashboardRepository : IDashboardRepository
             FROM AuditLogs al 
             LEFT JOIN Users u ON u.Id = al.UserId
             LEFT JOIN Organizations o ON o.Id = al.OrgId
-            WHERE al.OrgId = @O OR u.OrgId = @O 
-            ORDER BY al.CreatedAt DESC 
-            LIMIT 10", new { O = orgId })).ToList();
+            WHERE al.OrgId = @O AND (u.Role IS NULL OR u.Role != 'SUPER_ADMIN') AND (u.OrgId = @O OR al.UserId IS NULL)
+            ORDER BY al.CreatedAt DESC, al.Id DESC
+            LIMIT 4", new { O = orgId })).ToList();
 
         foreach (var a in d.RecentActivities)
-            FormatActivity(a);
+        {
+            a.TimeAgo = string.Empty;
+            a.Summary = ExtractSummary(a.Action, a.Entity, a.EntityId, a.Details, a.UserName);
+        }
 
         return d;
     }
@@ -189,12 +197,15 @@ public class DashboardRepository : IDashboardRepository
             FROM AuditLogs al 
             LEFT JOIN Users u ON u.Id = al.UserId
             LEFT JOIN Organizations o ON o.Id = al.OrgId
-            WHERE al.OrgId = @O OR u.OrgId = @O 
-            ORDER BY al.CreatedAt DESC 
-            LIMIT 10", new { O = orgId })).ToList();
+            WHERE al.OrgId = @O AND (u.Role IS NULL OR u.Role != 'SUPER_ADMIN') AND (u.OrgId = @O OR al.UserId IS NULL)
+            ORDER BY al.CreatedAt DESC, al.Id DESC
+            LIMIT 4", new { O = orgId })).ToList();
 
         foreach (var a in d.RecentActivities)
-            FormatActivity(a);
+        {
+            a.TimeAgo = string.Empty;
+            a.Summary = ExtractSummary(a.Action, a.Entity, a.EntityId, a.Details, a.UserName);
+        }
 
         return d;
     }
@@ -309,11 +320,8 @@ public class DashboardRepository : IDashboardRepository
         return d;
     }
 
-    private static void FormatActivity(RecentActivityDto a)
-    {
-        a.TimeAgo = GetTimeAgo(a.CreatedAt);
-        a.Summary = ExtractSummary(a.Action, a.Entity, a.EntityId, a.Details, a.UserName);
-    }
+    // TimeAgo is now computed client-side from the UTC createdAt timestamp.
+    // This eliminates the 5h30m bug where server compared IST wall-clock vs UtcNow.
 
     private static string ExtractSummary(string action, string? entity, int? entityId, string? details, string? userName)
     {
@@ -359,13 +367,6 @@ public class DashboardRepository : IDashboardRepository
         };
     }
 
-    private static string GetTimeAgo(DateTime dateTime)
-    {
-        var span = DateTime.UtcNow - dateTime;
-        if (span.TotalMinutes < 1) return "just now";
-        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes}m ago";
-        if (span.TotalHours < 24) return $"{(int)span.TotalHours}h ago";
-        if (span.TotalDays < 7) return $"{(int)span.TotalDays}d ago";
-        return dateTime.ToString("MMM dd");
-    }
+    // Removed GetTimeAgo — client-side computation via getRelativeTimeAgo() in date.utils.ts
+    // is accurate because parseDateSafe() correctly interprets the UTC 'Z'-suffixed timestamp.
 }

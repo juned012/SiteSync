@@ -1,5 +1,5 @@
--- ============================================================
---  SiteSync — Complete PostgreSQL Database Schema
+﻿-- ============================================================
+--  SiteSync â€” Complete PostgreSQL Database Schema
 --  Multi-tenant SaaS for Construction Management
 -- ============================================================
 
@@ -16,8 +16,8 @@ CREATE TABLE IF NOT EXISTS Organizations (
     LogoUrl         VARCHAR(500)   NULL,
     Status          VARCHAR(20)    NOT NULL DEFAULT 'ACTIVE'
                         CHECK (Status IN ('ACTIVE','SUSPENDED','INACTIVE')),
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 2. SUBSCRIPTION PLANS
@@ -35,11 +35,11 @@ CREATE TABLE IF NOT EXISTS SubscriptionPlans (
                         CHECK (BillingCycle IN ('MONTHLY','YEARLY','LIFETIME')),
     IsActive        BOOLEAN        NOT NULL DEFAULT TRUE,
     TrialDays       INT            NOT NULL DEFAULT 0,
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 3. SUBSCRIPTIONS (Org ↔ Plan)
+-- 3. SUBSCRIPTIONS (Org â†” Plan)
 CREATE TABLE IF NOT EXISTS Subscriptions (
     Id              SERIAL PRIMARY KEY,
     OrgId           INT            NOT NULL REFERENCES Organizations(Id) ON DELETE CASCADE,
@@ -50,9 +50,9 @@ CREATE TABLE IF NOT EXISTS Subscriptions (
     EndDate         DATE           NULL,
     TrialEndsAt     DATE           NULL,
     ScheduledDowngradePlanId INT   NULL REFERENCES SubscriptionPlans(Id),
-    ScheduledDowngradeAt TIMESTAMP NULL,
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ScheduledDowngradeAt TIMESTAMPTZ NULL,
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 3a. BILLING INVOICES (Subscription payment/billing history)
@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS BillingInvoices (
     PeriodEnd           DATE           NULL,
     Notes               TEXT           NULL,
     CreatedBy           INT            NULL REFERENCES Users(Id),
-    CreatedAt           TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt           TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 4. USERS (All roles in one table)
@@ -99,9 +99,9 @@ CREATE TABLE IF NOT EXISTS Users (
     EmergencyContact VARCHAR(100)  NULL,
     IsActive        BOOLEAN        NOT NULL DEFAULT TRUE,
     MustChangePassword BOOLEAN     NOT NULL DEFAULT FALSE,
-    LastLoginAt     TIMESTAMP      NULL,
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    LastLoginAt     TIMESTAMPTZ      NULL,
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 5. PROJECTS
@@ -124,8 +124,8 @@ CREATE TABLE IF NOT EXISTS Projects (
     Progress        INT            NOT NULL DEFAULT 0 CHECK (Progress BETWEEN 0 AND 100),
     Status          VARCHAR(20)    NOT NULL DEFAULT 'PLANNED'
                         CHECK (Status IN ('PLANNED','ACTIVE','ON_HOLD','COMPLETED','CANCELLED')),
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 6. PROJECT ASSIGNMENTS
@@ -133,7 +133,7 @@ CREATE TABLE IF NOT EXISTS ProjectAssignments (
     Id              SERIAL PRIMARY KEY,
     ProjectId       INT            NOT NULL REFERENCES Projects(Id) ON DELETE CASCADE,
     UserId          INT            NOT NULL REFERENCES Users(Id) ON DELETE CASCADE,
-    AssignedAt      TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    AssignedAt      TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT UQ_ProjectAssignment UNIQUE (ProjectId, UserId)
 );
 
@@ -149,7 +149,7 @@ CREATE TABLE IF NOT EXISTS Attendance (
     HoursWorked     DECIMAL(5,2)   NOT NULL DEFAULT 8,
     MarkedBy        INT            NULL REFERENCES Users(Id),
     Notes           VARCHAR(500)   NULL,
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT UQ_Attendance_User_Date UNIQUE (UserId, Date)
 );
 
@@ -170,8 +170,8 @@ CREATE TABLE IF NOT EXISTS Tasks (
     StartDate       DATE           NULL,
     DueDate         DATE           NULL,
     CompletionDate  DATE           NULL,
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 9. TASK COMMENTS
@@ -180,7 +180,7 @@ CREATE TABLE IF NOT EXISTS TaskComments (
     TaskId          INT            NOT NULL REFERENCES Tasks(Id) ON DELETE CASCADE,
     UserId          INT            NOT NULL REFERENCES Users(Id),
     Comment         TEXT           NOT NULL,
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 10. EXPENSES
@@ -200,8 +200,8 @@ CREATE TABLE IF NOT EXISTS Expenses (
     ApprovalStatus  VARCHAR(20)    NOT NULL DEFAULT 'APPROVED'
                         CHECK (ApprovalStatus IN ('PENDING','APPROVED','REJECTED')),
     AddedBy         INT            NULL REFERENCES Users(Id),
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 11. PAYMENTS (Wages)
@@ -219,7 +219,7 @@ CREATE TABLE IF NOT EXISTS Payments (
     ReferenceNumber VARCHAR(100)   NULL,
     Notes           VARCHAR(500)   NULL,
     PaidBy          INT            NULL REFERENCES Users(Id),
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 12. MATERIALS (Inventory)
@@ -236,8 +236,8 @@ CREATE TABLE IF NOT EXISTS Materials (
     Supplier        VARCHAR(200)   NULL,
     StorageLocation VARCHAR(200)   NULL,
     IsActive        BOOLEAN        NOT NULL DEFAULT TRUE,
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 13. STOCK MOVEMENTS (In / Out)
@@ -249,7 +249,7 @@ CREATE TABLE IF NOT EXISTS StockMovements (
     Quantity        DECIMAL(18,2)  NOT NULL,
     Notes           VARCHAR(500)   NULL,
     MovedBy         INT            NULL REFERENCES Users(Id),
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 14. MATERIAL REQUESTS
@@ -267,8 +267,8 @@ CREATE TABLE IF NOT EXISTS MaterialRequests (
     ReviewedBy      INT            NULL REFERENCES Users(Id),
     ReviewRemarks   VARCHAR(500)   NULL,
     IssuedDate      DATE           NULL,
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 15. DAILY PROGRESS REPORTS
@@ -287,8 +287,8 @@ CREATE TABLE IF NOT EXISTS DailyReports (
     Weather         VARCHAR(50)    NULL,
     PlannedWork     TEXT           NULL,
     SubmittedBy     INT            NOT NULL REFERENCES Users(Id),
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 16. SITE ISSUES
@@ -305,8 +305,8 @@ CREATE TABLE IF NOT EXISTS SiteIssues (
     ReportedBy      INT            NOT NULL REFERENCES Users(Id),
     AssignedTo      INT            NULL REFERENCES Users(Id),
     ResolutionNotes TEXT           NULL,
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UpdatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 17. DOCUMENTS
@@ -322,7 +322,7 @@ CREATE TABLE IF NOT EXISTS Documents (
     FileSizeBytes   BIGINT         NOT NULL DEFAULT 0,
     Category        VARCHAR(50)    NULL,
     UploadedBy      INT            NOT NULL REFERENCES Users(Id),
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 18. NOTIFICATIONS
@@ -336,7 +336,7 @@ CREATE TABLE IF NOT EXISTS Notifications (
     ReferenceEntity VARCHAR(50)    NULL,
     ReferenceId     INT            NULL,
     IsRead          BOOLEAN        NOT NULL DEFAULT FALSE,
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 19. ANNOUNCEMENTS
@@ -348,7 +348,7 @@ CREATE TABLE IF NOT EXISTS Announcements (
     TargetRole      VARCHAR(20)    NULL,
     ProjectId       INT            NULL REFERENCES Projects(Id),
     CreatedBy       INT            NOT NULL REFERENCES Users(Id),
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 20. AUDIT LOGS
@@ -362,12 +362,12 @@ CREATE TABLE IF NOT EXISTS AuditLogs (
     Details         TEXT           NULL,
     IpAddress       VARCHAR(50)    NULL,
     Status          VARCHAR(50)    NOT NULL DEFAULT 'SUCCESS',
-    CreatedAt       TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP
+    CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- ══════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 --  INDEXES
--- ══════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 CREATE INDEX IF NOT EXISTS IX_Organizations_Status ON Organizations(Status);
 
@@ -430,9 +430,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS UQ_Subscriptions_ActiveOrg ON Subscriptions(Or
 CREATE INDEX IF NOT EXISTS IX_BillingInvoices_OrgId ON BillingInvoices(OrgId);
 CREATE INDEX IF NOT EXISTS IX_BillingInvoices_SubscriptionId ON BillingInvoices(SubscriptionId);
 
--- ══════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 --  DEFAULT SUBSCRIPTION PLANS
--- ══════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 INSERT INTO SubscriptionPlans (Name, DisplayName, MaxProjects, MaxEmployees, MaxStorageMB, PriceMonthly, PriceYearly, TrialDays, Features)
 VALUES
 ('FREE_TRIAL',    'Free Trial',    3,    10,   100,   0,       0,       14, '["projects","attendance","tasks"]'),
@@ -440,3 +440,4 @@ VALUES
 ('PROFESSIONAL',  'Professional',  50,   200,  5000,  2499,    24990,   0,  '["projects","attendance","tasks","expenses","payments","materials","reports","documents"]'),
 ('ENTERPRISE',    'Enterprise',    999,  9999, 50000, 4999,    49990,   0,  '["projects","attendance","tasks","expenses","payments","materials","reports","documents","issues","analytics","api"]')
 ON CONFLICT (Name) DO NOTHING;
+

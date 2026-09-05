@@ -85,7 +85,7 @@
       <!-- Role Select -->
       <div class="filter-select-wrap">
         <ss-custom-select
-          [options]="roleOptions"
+          [options]="availableRoles()"
           [ngModel]="selectedRole()"
           (ngModelChange)="onRoleChange($event)"
           placeholder="All Roles"
@@ -156,7 +156,6 @@
 
     <div class="header-actions-right">
       <button class="btn btn-outline" (click)="exportCsv()" [disabled]="logs().length === 0" title="Export current audit log to CSV">
-        <span class="material-symbols-outlined">download</span>
         <span>Export CSV</span>
       </button>
 
@@ -183,7 +182,6 @@
         [class.active]="selectedEntity() === pe"
         (click)="onEntityChange(pe)"
       >
-        <span class="material-symbols-outlined pill-icon">{{ getEntityIcon(pe) }}</span>
         <span>{{ pe }}</span>
       </button>
     }
@@ -454,7 +452,6 @@
                 @let item = getDiffItem(log.details, key);
                 <div class="diff-card">
                   <div class="diff-field-header">
-                    <span class="diff-field-icon material-symbols-outlined">edit_attributes</span>
                     <span class="diff-field-name">{{ key }}</span>
                   </div>
                   <div class="diff-values-flow">

@@ -30,6 +30,7 @@ import {
   CustomSelectOption,
 } from "../../shared/components/ui.components";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
+import { toIsoDateString } from "../../core/utils/date.utils";
 
 @Component({
   selector: "ss-expenses",
@@ -107,7 +108,7 @@ export class ExpensesComponent implements OnInit {
     projectId: [null as number | null, [Validators.required]],
     category: ["MATERIAL", [Validators.required]],
     amount: [0, [Validators.required, Validators.min(1)]],
-    expenseDate: [new Date().toISOString().split("T")[0], [Validators.required]],
+    expenseDate: [toIsoDateString(), [Validators.required]],
     paymentMethod: ["CASH", [Validators.required]],
     description: [""],
     receiptUrl: [""],
@@ -186,7 +187,7 @@ export class ExpensesComponent implements OnInit {
       projectId: defaultProjId,
       category: "MATERIAL",
       paymentMethod: "CASH",
-      expenseDate: new Date().toISOString().split("T")[0],
+      expenseDate: toIsoDateString(),
       amount: 1000,
       description: "",
       receiptUrl: "",
@@ -203,7 +204,7 @@ export class ExpensesComponent implements OnInit {
       projectId: Number(v.projectId),
       category: v.category!,
       amount: Number(v.amount),
-      date: new Date(v.expenseDate!).toISOString(),
+      date: v.expenseDate!,
       paymentMethod: v.paymentMethod || undefined,
       description: v.description || undefined,
     };
@@ -245,7 +246,7 @@ export class ExpensesComponent implements OnInit {
     const dto: UpdateExpenseDto = {
       category: v.category!,
       amount: Number(v.amount),
-      date: new Date(v.expenseDate!).toISOString(),
+      date: v.expenseDate!,
       paymentMethod: v.paymentMethod || undefined,
       description: v.description || undefined,
       approvalStatus: exp.approvalStatus || "APPROVED",

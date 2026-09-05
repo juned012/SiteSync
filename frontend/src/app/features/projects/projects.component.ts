@@ -30,6 +30,7 @@ import {
   CustomSelectOption,
 } from "../../shared/components/ui.components";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
+import { toIsoDateString } from "../../core/utils/date.utils";
 
 @Component({
   selector: "ss-projects",
@@ -214,7 +215,7 @@ export class ProjectsComponent implements OnInit {
     this.createForm.reset({
       projectType: "Commercial",
       budget: 0,
-      startDate: new Date().toISOString().split("T")[0],
+      startDate: toIsoDateString(),
     });
     this.loadNextProjectCode();
     this.createModalOpen.set(true);
@@ -236,8 +237,8 @@ export class ProjectsComponent implements OnInit {
       city: v.city || undefined,
       description: v.description || undefined,
       budget: Number(v.budget) || 0,
-      startDate: v.startDate ? new Date(v.startDate).toISOString() : undefined,
-      expectedEndDate: v.expectedEndDate ? new Date(v.expectedEndDate).toISOString() : undefined,
+      startDate: v.startDate || undefined,
+      expectedEndDate: v.expectedEndDate || undefined,
     };
 
     this.projectSvc.create(dto).subscribe({
@@ -317,9 +318,9 @@ export class ProjectsComponent implements OnInit {
       budget: Number(v.budget) || 0,
       progress: Number(v.progress) || 0,
       status: v.status || "ACTIVE",
-      startDate: v.startDate ? new Date(v.startDate).toISOString() : undefined,
-      expectedEndDate: v.expectedEndDate ? new Date(v.expectedEndDate).toISOString() : undefined,
-      actualEndDate: v.actualEndDate ? new Date(v.actualEndDate).toISOString() : undefined,
+      startDate: v.startDate || undefined,
+      expectedEndDate: v.expectedEndDate || undefined,
+      actualEndDate: v.actualEndDate || undefined,
     };
 
     this.projectSvc.update(p.id, dto).subscribe({

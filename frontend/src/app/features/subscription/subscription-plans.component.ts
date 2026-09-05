@@ -115,7 +115,7 @@ export class SubscriptionPlansComponent implements OnInit {
 
   gridClass = computed(() => {
     const count = this.plans().length;
-    if (count >= 4) return 'grid-4-cards';
+    if (count === 4) return 'grid-4-cards';
     if (count === 3) return 'grid-3-cards';
     return '';
   });

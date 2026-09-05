@@ -169,7 +169,7 @@
   border-radius: var(--r-md);
   overflow: hidden;
   border: 1px solid var(--border);
-  background: var(--surface-subtle, #1a2234);
+  background: var(--bg-subtle);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -188,15 +188,15 @@
   }
 
   &.pdf-thumb {
-    border-color: rgba(59, 130, 246, 0.3);
+    border-color: var(--info-border);
   }
 
   .pdf-tag-overlay {
     position: absolute;
     bottom: 2px;
     right: 2px;
-    background: #ef4444;
-    color: #ffffff;
+    background: var(--danger);
+    color: var(--text-inverse);
     font-size: 8.5px;
     font-weight: 800;
     padding: 1px 3px;
@@ -222,14 +222,14 @@
   .material-symbols-outlined { font-size: 24px; }
 
   &.pdf {
-    background: rgba(239, 68, 68, 0.12);
-    color: #ef4444;
-    border-color: rgba(239, 68, 68, 0.25);
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: var(--danger-border);
   }
   &.img {
-    background: rgba(16, 185, 129, 0.12);
-    color: #10b981;
-    border-color: rgba(16, 185, 129, 0.25);
+    background: var(--success-bg);
+    color: var(--success);
+    border-color: var(--success-border);
   }
 }
 
@@ -250,9 +250,9 @@
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  background: rgba(14, 165, 233, 0.12);
-  color: #0ea5e9;
-  border: 1px solid rgba(14, 165, 233, 0.25);
+  background: var(--info-bg);
+  color: var(--info);
+  border: 1px solid var(--info-border);
 
   .cloud-icon {
     font-size: 13px;
@@ -361,7 +361,7 @@
       color: var(--brand-amber);
       &:hover {
         background: var(--brand-amber-subtle);
-        color: var(--brand-amber-hover, #f59e0b);
+        color: var(--brand-amber-hover);
       }
     }
   }
@@ -381,7 +381,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  background: var(--surface-subtle, #141b2d);
+  background: var(--bg-subtle);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   flex-wrap: wrap;
@@ -415,7 +415,7 @@
   max-height: 70vh;
   border-radius: var(--r-md);
   border: 1px solid var(--border);
-  background: #0b0f19;
+  background: var(--bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -425,7 +425,7 @@
   &.pdf-viewport {
     height: 68vh;
     max-height: 68vh;
-    background: #181d28;
+    background: var(--surface);
   }
 }
 
@@ -448,7 +448,7 @@
   width: 100%;
   flex: 1;
   border: none;
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .pdf-fallback-hint {
@@ -457,7 +457,7 @@
   justify-content: center;
   gap: 12px;
   padding: 8px 14px;
-  background: var(--surface-subtle, #141b2d);
+  background: var(--bg-subtle);
   border-top: 1px solid var(--border);
   font-size: 12px;
   color: var(--text-muted);
@@ -519,7 +519,7 @@
   padding: 24px 16px;
   text-align: center;
   cursor: pointer;
-  background: var(--surface-subtle, #141b2d);
+  background: var(--bg-subtle);
   transition: all 0.2s ease;
   position: relative;
 
@@ -581,7 +581,7 @@
 
     .file-ready-icon {
       font-size: 28px;
-      color: #10b981;
+      color: var(--success);
     }
 
     .file-details {
@@ -610,8 +610,8 @@
       border-radius: 50%;
 
       &:hover {
-        color: #ef4444;
-        background: rgba(239, 68, 68, 0.1);
+        color: var(--danger);
+        background: var(--danger-subtle);
       }
     }
   }

@@ -5,18 +5,15 @@
   </div>
   <button
     class="btn-primary"
-    style="display: flex; align-items: center; gap: 6px"
     (click)="showModal.set(true)"
   >
-    <span class="material-icon" style="font-size: 18px">person_add</span> Add
-    Client
+    Add Client
   </button>
 </div>
 
 <div class="card">
   <div class="card-hd">
     <div style="display: flex; align-items: center; gap: 10px">
-      <span class="material-icon" style="color: #43e8a0">groups</span>
       <div class="card-title">Client Directory ({{ clients().length }})</div>
     </div>
   </div>
@@ -71,13 +68,13 @@
               <td class="muted">{{ c.phone }}</td>
               <td class="muted">{{ c.city }}</td>
               <td>{{ c.siteCount }} site{{ c.siteCount !== 1 ? "s" : "" }}</td>
-              <td style="font-weight: 500; color: #43e8a0">
+              <td style="font-weight: 500; color: var(--success-text)">
                 {{ c.totalValue | inrFormat }}
               </td>
               <td><ss-pill [status]="c.status" /></td>
               <td>
-                <button class="btn-danger-sm" (click)="del(c.id)">
-                  <span class="material-icon">delete_outline</span> Delete
+                <button class="btn-danger-sm" (click)="del(c.id)" title="Delete Client">
+                  Delete
                 </button>
               </td>
             </tr>

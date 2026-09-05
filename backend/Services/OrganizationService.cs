@@ -62,9 +62,9 @@ public class OrganizationService : IOrganizationService
         var org = await _orgs.GetByIdAsync(id) ?? throw new NotFoundException("Organization", id);
 
         org.Name = dto.Name;
-        org.Email = dto.Email;
-        org.Phone = dto.Phone;
-        org.Address = dto.Address;
+        org.Phone = !string.IsNullOrWhiteSpace(dto.Phone)
+            ? PhoneNumberValidator.NormalizeAndValidate(dto.Phone)
+            : dto.Phone;
         org.City = dto.City;
         org.State = dto.State;
         org.GstNumber = dto.GstNumber;

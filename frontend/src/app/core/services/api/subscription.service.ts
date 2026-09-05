@@ -38,7 +38,14 @@ export class SubscriptionService {
     try {
       const raw = localStorage.getItem(SUB_CACHE_KEY);
       if (!raw) return null;
-      return JSON.parse(raw) as SubscriptionUsageDto;
+      const parsed = JSON.parse(raw) as SubscriptionUsageDto;
+      // Guard against stale cross-organization cached data
+      const currentOrgId = this.auth.orgId();
+      if (currentOrgId && parsed.orgId && parsed.orgId !== currentOrgId) {
+        localStorage.removeItem(SUB_CACHE_KEY);
+        return null;
+      }
+      return parsed;
     } catch {
       return null;
     }
@@ -309,7 +316,7 @@ export class SubscriptionService {
       return false;
     }
 
-    if (usage.status === 'SUSPENDED') return false;
+    if (usage.status === 'SUSPENDED' || usage.status === 'NONE') return false;
     if (usage.planName?.toUpperCase() === 'ENTERPRISE') return true;
 
     const features = this.parseFeatures(usage.features);

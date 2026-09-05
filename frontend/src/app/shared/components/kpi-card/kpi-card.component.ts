@@ -21,7 +21,7 @@ import { CommonModule } from '@angular/common';
         }
       </div>
       <div class="kpi-content">
-        <div class="kpi-value">{{ value }}</div>
+        <div class="kpi-value tabular-nums">{{ value }}</div>
         <div class="kpi-label">{{ label }}</div>
         @if (subtext) {
           <div class="kpi-subtext">{{ subtext }}</div>
@@ -32,21 +32,21 @@ import { CommonModule } from '@angular/common';
     .kpi-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--r-lg);
-      padding: 20px 22px;
+      border-radius: var(--r-md);
+      padding: 16px 18px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      box-shadow: var(--shadow-sm);
-      transition: all 0.2s ease;
+      gap: 12px;
+      box-shadow: var(--shadow-xs);
+      transition: all 0.15s ease;
       position: relative;
 
       &.interactive {
         cursor: pointer;
         &:hover {
-          border-color: var(--border-subtle);
-          transform: translateY(-2px);
-          box-shadow: var(--shadow-md);
+          border-color: var(--border-strong);
+          transform: translateY(-1px);
+          box-shadow: var(--shadow-sm);
         }
       }
     }
@@ -56,47 +56,57 @@ import { CommonModule } from '@angular/common';
       justify-content: space-between;
     }
     .kpi-icon-box {
-      width: 44px;
-      height: 44px;
-      border-radius: var(--r-md);
+      width: 36px;
+      height: 36px;
+      border-radius: var(--r-sm);
       display: flex;
       align-items: center;
       justify-content: center;
-      .material-symbols-outlined { font-size: 24px; }
+      flex-shrink: 0;
+      .material-symbols-outlined { font-size: 20px; }
     }
     .trend-badge {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 11.5px;
+      gap: 3px;
+      font-size: 11px;
       font-weight: 600;
       line-height: 1.3;
-      padding: 3px 9px;
+      padding: 2px 7px;
       border-radius: var(--r-full);
-      &.up { background: var(--success-bg); color: var(--success-text); }
-      &.dn { background: var(--danger-bg); color: var(--danger-text); }
-      .trend-icon { font-size: 14px; }
+      &.up {
+        background: var(--success-bg);
+        color: var(--success-text);
+        border: 1px solid var(--success-border);
+      }
+      &.dn {
+        background: var(--danger-bg);
+        color: var(--danger-text);
+        border: 1px solid var(--danger-border);
+      }
+      .trend-icon { font-size: 13px; }
     }
     .kpi-value {
       font-family: var(--font-heading);
-      font-size: 26px;
-      font-weight: 800;
+      font-size: 22px;
+      font-weight: 700;
       color: var(--text-primary);
-      line-height: 1.2;
-      letter-spacing: -0.025em;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
     }
     .kpi-label {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       line-height: 1.4;
       color: var(--text-secondary);
-      margin-top: 6px;
+      margin-top: 4px;
     }
     .kpi-subtext {
-      font-size: 12px;
-      line-height: 1.45;
+      font-size: 11px;
+      line-height: 1.4;
       color: var(--text-muted);
-      margin-top: 4px;
+      margin-top: 2px;
     }
   `]
 })

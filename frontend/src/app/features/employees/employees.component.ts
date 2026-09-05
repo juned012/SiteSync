@@ -31,6 +31,7 @@ import {
 import { strongPasswordValidator, generateSecurePassword as createSecurePwd, PASSWORD_REQUIREMENTS_MSG } from "../../core/utils/password.validator";
 import { FormsModule } from "@angular/forms";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
+import { toIsoDateString } from "../../core/utils/date.utils";
 
 @Component({
   selector: "ss-employees",
@@ -300,7 +301,7 @@ export class EmployeesComponent implements OnInit {
       skill: "Mason",
       dailyWage: 500,
       password: initialPw,
-      joiningDate: new Date().toISOString().split("T")[0],
+      joiningDate: toIsoDateString(),
     });
     this.createSelectedProjectIds.set([]);
     this.showCreatePassword.set(true);
@@ -327,7 +328,7 @@ export class EmployeesComponent implements OnInit {
       city: v.city || undefined,
       state: v.state || undefined,
       emergencyContact: v.emergencyContact || undefined,
-      joiningDate: v.joiningDate ? new Date(v.joiningDate).toISOString() : undefined,
+      joiningDate: v.joiningDate || undefined,
       assignedProjectIds: selectedPids.length > 0 ? selectedPids : undefined,
     };
 

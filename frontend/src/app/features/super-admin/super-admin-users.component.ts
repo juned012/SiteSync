@@ -122,7 +122,6 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
                   <td style="text-align: right">
                     <div class="d-flex justify-end gap-1">
                       <button class="btn btn-secondary btn-sm" (click)="openResetPwModal(u)" title="Reset Password">
-                        <span class="material-symbols-outlined">lock_reset</span>
                         <span>Reset PW</span>
                       </button>
                       <button class="btn btn-sm" [ngClass]="u.isActive ? 'btn-danger' : 'btn-primary'" (click)="toggleUserStatus(u)">

@@ -7,23 +7,18 @@
       <!-- Report Type Tabs -->
       <div class="tabs-nav-row">
         <button class="tab-btn" [class.active]="selectedReportType() === 'projects'" (click)="setReportType('projects')">
-          <span class="material-symbols-outlined">construction</span>
           <span>Projects</span>
         </button>
         <button class="tab-btn" [class.active]="selectedReportType() === 'wages'" (click)="setReportType('wages')">
-          <span class="material-symbols-outlined">payments</span>
           <span>Wages</span>
         </button>
         <button class="tab-btn" [class.active]="selectedReportType() === 'expenses'" (click)="setReportType('expenses')">
-          <span class="material-symbols-outlined">receipt_long</span>
           <span>Expenses</span>
         </button>
         <button class="tab-btn" [class.active]="selectedReportType() === 'attendance'" (click)="setReportType('attendance')">
-          <span class="material-symbols-outlined">fact_check</span>
           <span>Attendance</span>
         </button>
         <button class="tab-btn" [class.active]="selectedReportType() === 'materials'" (click)="setReportType('materials')">
-          <span class="material-symbols-outlined">inventory_2</span>
           <span>Inventory</span>
         </button>
       </div>
@@ -49,11 +44,9 @@
     <!-- Export Buttons -->
     <div class="header-actions-right">
       <button class="btn btn-secondary" (click)="exportCsv()" [disabled]="loading() || isCurrentDataEmpty()" [title]="isCurrentDataEmpty() ? 'No data available to export' : 'Export CSV data'">
-        <span class="material-symbols-outlined">table_view</span>
         <span>Export CSV</span>
       </button>
       <button class="btn btn-primary" (click)="exportPdf()" [disabled]="loading() || isCurrentDataEmpty()" [title]="isCurrentDataEmpty() ? 'No data available to print' : 'Export or print PDF report'">
-        <span class="material-symbols-outlined">picture_as_pdf</span>
         <span>Export / Print PDF</span>
       </button>
     </div>

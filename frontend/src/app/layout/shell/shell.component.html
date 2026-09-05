@@ -7,7 +7,7 @@
   <aside class="sidebar-desktop">
     <!-- Brand Header -->
     <div class="sidebar-header">
-      <div class="brand-block" routerLink="/">
+      <div class="brand-block" [routerLink]="homeRoute()">
         <div class="brand-logo-wrap">
           <ss-logo [size]="34"></ss-logo>
         </div>
@@ -57,11 +57,11 @@
     <!-- Sidebar Footer -->
     <div class="sidebar-footer">
       @if (!sidebarCollapsed()) {
-        <div class="user-mini-card">
+        <div class="user-mini-card" [routerLink]="'/settings'" title="Account & Settings">
           <ss-avatar [name]="userFullName()" [size]="34"></ss-avatar>
           <div class="user-mini-info ellipsis">
             <div class="user-mini-name ellipsis">{{ userFullName() }}</div>
-            <div class="user-mini-role ellipsis">{{ userRole() }}</div>
+            <div class="user-mini-role ellipsis" [class.text-amber]="auth.isSuperAdmin()">{{ userRoleFormatted() }}</div>
           </div>
         </div>
       }
@@ -82,23 +82,23 @@
       <aside class="mobile-drawer" (click)="$event.stopPropagation()">
         <!-- Mobile Drawer Header -->
         <div class="mobile-drawer-header">
-          <div class="brand-block" routerLink="/" (click)="closeMobileDrawer()">
+          <div class="brand-block" [routerLink]="homeRoute()" (click)="closeMobileDrawer()">
             <div class="brand-logo-wrap">
               <ss-logo [size]="34"></ss-logo>
             </div>
             <span class="brand-name">SiteSync</span>
           </div>
-          <button class="btn-ghost btn-icon-sm" (click)="closeMobileDrawer()">
+          <button class="btn-ghost btn-icon-sm close-drawer-btn" (click)="closeMobileDrawer()" aria-label="Close navigation">
             <span class="material-symbols-outlined">close</span>
           </button>
         </div>
 
         <!-- Mobile User Info -->
-        <div class="mobile-user-card">
+        <div class="mobile-user-card" [routerLink]="'/settings'" (click)="closeMobileDrawer()">
           <ss-avatar [name]="userFullName()" [size]="40"></ss-avatar>
           <div class="mobile-user-info">
             <div class="mobile-user-name">{{ userFullName() }}</div>
-            <div class="mobile-user-role badge badge-amber">{{ userRole() }}</div>
+            <div class="mobile-user-role badge badge-amber">{{ userRoleFormatted() }}</div>
           </div>
         </div>
 
@@ -117,6 +117,9 @@
                      (click)="closeMobileDrawer()">
                     <span class="material-symbols-outlined nav-icon">{{ item.icon }}</span>
                     <span class="nav-label">{{ item.label }}</span>
+                    @if (item.badge) {
+                      <span class="nav-badge">{{ item.badge }}</span>
+                    }
                     @if (isFeatureLocked(item)) {
                       <span class="nav-lock-badge">
                         <span class="material-symbols-outlined lock-icon">lock</span>
@@ -237,7 +240,6 @@
               <div class="dropdown-footer">
                 <a routerLink="/notifications" (click)="notifDropdownOpen.set(false)" class="view-all-link">
                   <span>View all notifications & announcements</span>
-                  <span class="material-symbols-outlined nav-arrow">arrow_forward</span>
                 </a>
               </div>
             </div>
@@ -413,6 +415,48 @@
       </button>
     </div>
   </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- 7. SUBSCRIPTION EXPIRED RESTRICTED-ACCESS MODAL                           -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="expiredModalOpen()"
+          title="Subscription Expired"
+          (closed)="closeExpiredModal()">
+  <div class="expired-modal-body">
+    <div class="expired-hero-badge">
+      <span class="material-symbols-outlined expired-icon">lock_clock</span>
+      <div class="expired-title">Operational Access Restricted</div>
+      <p class="expired-subtitle">
+        Your company's subscription to <strong>{{ subUsage()?.planDisplayName || subUsage()?.planName || 'SiteSync Plan' }}</strong> has expired.
+      </p>
+    </div>
+
+    <div class="expired-data-notice">
+      <div class="notice-item">
+        <span class="material-symbols-outlined check-icon">verified_user</span>
+        <div>
+          <strong>Your Data is 100% Preserved:</strong> All projects, workforce records, attendance history, DPRs, expenses, and documents remain securely stored. No data will ever be deleted.
+        </div>
+      </div>
+      <div class="notice-item mt-3">
+        <span class="material-symbols-outlined lock-icon">lock</span>
+        <div>
+          <strong>Read-Only Mode Active:</strong> Creating, editing, or uploading operational resources is locked until an eligible plan is renewed or activated.
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="closeExpiredModal()">
+        Inspect Existing Data (Read-Only)
+      </button>
+      <button type="button" class="btn btn-primary" (click)="goToRenew()">
+        <span class="material-symbols-outlined">restart_alt</span>
+        <span>Renew / Choose Plan</span>
+      </button>
+    </div>
+  </div>
 </ss-modal>
 
 <!-- Confirm Modal Root -->

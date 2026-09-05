@@ -7,11 +7,9 @@
       <!-- Tabs Switcher -->
       <div class="tabs-nav-row">
         <button class="tab-btn" [class.active]="activeTab() === 'stock'" (click)="activeTab.set('stock')">
-          <span class="material-symbols-outlined">inventory_2</span>
           <span>Stock Inventory ({{ materials().length }})</span>
         </button>
         <button class="tab-btn" [class.active]="activeTab() === 'movements'" (click)="activeTab.set('movements')">
-          <span class="material-symbols-outlined">swap_vert</span>
           <span>Movements In / Out ({{ movements().length }})</span>
         </button>
       </div>
@@ -52,11 +50,9 @@
     <div class="header-actions-right">
       @if (auth.isManagerOrAbove()) {
         <button class="btn btn-secondary" (click)="openMovementModal()">
-          <span class="material-symbols-outlined">swap_horiz</span>
           <span>Stock In / Out</span>
         </button>
         <button class="btn btn-primary" (click)="openCreateModal()">
-          <span class="material-symbols-outlined">add_box</span>
           <span>Add Material</span>
         </button>
       }

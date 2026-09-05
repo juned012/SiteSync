@@ -55,7 +55,6 @@
 
       @if (auth.isSupervisorOrAbove()) {
         <button class="btn btn-primary" (click)="openCreateModal()">
-          <span class="material-symbols-outlined">add_task</span>
           <span>New Task</span>
         </button>
       }
@@ -193,7 +192,6 @@
               </td>
               <td>
                 <button class="btn btn-secondary btn-sm" (click)="openCommentsModal(t, $event)">
-                  <span class="material-symbols-outlined">chat</span>
                   <span>Chat</span>
                 </button>
               </td>
@@ -402,7 +400,6 @@
         (input)="newCommentText.set($any($event.target).value)"
       ></textarea>
       <button class="btn btn-primary btn-sm mt-2" [disabled]="!newCommentText().trim() || commentLoading()" (click)="submitComment()">
-        <span class="material-symbols-outlined">send</span>
         <span>Post Update</span>
       </button>
     </div>

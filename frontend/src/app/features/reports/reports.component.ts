@@ -34,6 +34,7 @@ import {
   ToastService,
 } from "../../shared/components/ui.components";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
+import { toIsoDateString } from "../../core/utils/date.utils";
 
 type ReportType = "attendance" | "wages" | "expenses" | "materials" | "projects";
 
@@ -68,8 +69,8 @@ export class ReportsComponent implements OnInit {
   // ── State Signals ───────────────────────────────────
   selectedReportType = signal<ReportType>("projects");
   selectedProjectId = signal<number | null>(null);
-  startDate = signal<string>(new Date(Date.now() - 30 * 86400000).toISOString().split("T")[0]);
-  endDate = signal<string>(new Date().toISOString().split("T")[0]);
+  startDate = signal<string>(toIsoDateString(new Date(Date.now() - 30 * 86400000)));
+  endDate = signal<string>(toIsoDateString());
 
   projects = signal<ProjectResponseDto[]>([]);
   loading = signal(false);

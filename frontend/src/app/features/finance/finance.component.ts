@@ -25,6 +25,7 @@ import {
 } from "../../shared/components/ui.components";
 import { FormsModule } from "@angular/forms";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
+import { toIsoDateString } from "../../core/utils/date.utils";
 
 @Component({
   selector: "ss-finance",
@@ -83,7 +84,7 @@ export class FinanceComponent implements OnInit {
     siteId: [""],
     amount: [null as number | null, [Validators.required, Validators.min(1)]],
     dueDate: [
-      new Date(Date.now() + 14 * 864e5).toISOString().split("T")[0],
+      toIsoDateString(new Date(Date.now() + 14 * 864e5)),
       Validators.required,
     ],
     notes: [""],

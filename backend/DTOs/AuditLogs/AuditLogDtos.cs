@@ -32,6 +32,14 @@ public class AuditLogFilterDto
     public string? SortOrder { get; set; } = "desc";
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 50;
+
+    /// <summary>
+    /// Set strictly server-side by AuditLogService based on authenticated claims.
+    /// Protected against query string or body tampering.
+    /// </summary>
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsSuperAdminCaller { get; set; } = false;
 }
 
 public class AuditLogAnalyticsDto

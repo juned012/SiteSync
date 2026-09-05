@@ -5,10 +5,9 @@
   </div>
   <button
     class="btn-primary"
-    style="display: flex; align-items: center; gap: 6px"
     (click)="openAddModal()"
   >
-    <span class="material-icon" style="font-size: 18px">add</span> New Invoice
+    New Invoice
   </button>
 </div>
 
@@ -17,13 +16,15 @@
     [value]="total() | inrFormat"
     label="Total Invoiced"
     icon="receipt_long"
-    iconColor="#6c63ff"
+    iconColor="var(--brand-amber)"
+    iconBg="var(--brand-amber-subtle)"
   />
   <ss-kpi
     [value]="paid() | inrFormat"
     label="Received"
     icon="check_circle"
-    iconColor="#43e8a0"
+    iconColor="var(--success)"
+    iconBg="var(--success-subtle)"
     trend="Paid"
     [trendUp]="true"
   />
@@ -31,13 +32,15 @@
     [value]="pend() | inrFormat"
     label="Outstanding"
     icon="hourglass_empty"
-    iconColor="#ffa94d"
+    iconColor="var(--warning)"
+    iconBg="var(--warning-subtle)"
   />
   <ss-kpi
     [value]="over() | inrFormat"
     label="Overdue"
     icon="warning_amber"
-    iconColor="#ff6b6b"
+    iconColor="var(--danger)"
+    iconBg="var(--danger-subtle)"
     trend="Action"
     [trendUp]="false"
   />
@@ -46,7 +49,6 @@
 <div class="card">
   <div class="card-hd">
     <div style="display: flex; align-items: center; gap: 10px">
-      <span class="material-icon" style="color: #ffa94d">request_quote</span>
       <div class="card-title">Invoices ({{ invoices().length }})</div>
     </div>
     <ss-custom-select

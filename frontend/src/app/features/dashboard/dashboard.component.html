@@ -1,9 +1,9 @@
-<!-- src/app/features/dashboard/dashboard.component.html -->
+﻿<!-- src/app/features/dashboard/dashboard.component.html -->
 <div class="dashboard-container animate-page">
 
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   <!-- TOP WELCOME BANNER                                                        -->
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   <div class="welcome-banner">
     <div class="welcome-left">
       <h2 class="greeting-text">
@@ -11,10 +11,7 @@
       </h2>
       <div class="meta-row">
         <span class="badge badge-amber">{{ role() }}</span>
-        <span class="date-text">
-          <span class="material-symbols-outlined">calendar_today</span>
-          {{ todayFormatted() }}
-        </span>
+        <span class="date-text">{{ todayFormatted() }}</span>
       </div>
     </div>
 
@@ -26,9 +23,9 @@
     </div>
   </div>
 
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   <!-- ERROR / RETRY STATE                                                       -->
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   @if (error()) {
     <div class="alert-box alert-danger mb-6">
       <span class="material-symbols-outlined">error</span>
@@ -37,9 +34,9 @@
     </div>
   }
 
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   <!-- SKELETON LOADING STATE                                                    -->
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   @if (loading()) {
     <div class="kpi-grid">
       @for (i of [1, 2, 3, 4]; track i) {
@@ -63,34 +60,28 @@
     </div>
   }
 
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   <!-- 0. SUPER ADMIN PLATFORM COMMAND CENTER                                    -->
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   @if (!loading() && role() === 'SUPER_ADMIN' && superAdminData(); as sd) {
     <!-- Quick Actions Bar -->
     <div class="quick-actions-bar">
       <button class="quick-action-pill" routerLink="/super-admin/organizations">
-        <span class="material-symbols-outlined">add_business</span>
         <span>Register Company</span>
       </button>
       <button class="quick-action-pill" routerLink="/super-admin/users">
-        <span class="material-symbols-outlined">person_add</span>
         <span>Create Platform User</span>
       </button>
       <button class="quick-action-pill" routerLink="/super-admin/subscriptions">
-        <span class="material-symbols-outlined">card_membership</span>
         <span>Manage Plans</span>
       </button>
       <button class="quick-action-pill" routerLink="/super-admin/system-health">
-        <span class="material-symbols-outlined">monitor_heart</span>
         <span>System Diagnostics</span>
       </button>
       <button class="quick-action-pill" routerLink="/super-admin/audit-logs">
-        <span class="material-symbols-outlined">history</span>
         <span>System Audit Trail</span>
       </button>
       <button class="quick-action-pill" routerLink="/notifications">
-        <span class="material-symbols-outlined">campaign</span>
         <span>Broadcast & Messages</span>
       </button>
     </div>
@@ -101,9 +92,9 @@
         label="Total Organizations"
         [value]="sd.totalOrganizations"
         icon="domain"
-        iconColor="#a855f7"
-        iconBg="rgba(168, 85, 247, 0.12)"
-        [subtext]="sd.activeOrganizations + ' Active • ' + sd.suspendedOrganizations + ' Suspended'"
+        iconColor="var(--info)"
+        iconBg="var(--info-subtle)"
+        [subtext]="sd.activeOrganizations + ' Active â€¢ ' + sd.suspendedOrganizations + ' Suspended'"
         [clickable]="true"
         (clicked)="navigateTo('/super-admin/organizations')"
       ></ss-kpi>
@@ -112,8 +103,8 @@
         label="Active Subscriptions"
         [value]="sd.activeSubscriptions"
         icon="card_membership"
-        iconColor="#10b981"
-        iconBg="rgba(168, 85, 247, 0.12)"
+        iconColor="var(--success)"
+        iconBg="var(--success-subtle)"
         [subtext]="sd.trialSubscriptions + ' on Trial'"
         [clickable]="true"
         (clicked)="navigateTo('/super-admin/subscriptions')"
@@ -123,8 +114,8 @@
         label="Total Platform Users"
         [value]="sd.totalUsers"
         icon="group"
-        iconColor="#3b82f6"
-        iconBg="rgba(59, 130, 246, 0.12)"
+        iconColor="var(--text-secondary)"
+        iconBg="var(--surface-active)"
         [subtext]="sd.activeUsers + ' Active (' + sd.totalAdmins + ' Admins)'"
         [clickable]="true"
         (clicked)="navigateTo('/super-admin/users')"
@@ -134,8 +125,8 @@
         label="Monthly Revenue (MRR)"
         [value]="sd.monthlyRevenue | inrFormat"
         icon="currency_rupee"
-        iconColor="#f59e0b"
-        iconBg="rgba(245, 158, 11, 0.12)"
+        iconColor="var(--brand-amber)"
+        iconBg="var(--brand-amber-subtle)"
         [subtext]="'Total: ' + (sd.totalRevenue | inrFormat)"
         [clickable]="true"
         (clicked)="navigateTo('/super-admin/subscriptions')"
@@ -147,13 +138,9 @@
       <!-- Platform Growth & Distribution -->
       <div class="ss-card">
         <div class="card-header-clean">
-          <h3 class="card-title">
-            <span class="material-symbols-outlined text-purple">trending_up</span>
-            Tenant Growth & Distribution
-          </h3>
+          <h3 class="card-title">Tenant Growth & Distribution</h3>
           <a routerLink="/super-admin/organizations" class="btn btn-secondary btn-sm">
             <span>Manage All Orgs</span>
-            <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
           </a>
         </div>
 
@@ -191,13 +178,9 @@
       <!-- Recent Platform Audit & Activities -->
       <div class="ss-card">
         <div class="card-header-clean">
-          <h3 class="card-title">
-            <span class="material-symbols-outlined text-amber">history</span>
-            Platform Audit & Security Stream
-          </h3>
+          <h3 class="card-title">Platform Audit & Security Stream</h3>
           <a routerLink="/super-admin/audit-logs" class="btn btn-secondary btn-sm">
             <span>Full Audit</span>
-            <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
           </a>
         </div>
 
@@ -208,7 +191,7 @@
           ></ss-empty>
         } @else {
           <div class="activity-feed">
-            @for (act of sd.recentActivities.slice(0, 5); track (act.id || act.createdAt)) {
+            @for (act of sd.recentActivities.slice(0, 4); track (act.id || act.createdAt)) {
               <div class="activity-item" (click)="navigateTo('/super-admin/audit-logs')">
                 <div class="activity-icon-wrap" [ngClass]="getActionBadgeClass(act.action, act.status)">
                   <span class="material-symbols-outlined">{{ getEntityIcon(act.entity) }}</span>
@@ -221,14 +204,11 @@
                   <div class="activity-meta">
                     <span class="activity-user font-medium">{{ act.userName || 'System' }}</span>
                     @if (act.orgName) {
-                      <span class="dot-sep">•</span>
+                      <span class="dot-sep">â€¢</span>
                       <span class="activity-org">{{ act.orgName }}</span>
                     }
-                    <span class="dot-sep">•</span>
-                    <span class="activity-time">
-                      <span class="material-symbols-outlined time-icon">schedule</span>
-                      <span>{{ act.timeAgo || (act.createdAt | ssDate:'short') }}</span>
-                    </span>
+                    <span class="dot-sep">â€¢</span>
+                    <span class="activity-time">{{ getTimeAgo(act.createdAt) }}</span>
                   </div>
                 </div>
               </div>
@@ -239,48 +219,41 @@
     </div>
   }
 
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   <!-- 1. ADMIN / CONTRACTOR / THEKEDAR DASHBOARD                                -->
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   @if (!loading() && role() === 'ADMIN' && adminData(); as d) {
     <!-- Quick Actions Bar -->
     <div class="quick-actions-bar">
       <button class="quick-action-pill" routerLink="/projects">
-        <span class="material-symbols-outlined">add_business</span>
         <span>Create Project</span>
       </button>
       <button class="quick-action-pill" routerLink="/employees">
-        <span class="material-symbols-outlined">person_add</span>
         <span>Add Employee</span>
       </button>
       <button class="quick-action-pill" routerLink="/attendance">
-        <span class="material-symbols-outlined">checklist</span>
         <span>Mark Attendance</span>
       </button>
       <button class="quick-action-pill" routerLink="/tasks">
-        <span class="material-symbols-outlined">add_task</span>
         <span>Create Task</span>
       </button>
       <button class="quick-action-pill" routerLink="/expenses">
-        <span class="material-symbols-outlined">post_add</span>
         <span>Add Expense</span>
       </button>
       <button class="quick-action-pill" routerLink="/payments">
-        <span class="material-symbols-outlined">payments</span>
         <span>Record Payment</span>
       </button>
       <button class="quick-action-pill" routerLink="/materials">
-        <span class="material-symbols-outlined">inventory</span>
         <span>Add Material</span>
       </button>
     </div>
 
     <!-- Primary KPIs Grid -->
     <div class="kpi-grid">
-      <ss-kpi label="Active Projects" [value]="d.activeProjects" icon="construction" iconColor="#f59e0b" iconBg="rgba(245, 158, 11, 0.12)" [subtext]="d.totalProjects + ' total projects'" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
-      <ss-kpi label="Workforce Roll-Call" [value]="d.presentToday + ' / ' + (d.totalEmployees || (d.presentToday + d.absentToday))" icon="badge" iconColor="#10b981" iconBg="rgba(16, 185, 129, 0.12)" [subtext]="d.presentToday + d.absentToday === 0 ? (d.totalEmployees + ' enrolled • Roll-call pending') : (d.presentToday + ' present, ' + d.absentToday + ' absent')" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
-      <ss-kpi label="Total Expenses" [value]="d.totalExpenses | inrFormat" icon="receipt_long" iconColor="#3b82f6" iconBg="rgba(59, 130, 246, 0.12)" [subtext]="(d.monthlyExpenses | inrFormat) + ' this month'" [clickable]="true" (clicked)="navigateTo('/expenses')"></ss-kpi>
-      <ss-kpi label="Pending Wages / Pay" [value]="d.pendingPayments | inrFormat" icon="pending_actions" iconColor="#ef4444" iconBg="rgba(239, 68, 68, 0.12)" [subtext]="d.pendingPayments === 0 ? 'All wages settled' : 'Earned wages awaiting payout'" [clickable]="true" (clicked)="navigateTo('/payments')"></ss-kpi>
+      <ss-kpi label="Active Projects" [value]="d.activeProjects" icon="construction" iconColor="var(--brand-amber)" iconBg="var(--brand-amber-subtle)" [subtext]="d.totalProjects + ' total projects'" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
+      <ss-kpi label="Workforce Roll-Call" [value]="d.presentToday + ' / ' + (d.totalEmployees || (d.presentToday + d.absentToday))" icon="badge" iconColor="var(--success)" iconBg="var(--success-subtle)" [subtext]="d.presentToday + d.absentToday === 0 ? (d.totalEmployees + ' enrolled â€¢ Roll-call pending') : (d.presentToday + ' present, ' + d.absentToday + ' absent')" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
+      <ss-kpi label="Total Expenses" [value]="d.totalExpenses | inrFormat" icon="receipt_long" iconColor="var(--info)" iconBg="var(--info-subtle)" [subtext]="(d.monthlyExpenses | inrFormat) + ' this month'" [clickable]="true" (clicked)="navigateTo('/expenses')"></ss-kpi>
+      <ss-kpi label="Pending Wages / Pay" [value]="d.pendingPayments | inrFormat" icon="pending_actions" iconColor="var(--danger)" iconBg="var(--danger-subtle)" [subtext]="d.pendingPayments === 0 ? 'All wages settled' : 'Earned wages awaiting payout'" [clickable]="true" (clicked)="navigateTo('/payments')"></ss-kpi>
     </div>
 
     <!-- Secondary Operational Cards -->
@@ -326,15 +299,11 @@
       <div class="ss-card">
         <div class="card-header-clean">
           <div>
-            <h3 class="card-title">
-              <span class="material-symbols-outlined">domain</span>
-              Active Projects & Progress
-            </h3>
+            <h3 class="card-title">Active Projects & Progress</h3>
             <p class="card-subtitle">Real-time status, budgets and expenditure</p>
           </div>
           <a routerLink="/projects" class="btn btn-ghost btn-sm">
             <span>View All</span>
-            <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
           </a>
         </div>
 
@@ -368,13 +337,9 @@
         <!-- Upcoming Deadlines -->
         <div class="ss-card">
           <div class="card-header-clean">
-            <h3 class="card-title">
-              <span class="material-symbols-outlined">schedule</span>
-              Upcoming Deadlines
-            </h3>
+            <h3 class="card-title">Upcoming Deadlines</h3>
             <a routerLink="/tasks" class="btn btn-ghost btn-sm">
               <span>Tasks</span>
-              <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
             </a>
           </div>
 
@@ -403,13 +368,9 @@
         <!-- Recent Activities Feed -->
         <div class="ss-card">
           <div class="card-header-clean">
-            <h3 class="card-title">
-              <span class="material-symbols-outlined text-amber">history</span>
-              Recent Activity
-            </h3>
+            <h3 class="card-title">Recent Activity</h3>
             <a routerLink="/audit" class="btn btn-ghost btn-sm">
               <span>View Audit Trail</span>
-              <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
             </a>
           </div>
 
@@ -417,7 +378,7 @@
             <p class="text-muted text-sm py-4 text-center">No recent activity recorded.</p>
           } @else {
             <div class="activity-timeline">
-              @for (act of d.recentActivities; track (act.id || act.createdAt)) {
+              @for (act of d.recentActivities.slice(0, 4); track (act.id || act.createdAt)) {
                 <div class="activity-row" (click)="navigateTo('/audit')">
                   <div class="activity-icon-box" [ngClass]="getActionBadgeClass(act.action, act.status)">
                     <span class="material-symbols-outlined">{{ getEntityIcon(act.entity) }}</span>
@@ -430,7 +391,7 @@
                           <span class="role-badge-xs" [ngClass]="getRoleBadgeClass(act.userRole)">{{ act.userRole }}</span>
                         }
                       </div>
-                      <span class="activity-time-tag">{{ act.timeAgo || (act.createdAt | ssDate:'time') }}</span>
+                      <span class="activity-time-tag">{{ getTimeAgo(act.createdAt) }}</span>
                     </div>
                     <div class="activity-summary-text">
                       {{ getActivitySummary(act) }}
@@ -441,7 +402,6 @@
                       </span>
                       @if (act.entity) {
                         <span class="activity-entity-pill">
-                          <span class="material-symbols-outlined pill-icon">{{ getEntityIcon(act.entity) }}</span>
                           <span>{{ act.entity }}</span>
                           @if (act.entityId) {
                             <span class="pill-id">#{{ act.entityId }}</span>
@@ -465,28 +425,24 @@
     </div>
   }
 
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   <!-- 2. MANAGER DASHBOARD                                                      -->
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   @if (!loading() && role() === 'MANAGER' && managerData(); as md) {
     <div class="kpi-grid">
-      <ss-kpi label="Assigned Projects" [value]="md.assignedProjects" icon="construction" iconColor="#f59e0b" iconBg="rgba(245, 158, 11, 0.12)" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
-      <ss-kpi label="Today's Tasks" [value]="md.todayTasks" icon="task_alt" iconColor="#3b82f6" iconBg="rgba(59, 130, 246, 0.12)" [subtext]="md.pendingTasks + ' pending, ' + md.overdueTasks + ' overdue'" [clickable]="true" (clicked)="navigateTo('/tasks')"></ss-kpi>
-      <ss-kpi label="Team Attendance" [value]="md.teamPresent" icon="badge" iconColor="#10b981" iconBg="rgba(16, 185, 129, 0.12)" [subtext]="md.teamAbsent + ' absent today'" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
-      <ss-kpi label="Pending Reviews" [value]="md.pendingMaterialRequests + md.openIssues" icon="notifications_active" iconColor="#ef4444" iconBg="rgba(239, 68, 68, 0.12)" [subtext]="md.pendingMaterialRequests + ' requests, ' + md.openIssues + ' issues'" [clickable]="true" (clicked)="navigateTo('/material-requests')"></ss-kpi>
+      <ss-kpi label="Assigned Projects" [value]="md.assignedProjects" icon="construction" iconColor="var(--brand-amber)" iconBg="var(--brand-amber-subtle)" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
+      <ss-kpi label="Today's Tasks" [value]="md.todayTasks" icon="task_alt" iconColor="var(--info)" iconBg="var(--info-subtle)" [subtext]="md.pendingTasks + ' pending, ' + md.overdueTasks + ' overdue'" [clickable]="true" (clicked)="navigateTo('/tasks')"></ss-kpi>
+      <ss-kpi label="Team Attendance" [value]="md.teamPresent" icon="badge" iconColor="var(--success)" iconBg="var(--success-subtle)" [subtext]="md.teamAbsent + ' absent today'" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
+      <ss-kpi label="Pending Reviews" [value]="md.pendingMaterialRequests + md.openIssues" icon="notifications_active" iconColor="var(--danger)" iconBg="var(--danger-subtle)" [subtext]="md.pendingMaterialRequests + ' requests, ' + md.openIssues + ' issues'" [clickable]="true" (clicked)="navigateTo('/material-requests')"></ss-kpi>
     </div>
 
     <div class="dashboard-grid-2">
       <!-- Assigned Projects Progress -->
       <div class="ss-card">
         <div class="card-header-clean">
-          <h3 class="card-title">
-            <span class="material-symbols-outlined">domain</span>
-            Assigned Project Progress
-          </h3>
+          <h3 class="card-title">Assigned Project Progress</h3>
           <a routerLink="/projects" class="btn btn-ghost btn-sm">
             <span>View Projects</span>
-            <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
           </a>
         </div>
 
@@ -512,10 +468,7 @@
       <!-- Quick Manager Action Shortcuts -->
       <div class="ss-card">
         <div class="card-header-clean">
-          <h3 class="card-title">
-            <span class="material-symbols-outlined">bolt</span>
-            Management Shortcuts
-          </h3>
+          <h3 class="card-title">Management Shortcuts</h3>
         </div>
         <div class="manager-shortcuts-grid">
           <button class="shortcut-card" routerLink="/material-requests">
@@ -543,53 +496,44 @@
     </div>
   }
 
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   <!-- 4. SUPERVISOR DASHBOARD                                                   -->
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   @if (!loading() && role() === 'SUPERVISOR' && supervisorData(); as spd) {
     <!-- 1-Tap Site Operations Action Banner -->
     <div class="supervisor-action-banner">
       <div class="banner-title-wrap">
-        <span class="material-symbols-outlined">speed</span>
         <span class="banner-title">Quick Site Actions</span>
       </div>
       <div class="supervisor-actions-row">
         <button class="btn btn-primary supervisor-btn" routerLink="/attendance">
-          <span class="material-symbols-outlined">fact_check</span>
           <span>Mark Labour Attendance</span>
         </button>
         <button class="btn btn-secondary supervisor-btn" routerLink="/daily-reports">
-          <span class="material-symbols-outlined">history_edu</span>
           <span>Submit Daily Progress</span>
         </button>
         <button class="btn btn-secondary supervisor-btn" routerLink="/material-requests">
-          <span class="material-symbols-outlined">move_to_inbox</span>
           <span>Request Materials</span>
         </button>
         <button class="btn btn-secondary supervisor-btn" routerLink="/site-issues">
-          <span class="material-symbols-outlined">report_problem</span>
           <span>Report Site Hazard</span>
         </button>
       </div>
     </div>
 
     <div class="kpi-grid">
-      <ss-kpi label="Assigned Sites" [value]="spd.assignedSites" icon="construction" iconColor="#f59e0b" iconBg="rgba(245, 158, 11, 0.12)" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
-      <ss-kpi label="Labour Present Today" [value]="spd.labourPresent" icon="badge" iconColor="#10b981" iconBg="rgba(16, 185, 129, 0.12)" [subtext]="spd.labourAbsent + ' absent today'" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
-      <ss-kpi label="Pending Site Tasks" [value]="spd.pendingTasks" icon="task_alt" iconColor="#3b82f6" iconBg="rgba(59, 130, 246, 0.12)" [subtext]="spd.completedTasksToday + ' completed today'" [clickable]="true" (clicked)="navigateTo('/tasks')"></ss-kpi>
-      <ss-kpi label="Open Site Issues" [value]="spd.openIssues" icon="report_problem" iconColor="#ef4444" iconBg="rgba(239, 68, 68, 0.12)" [subtext]="spd.pendingMaterialRequests + ' material requests'" [clickable]="true" (clicked)="navigateTo('/site-issues')"></ss-kpi>
+      <ss-kpi label="Assigned Sites" [value]="spd.assignedSites" icon="construction" iconColor="var(--brand-amber)" iconBg="var(--brand-amber-subtle)" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
+      <ss-kpi label="Labour Present Today" [value]="spd.labourPresent" icon="badge" iconColor="var(--success)" iconBg="var(--success-subtle)" [subtext]="spd.labourAbsent + ' absent today'" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
+      <ss-kpi label="Pending Site Tasks" [value]="spd.pendingTasks" icon="task_alt" iconColor="var(--info)" iconBg="var(--info-subtle)" [subtext]="spd.completedTasksToday + ' completed today'" [clickable]="true" (clicked)="navigateTo('/tasks')"></ss-kpi>
+      <ss-kpi label="Open Site Issues" [value]="spd.openIssues" icon="report_problem" iconColor="var(--danger)" iconBg="var(--danger-subtle)" [subtext]="spd.pendingMaterialRequests + ' material requests'" [clickable]="true" (clicked)="navigateTo('/site-issues')"></ss-kpi>
     </div>
 
     <!-- Today's Attendance Roll Card -->
     <div class="ss-card">
       <div class="card-header-clean">
-        <h3 class="card-title">
-          <span class="material-symbols-outlined">people</span>
-          Today's Labour Roll
-        </h3>
+        <h3 class="card-title">Today's Labour Roll</h3>
         <a routerLink="/attendance" class="btn btn-primary btn-sm">
           <span>Full Attendance</span>
-          <span class="material-symbols-outlined icon-arrow">arrow_forward</span>
         </a>
       </div>
 
@@ -609,9 +553,9 @@
     </div>
   }
 
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   <!-- 5. LABOUR DASHBOARD                                                       -->
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   @if (!loading() && role() === 'LABOUR' && labourData(); as ld) {
     <div class="labour-portal-container">
       <!-- Main Status Card -->
@@ -650,10 +594,7 @@
       <!-- Recent Payments -->
       <div class="ss-card">
         <div class="card-header-clean">
-          <h3 class="card-title">
-            <span class="material-symbols-outlined">receipt</span>
-            Recent Payment Receipts
-          </h3>
+          <h3 class="card-title">Recent Payment Receipts</h3>
         </div>
 
         @if (ld.recentPayments.length === 0) {
@@ -665,7 +606,7 @@
                 <div class="receipt-icon"><span class="material-symbols-outlined">payments</span></div>
                 <div class="receipt-info">
                   <div class="receipt-amount text-success">+{{ pmt.amount | inrFormat }}</div>
-                  <div class="receipt-meta">{{ pmt.paymentType }} • {{ pmt.paymentMethod || 'Cash' }}</div>
+                  <div class="receipt-meta">{{ pmt.paymentType }} â€¢ {{ pmt.paymentMethod || 'Cash' }}</div>
                 </div>
                 <div class="receipt-date">{{ pmt.paymentDate | ssDate }}</div>
               </div>
@@ -677,3 +618,4 @@
   }
 
 </div>
+

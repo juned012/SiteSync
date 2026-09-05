@@ -88,6 +88,121 @@ public static class DatabaseInitializer
             }
             catch { }
 
+            // ── CRITICAL: Migrate TIMESTAMP → TIMESTAMPTZ (UTC enforcement) ───────────────
+            // Root cause fix: TIMESTAMP WITHOUT TIME ZONE stores server wall-clock time.
+            // TIMESTAMPTZ always stores UTC and returns UTC to clients (Dapper gets DateTimeKind.Utc).
+            // This eliminates the 5h30m offset bug for IST users.
+            try
+            {
+                // AuditLogs - most critical (timestamps were showing 5h30m in the past)
+                appConn.Execute(@"
+                    ALTER TABLE AuditLogs
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ
+                        USING CreatedAt AT TIME ZONE 'UTC';");
+
+                // Users
+                appConn.Execute(@"
+                    ALTER TABLE Users
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC',
+                        ALTER COLUMN UpdatedAt TYPE TIMESTAMPTZ USING UpdatedAt AT TIME ZONE 'UTC',
+                        ALTER COLUMN LastLoginAt TYPE TIMESTAMPTZ USING LastLoginAt AT TIME ZONE 'UTC';");
+
+                // Organizations
+                appConn.Execute(@"
+                    ALTER TABLE Organizations
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC',
+                        ALTER COLUMN UpdatedAt TYPE TIMESTAMPTZ USING UpdatedAt AT TIME ZONE 'UTC';");
+
+                // Projects
+                appConn.Execute(@"
+                    ALTER TABLE Projects
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC',
+                        ALTER COLUMN UpdatedAt TYPE TIMESTAMPTZ USING UpdatedAt AT TIME ZONE 'UTC';");
+
+                // Tasks
+                appConn.Execute(@"
+                    ALTER TABLE Tasks
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC',
+                        ALTER COLUMN UpdatedAt TYPE TIMESTAMPTZ USING UpdatedAt AT TIME ZONE 'UTC';");
+
+                // Expenses
+                appConn.Execute(@"
+                    ALTER TABLE Expenses
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC',
+                        ALTER COLUMN UpdatedAt TYPE TIMESTAMPTZ USING UpdatedAt AT TIME ZONE 'UTC';");
+
+                // Payments
+                appConn.Execute(@"
+                    ALTER TABLE Payments
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC';");
+
+                // Materials
+                appConn.Execute(@"
+                    ALTER TABLE Materials
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC',
+                        ALTER COLUMN UpdatedAt TYPE TIMESTAMPTZ USING UpdatedAt AT TIME ZONE 'UTC';");
+
+                // MaterialRequests
+                appConn.Execute(@"
+                    ALTER TABLE MaterialRequests
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC',
+                        ALTER COLUMN UpdatedAt TYPE TIMESTAMPTZ USING UpdatedAt AT TIME ZONE 'UTC';");
+
+                // DailyReports
+                appConn.Execute(@"
+                    ALTER TABLE DailyReports
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC',
+                        ALTER COLUMN UpdatedAt TYPE TIMESTAMPTZ USING UpdatedAt AT TIME ZONE 'UTC';");
+
+                // SiteIssues
+                appConn.Execute(@"
+                    ALTER TABLE SiteIssues
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC',
+                        ALTER COLUMN UpdatedAt TYPE TIMESTAMPTZ USING UpdatedAt AT TIME ZONE 'UTC';");
+
+                // Documents
+                appConn.Execute(@"
+                    ALTER TABLE Documents
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC';");
+
+                // Notifications
+                appConn.Execute(@"
+                    ALTER TABLE Notifications
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC';");
+
+                // Subscriptions
+                appConn.Execute(@"
+                    ALTER TABLE Subscriptions
+                        ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC',
+                        ALTER COLUMN UpdatedAt TYPE TIMESTAMPTZ USING UpdatedAt AT TIME ZONE 'UTC';");
+
+                // ProjectAssignments
+                appConn.Execute(@"
+                    ALTER TABLE ProjectAssignments
+                        ALTER COLUMN AssignedAt TYPE TIMESTAMPTZ USING AssignedAt AT TIME ZONE 'UTC';");
+
+                // BillingInvoices (if exists)
+                appConn.Execute(@"
+                    DO $$ BEGIN
+                        IF EXISTS (SELECT 1 FROM information_schema.columns
+                                   WHERE table_name='billinginvoices' AND column_name='createdat'
+                                   AND data_type='timestamp without time zone') THEN
+                            ALTER TABLE BillingInvoices
+                                ALTER COLUMN CreatedAt TYPE TIMESTAMPTZ USING CreatedAt AT TIME ZONE 'UTC';
+                        END IF;
+                    END $$;");
+
+                Console.WriteLine("✅ TIMESTAMPTZ migration applied — all timestamps now store UTC correctly.");
+            }
+            catch (Exception ex)
+            {
+                // Columns may already be TIMESTAMPTZ (idempotent-safe)
+                if (!ex.Message.Contains("cannot alter type of a column") && !ex.Message.Contains("already of type"))
+                    Console.WriteLine($"[TIMESTAMPTZ Migration]: {ex.Message}");
+                else
+                    Console.WriteLine("✅ TIMESTAMPTZ columns already correct — no migration needed.");
+            }
+
             // Subscription system migrations
             try
             {
@@ -190,7 +305,11 @@ public static class DatabaseInitializer
                 appConn.Execute(@"
                     UPDATE SubscriptionPlans
                     SET Features = '[""projects"",""attendance"",""tasks""]'
-                    WHERE Name = 'FREE_TRIAL' AND (Features LIKE '%coomon%' OR Features LIKE '%reports%' OR Features IS NULL);");
+                    WHERE Name = 'FREE_TRIAL' AND (Features LIKE '%coomon%' OR Features LIKE '%reports%' OR Features IS NULL);
+
+                    UPDATE SubscriptionPlans
+                    SET Features = '[""projects"",""attendance"",""tasks"",""expenses"",""payments"",""materials"",""reports"",""documents"",""issues"",""analytics"",""audit""]'
+                    WHERE Name = 'ENTERPRISE' AND (Features NOT LIKE '%audit%' OR Features LIKE '%api%');");
 
                 Console.WriteLine("✅ Subscription system and feature registry migration applied successfully.");
             }

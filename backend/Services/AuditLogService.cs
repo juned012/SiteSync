@@ -10,6 +10,7 @@ namespace SiteSync.API.Services;
 public interface IAuditLogService
 {
     Task<(IEnumerable<AuditLogResponseDto> Items, int Total)> GetAllAsync(AuditLogFilterDto filter, ICurrentUserService currentUser);
+    Task<AuditLogResponseDto> GetByIdAsync(int id, ICurrentUserService currentUser);
     Task<AuditLogAnalyticsDto> GetAnalyticsAsync(int? orgId, ICurrentUserService currentUser);
     Task LogAsync(int? orgId, int? userId, string action, string entity, int? entityId = null, string? details = null, string? ipAddress = null, string status = "SUCCESS");
 }
@@ -29,18 +30,48 @@ public class AuditLogService : IAuditLogService
         // 1. Super Admin has unrestricted platform-wide visibility across all orgs, admins, and users.
         //    Super Admin can optionally filter by a specific OrgId or UserId if provided.
         // 2. Admin / Manager / Supervisor / Labour are strictly locked to their own organization scope.
+        filter.IsSuperAdminCaller = currentUser.IsSuperAdmin;
+
         if (!currentUser.IsSuperAdmin)
         {
             if (!currentUser.OrgId.HasValue)
-                throw new BadRequestException("Organization context is missing for this account.");
+                throw new ForbiddenException("Organization context is missing for this account.");
 
+            // Strict tenant boundary enforcement: always overwrite filter.OrgId with authenticated orgId
             filter.OrgId = currentUser.OrgId.Value;
+
+            // Block any attempt to filter by Super Admin role
+            if (string.Equals(filter.Role?.Trim(), AppConstants.Roles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+            {
+                filter.Role = "__BLOCKED_SUPER_ADMIN_ROLE__";
+            }
         }
 
         var items = await _auditLogs.GetByFilterAsync(filter);
         var total = await _auditLogs.GetCountAsync(filter);
 
         return (items.Select(AuditLogMapper.ToResponse), total);
+    }
+
+    public async Task<AuditLogResponseDto> GetByIdAsync(int id, ICurrentUserService currentUser)
+    {
+        var log = await _auditLogs.GetByIdAsync(id) ?? throw new NotFoundException("AuditLog", id);
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            if (!currentUser.OrgId.HasValue)
+                throw new ForbiddenException("Organization context is missing for this account.");
+
+            // Non-superadmin cannot see logs from other companies or platform-level logs
+            if (!log.OrgId.HasValue || log.OrgId.Value != currentUser.OrgId.Value)
+                throw new ForbiddenException("Access denied. You cannot view audit logs from other organizations.");
+
+            // Non-superadmin cannot see logs authored by Super Admin
+            if (string.Equals(log.UserRole, AppConstants.Roles.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+                throw new ForbiddenException("Access denied. You do not have permission to view platform administrative logs.");
+        }
+
+        return AuditLogMapper.ToResponse(log);
     }
 
     public async Task<AuditLogAnalyticsDto> GetAnalyticsAsync(int? orgId, ICurrentUserService currentUser)
@@ -51,12 +82,12 @@ public class AuditLogService : IAuditLogService
         if (!currentUser.IsSuperAdmin)
         {
             if (!currentUser.OrgId.HasValue)
-                throw new BadRequestException("Organization context is missing for this account.");
+                throw new ForbiddenException("Organization context is missing for this account.");
 
             targetOrgId = currentUser.OrgId.Value;
         }
 
-        return await _auditLogs.GetAnalyticsAsync(targetOrgId);
+        return await _auditLogs.GetAnalyticsAsync(targetOrgId, currentUser.IsSuperAdmin);
     }
 
     public async Task LogAsync(int? orgId, int? userId, string action, string entity, int? entityId = null, string? details = null, string? ipAddress = null, string status = "SUCCESS")

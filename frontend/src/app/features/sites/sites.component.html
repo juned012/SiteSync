@@ -4,7 +4,7 @@
     <p class="page-sub">Manage all your project locations</p>
   </div>
   <button class="btn-primary" (click)="openModal()">
-    <span class="material-icon" style="font-size: 18px">add</span> Add Site
+    Add Site
   </button>
 </div>
 
@@ -13,26 +13,25 @@
     [value]="active().toString()"
     label="Active"
     icon="check_circle"
-    iconColor="#43e8a0"
+    iconColor="var(--success)"
   />
   <ss-kpi
     [value]="hold().toString()"
     label="On Hold"
     icon="pause_circle"
-    iconColor="#ffa94d"
+    iconColor="var(--warning)"
   />
   <ss-kpi
     [value]="done().toString()"
     label="Complete"
     icon="task_alt"
-    iconColor="#6c63ff"
+    iconColor="var(--info)"
   />
 </div>
 
 <div class="card">
   <div class="card-hd">
     <div style="display: flex; align-items: center; gap: 10px">
-      <span class="material-icon" style="color: #6c63ff">corporate_fare</span>
       <div class="card-title">All Sites ({{ sites().length }})</div>
     </div>
     <ss-custom-select
@@ -95,8 +94,8 @@
               </td>
               <td><ss-pill [status]="site.status" /></td>
               <td>
-                <button class="btn-danger-sm" (click)="deleteSite(site.id)">
-                  <span class="material-icon">delete_outline</span> Delete
+                <button class="btn-danger-sm" (click)="deleteSite(site.id)" title="Delete Site">
+                  Delete
                 </button>
               </td>
             </tr>

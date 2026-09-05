@@ -43,7 +43,6 @@
     <div class="header-actions-right">
       @if (auth.isSupervisorOrAbove()) {
         <button class="btn btn-primary" (click)="openCreateModal()">
-          <span class="material-symbols-outlined">report_problem</span>
           <span>Report Issue / Hazard</span>
         </button>
       }
@@ -122,7 +121,6 @@
                 <div class="d-flex justify-end gap-1">
                   @if (auth.isManagerOrAbove() && iss.status !== 'RESOLVED' && iss.status !== 'CLOSED') {
                     <button class="btn btn-secondary btn-sm" (click)="openResolveModal(iss)">
-                      <span class="material-symbols-outlined">task_alt</span>
                       <span>Resolve</span>
                     </button>
                   }

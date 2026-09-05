@@ -1,7 +1,9 @@
+// src/app/features/auth/register/register.component.ts
 import {
   ChangeDetectionStrategy,
   Component,
   OnInit,
+  computed,
   inject,
   signal,
 } from "@angular/core";
@@ -12,6 +14,13 @@ import { AuthService } from "../../../core/services/auth.service";
 import { ThemeService } from "../../../core/services/theme.service";
 import { ToastService, SsPhoneInputComponent, LogoComponent } from "../../../shared/components/ui.components";
 import { strongPasswordValidator, PASSWORD_REQUIREMENTS_MSG } from "../../../core/utils/password.validator";
+
+export interface SpecializationOption {
+  id: string;
+  label: string;
+  icon: string;
+  desc: string;
+}
 
 @Component({
   selector: "ss-register",
@@ -31,7 +40,72 @@ export class RegisterComponent implements OnInit {
   loading = signal(false);
   error = signal("");
   showPassword = signal(false);
+  showConfirmPassword = signal(false);
   step = signal<1 | 2>(1);
+
+  readonly specializations: SpecializationOption[] = [
+    { id: "general", label: "General Contractor", icon: "foundation", desc: "Commercial, Civil & Residential" },
+    { id: "infrastructure", label: "Roads & Infra", icon: "traffic", desc: "Highways, Paving & Earthworks" },
+    { id: "commercial", label: "Commercial & Industrial", icon: "domain", desc: "Offices, Warehouses & Plants" },
+    { id: "mep", label: "MEP & Electrical", icon: "bolt", desc: "Mechanical, Electrical, HVAC" },
+    { id: "interiors", label: "Interior & Fit-out", icon: "architecture", desc: "Turnkey, Renovation & Design" },
+  ];
+
+  selectedSpecialization = signal<string>("General Contractor");
+  passwordValue = signal<string>("");
+
+  passwordMetrics = computed(() => {
+    const pwd = this.passwordValue() || "";
+    const hasMinLength = pwd.length >= 8;
+    const hasUpper = /[A-Z]/.test(pwd);
+    const hasLower = /[a-z]/.test(pwd);
+    const hasNumber = /[0-9]/.test(pwd);
+    const hasSpecial = /[^A-Za-z0-9]/.test(pwd);
+
+    let score = 0;
+    if (hasMinLength) score++;
+    if (hasUpper && hasLower) score++;
+    if (hasNumber) score++;
+    if (hasSpecial) score++;
+
+    let label = "Enter password";
+    let colorClass = "strength-none";
+    let widthPercent = 0;
+
+    if (pwd.length === 0) {
+      label = "Enter password";
+      colorClass = "strength-none";
+      widthPercent = 0;
+    } else if (score <= 1) {
+      label = "Weak";
+      colorClass = "strength-weak";
+      widthPercent = 25;
+    } else if (score === 2) {
+      label = "Fair";
+      colorClass = "strength-fair";
+      widthPercent = 50;
+    } else if (score === 3) {
+      label = "Good";
+      colorClass = "strength-good";
+      widthPercent = 75;
+    } else if (score >= 4) {
+      label = "Strong";
+      colorClass = "strength-strong";
+      widthPercent = 100;
+    }
+
+    return {
+      score,
+      label,
+      colorClass,
+      widthPercent,
+      hasMinLength,
+      hasUpper,
+      hasLower,
+      hasNumber,
+      hasSpecial,
+    };
+  });
 
   form = this.fb.group({
     fullName: ["", [Validators.required, Validators.maxLength(200)]],
@@ -58,10 +132,22 @@ export class RegisterComponent implements OnInit {
     if (this.auth.isLoggedIn()) {
       this.auth.redirectByRole(this.auth.role()!);
     }
+
+    this.form.get("password")?.valueChanges.subscribe((val) => {
+      this.passwordValue.set(val || "");
+    });
   }
 
   toggleShowPassword() {
     this.showPassword.update((v) => !v);
+  }
+
+  toggleShowConfirmPassword() {
+    this.showConfirmPassword.update((v) => !v);
+  }
+
+  setSpecialization(label: string) {
+    this.selectedSpecialization.set(label);
   }
 
   nextStep() {
@@ -74,19 +160,19 @@ export class RegisterComponent implements OnInit {
       password.markAsTouched();
       confirmPassword.markAsTouched();
       if (phone.invalid) {
-        const phoneErr = phone.errors?.['message'] || "Please enter a valid mobile number.";
+        const phoneErr = phone.errors?.["message"] || "Please enter a valid mobile number.";
         this.error.set(phoneErr);
       } else if (password.invalid) {
         this.error.set(PASSWORD_REQUIREMENTS_MSG);
       } else if (email.invalid) {
-        this.error.set("Please enter a valid email address.");
+        this.error.set("Please enter a valid business email address.");
       } else {
         this.error.set("Please complete all personal and security fields correctly.");
       }
       return;
     }
     if (this.form.value.password !== this.form.value.confirmPassword) {
-      this.error.set("Passwords do not match.");
+      this.error.set("Passwords do not match. Please verify your password confirmation.");
       return;
     }
     this.error.set("");
@@ -128,14 +214,14 @@ export class RegisterComponent implements OnInit {
       .subscribe({
         next: () => {
           this.loading.set(false);
-          this.toast.success("Welcome to SiteSync! Your organization and trial account are ready.");
+          this.toast.success("Welcome to SiteSync! Your 14-day Pro trial is active.");
+          this.router.navigate(["/onboarding"], { replaceUrl: true });
         },
         error: (e) => {
           this.loading.set(false);
           const serverMsg = e?.error?.message;
           if (serverMsg) {
             this.error.set(serverMsg);
-            // If the error was duplicate email or phone, jump back to step 1 so the user sees and fixes it
             if (serverMsg.toLowerCase().includes("email") || serverMsg.toLowerCase().includes("phone")) {
               this.step.set(1);
             }

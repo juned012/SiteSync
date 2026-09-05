@@ -39,7 +39,6 @@
 
       @if (auth.isManagerOrAbove()) {
         <button class="btn btn-primary" (click)="openCreateModal()">
-          <span class="material-symbols-outlined">add_business</span>
           <span>New Project</span>
         </button>
       }
@@ -107,7 +106,6 @@
           <div class="project-progress-box">
             <div class="progress-header-row">
               <div class="progress-title-wrap">
-                <span class="material-symbols-outlined progress-icon">trending_up</span>
                 <span class="progress-lbl">Milestone Progress</span>
               </div>
               <span class="progress-val">{{ p.progress }}%</span>
@@ -118,18 +116,12 @@
           <!-- Financial Budget & Spent Metrics Grid -->
           <div class="project-finances-row">
             <div class="finance-block budget-block">
-              <span class="finance-icon-wrap">
-                <span class="material-symbols-outlined">account_balance_wallet</span>
-              </span>
               <div class="finance-content">
                 <div class="lbl">Total Budget</div>
                 <div class="val">{{ p.budget | inrFormat }}</div>
               </div>
             </div>
             <div class="finance-block spent-block">
-              <span class="finance-icon-wrap amber-icon">
-                <span class="material-symbols-outlined">receipt_long</span>
-              </span>
               <div class="finance-content">
                 <div class="lbl">Total Spent</div>
                 <div class="val text-amber">{{ p.totalExpenses | inrFormat }}</div>
@@ -140,14 +132,10 @@
           <!-- Footer: Team Assigned Batch & Action Buttons -->
           <div class="project-card-footer" (click)="$event.stopPropagation()">
             <button class="team-assigned-batch" (click)="openTeamModal(p, $event)" title="Click to view and manage assigned team members">
-              <div class="batch-icon-cluster">
-                <span class="material-symbols-outlined batch-icon">groups</span>
-              </div>
               <div class="batch-text-wrap">
                 <span class="batch-count">{{ p.teamCount }}</span>
                 <span class="batch-label">Team Assigned</span>
               </div>
-              <span class="material-symbols-outlined batch-chevron">chevron_right</span>
             </button>
 
             <div class="card-action-buttons">

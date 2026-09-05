@@ -181,11 +181,11 @@ export interface CustomSelectOption {
 
     .custom-select-trigger {
       width: 100%;
-      min-height: 42px;
-      padding: 8px 12px;
+      min-height: 38px;
+      padding: 6px 11px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--r-md);
+      border-radius: var(--r-sm);
       color: var(--text-primary);
       display: flex;
       align-items: center;
@@ -193,14 +193,14 @@ export interface CustomSelectOption {
       gap: 8px;
       cursor: pointer;
       font-family: inherit;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 500;
       text-align: left;
       outline: none;
-      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
       &:hover:not(:disabled) {
-        border-color: var(--brand-amber-border);
+        border-color: var(--border-strong);
         background: var(--surface-hover);
       }
 
@@ -220,26 +220,26 @@ export interface CustomSelectOption {
     }
 
     .size-sm .custom-select-trigger {
-      min-height: 36px;
-      padding: 6px 10px;
-      font-size: 12.5px;
+      min-height: 32px;
+      padding: 4px 8px;
+      font-size: 12px;
     }
 
     .size-lg .custom-select-trigger {
-      min-height: 48px;
-      padding: 10px 16px;
-      font-size: 14.5px;
+      min-height: 44px;
+      padding: 8px 14px;
+      font-size: 14px;
     }
 
     .trigger-left-content {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex: 1;
       min-width: 0;
 
       .trigger-prefix-icon {
-        font-size: 18px;
+        font-size: 17px;
         color: var(--brand-amber);
         flex-shrink: 0;
       }
@@ -263,11 +263,11 @@ export interface CustomSelectOption {
     .trigger-right-actions {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       flex-shrink: 0;
 
       .clear-btn {
-        font-size: 16px;
+        font-size: 15px;
         color: var(--text-muted);
         cursor: pointer;
         padding: 2px;
@@ -280,9 +280,9 @@ export interface CustomSelectOption {
       }
 
       .chevron-arrow {
-        font-size: 20px;
+        font-size: 18px;
         color: var(--brand-amber);
-        transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 
         &.rotated {
           transform: rotate(180deg);
@@ -290,33 +290,32 @@ export interface CustomSelectOption {
       }
     }
 
-    /* ── POPVOER OVERLAY ── */
+    /* ── POPOVER OVERLAY ── */
     .custom-select-popover {
       position: absolute;
-      top: calc(100% + 6px);
+      top: calc(100% + 4px);
       left: 0;
       width: 100%;
       min-width: 220px;
-      max-height: 320px;
+      max-height: 300px;
       background: var(--surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--r-lg);
-      box-shadow: var(--shadow-xl);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      box-shadow: var(--shadow-lg);
       z-index: 1050;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      backdrop-filter: blur(16px);
     }
 
     [data-theme="dark"] .custom-select-popover {
-      background: #131b2e;
-      border-color: rgba(255, 255, 255, 0.12);
-      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(245, 158, 11, 0.15);
+      background: var(--surface-raised);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-dropdown);
     }
 
     .animate-popover {
-      animation: popoverSlideIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: popoverSlideIn 0.14s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     @keyframes popoverSlideIn {

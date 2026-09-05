@@ -236,15 +236,22 @@ public class SubscriptionRepository : ISubscriptionRepository
                 COALESCE(s.PlanId, 0) AS PlanId,
                 COALESCE(sp.Name, 'NONE') AS PlanName,
                 COALESCE(sp.DisplayName, 'No Plan') AS PlanDisplayName,
-                COALESCE(s.Status, 'NONE') AS SubscriptionStatus,
+                CASE
+                    WHEN s.Status = 'SUSPENDED' THEN 'SUSPENDED'
+                    WHEN s.Status = 'CANCELLED' THEN 'CANCELLED'
+                    WHEN s.Status = 'EXPIRED' THEN 'EXPIRED'
+                    WHEN s.Status = 'TRIAL' AND s.TrialEndsAt IS NOT NULL AND s.TrialEndsAt < CURRENT_DATE THEN 'EXPIRED'
+                    WHEN s.Status = 'ACTIVE' AND s.EndDate IS NOT NULL AND s.EndDate < CURRENT_TIMESTAMP THEN 'EXPIRED'
+                    ELSE COALESCE(s.Status, 'NONE')
+                END AS SubscriptionStatus,
                 COALESCE(s.StartDate, o.CreatedAt::date) AS StartDate,
                 s.EndDate,
                 s.TrialEndsAt,
                 CASE
                     WHEN s.Status = 'TRIAL' AND s.TrialEndsAt IS NOT NULL
-                        THEN (s.TrialEndsAt - CURRENT_DATE)::int
+                        THEN GREATEST(0, (s.TrialEndsAt - CURRENT_DATE)::int)
                     WHEN s.Status = 'ACTIVE' AND s.EndDate IS NOT NULL
-                        THEN (s.EndDate - CURRENT_DATE)::int
+                        THEN GREATEST(0, (s.EndDate - CURRENT_DATE)::int)
                     ELSE -1
                 END AS DaysRemaining,
                 COALESCE(sp.MaxProjects, 0) AS MaxProjects,
@@ -259,7 +266,18 @@ public class SubscriptionRepository : ISubscriptionRepository
             WHERE 1=1";
 
         if (!string.IsNullOrWhiteSpace(statusFilter) && statusFilter != "ALL")
-            sql += " AND s.Status = @StatusFilter";
+        {
+            sql += @" AND (
+                CASE
+                    WHEN s.Status = 'SUSPENDED' THEN 'SUSPENDED'
+                    WHEN s.Status = 'CANCELLED' THEN 'CANCELLED'
+                    WHEN s.Status = 'EXPIRED' THEN 'EXPIRED'
+                    WHEN s.Status = 'TRIAL' AND s.TrialEndsAt IS NOT NULL AND s.TrialEndsAt < CURRENT_DATE THEN 'EXPIRED'
+                    WHEN s.Status = 'ACTIVE' AND s.EndDate IS NOT NULL AND s.EndDate < CURRENT_TIMESTAMP THEN 'EXPIRED'
+                    ELSE COALESCE(s.Status, 'NONE')
+                END
+            ) = @StatusFilter";
+        }
 
         if (!string.IsNullOrWhiteSpace(search))
             sql += @" AND (LOWER(o.Name) LIKE @Search OR LOWER(COALESCE(o.Email, '')) LIKE @Search

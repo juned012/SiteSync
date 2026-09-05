@@ -5,7 +5,6 @@
   <header class="plans-hero-section">
     <div class="hero-content">
       <div class="hero-badge">
-        <span class="material-symbols-outlined badge-sparkle">diamond</span>
         <span>ENTERPRISE SAAS TIERS</span>
       </div>
       <h1 class="hero-title">Flexible Plans Built for Construction Contractors</h1>
@@ -83,7 +82,6 @@
               <span class="spinner-border spinner-border-sm me-1"></span>
               <span>Cancelling...</span>
             } @else {
-              <span class="material-symbols-outlined fs-14">cancel</span>
               <span>Cancel Downgrade</span>
             }
           </button>
@@ -215,7 +213,6 @@
                   class="btn btn-block btn-renew"
                   (click)="openCheckout(plan)"
                 >
-                  <span class="material-symbols-outlined">restart_alt</span>
                   <span>Renew {{ plan.displayName }}</span>
                 </button>
               } @else {
@@ -224,7 +221,6 @@
                   class="btn btn-block btn-current"
                   disabled
                 >
-                  <span class="material-symbols-outlined">check_circle</span>
                   <span>Active Tier</span>
                 </button>
               }
@@ -236,7 +232,6 @@
                 [disabled]="cancellingDowngrade()"
                 title="Downgrade scheduled for your next billing date. Click to cancel."
               >
-                <span class="material-symbols-outlined fs-14">schedule</span>
                 <span>Downgrade Scheduled (Cancel)</span>
               </button>
             } @else if (isTrialCompletedOrExpired(plan)) {
@@ -246,7 +241,6 @@
                 disabled
                 title="Free trial was already completed by your organization and cannot be re-activated."
               >
-                <span class="material-symbols-outlined fs-14">lock</span>
                 <span>{{ isExpired() && isCurrentPlan(plan) ? 'Trial Expired' : 'Trial Completed' }}</span>
               </button>
             } @else if (isDowngrade(plan)) {
@@ -255,7 +249,6 @@
                 class="btn btn-block btn-downgrade"
                 (click)="openDowngradeModal(plan)"
               >
-                <span class="material-symbols-outlined fs-14">schedule</span>
                 <span>Downgrade to {{ plan.displayName }}</span>
               </button>
             } @else {

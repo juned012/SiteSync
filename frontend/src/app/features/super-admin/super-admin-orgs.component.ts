@@ -152,7 +152,6 @@ import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
                   </td>
                   <td>
                     <div class="plan-tag">
-                      <span class="material-symbols-outlined">card_membership</span>
                       <span class="fw-700">{{ org.planName || 'FREE_TIER' }}</span>
                     </div>
                   </td>
@@ -172,7 +171,6 @@ import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
                   <td style="text-align: right">
                     <div class="d-flex justify-end gap-2">
                       <button class="btn btn-secondary btn-sm" (click)="openAssignPlanModal(org)" title="Assign Plan">
-                        <span class="material-symbols-outlined">card_membership</span>
                         <span>Plan</span>
                       </button>
                       <button class="btn btn-sm" [ngClass]="org.status === 'SUSPENDED' ? 'btn-primary' : 'btn-danger'" (click)="toggleOrgStatus(org)">

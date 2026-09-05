@@ -52,7 +52,6 @@
     <div class="header-actions-right">
       @if (auth.isSupervisorOrAbove()) {
         <button class="btn btn-primary" (click)="openUploadModal()">
-          <span class="material-symbols-outlined">upload_file</span>
           <span>Upload Document</span>
         </button>
       }
@@ -123,7 +122,6 @@
           <div class="doc-card-body">
             <h3 class="doc-title" [title]="d.fileName">{{ d.fileName }}</h3>
             <div class="doc-project-badge">
-              <span class="material-symbols-outlined project-mini-icon">location_city</span>
               <span class="project-name-text">{{ d.projectName || 'General Site' }}</span>
             </div>
 
@@ -137,7 +135,6 @@
           <!-- Card Footer: Author & Action Buttons -->
           <div class="doc-card-footer" (click)="$event.stopPropagation()">
             <div class="doc-author-info" [title]="'Uploaded by ' + (d.uploadedByName || 'Team')">
-              <span class="material-symbols-outlined author-mini-icon">person</span>
               <span class="author-name-text">{{ d.uploadedByName || 'Team' }}</span>
             </div>
 
@@ -189,15 +186,12 @@
         </div>
         <div class="meta-actions">
           <button class="btn btn-secondary btn-sm" (click)="openInNewTab(doc, $event)" title="Open Full Document in New Tab">
-            <span class="material-symbols-outlined">open_in_new</span>
             <span>Open in Tab</span>
           </button>
           <button class="btn btn-secondary btn-sm" (click)="copyCdnLink(doc.fileUrl)">
-            <span class="material-symbols-outlined">link</span>
             <span>Copy Link</span>
           </button>
           <button class="btn btn-primary btn-sm" (click)="downloadAsset(doc)">
-            <span class="material-symbols-outlined">download</span>
             <span>Download</span>
           </button>
         </div>
@@ -212,11 +206,9 @@
             <div class="pdf-fallback-hint">
               <span>PDF not loading inside frame?</span>
               <button type="button" class="btn-link-action" (click)="openInNewTab(doc, $event)">
-                <span class="material-symbols-outlined">open_in_new</span>
                 <span>Open in Full Tab</span>
               </button>
               <button type="button" class="btn-link-action" (click)="downloadAsset(doc, $event)">
-                <span class="material-symbols-outlined">download</span>
                 <span>Download PDF</span>
               </button>
             </div>
@@ -228,11 +220,9 @@
             <p class="text-sm text-muted">This document format can be downloaded or inspected directly via the Cloudinary CDN link.</p>
             <div class="fallback-actions mt-3">
               <button class="btn btn-secondary" (click)="openInNewTab(doc, $event)">
-                <span class="material-symbols-outlined">open_in_new</span>
                 <span>Open Link</span>
               </button>
               <button class="btn btn-primary" (click)="downloadAsset(doc)">
-                <span class="material-symbols-outlined">download</span>
                 <span>Download File</span>
               </button>
             </div>
@@ -315,7 +305,6 @@
           <span class="spinner-sm"></span>
           <span>Uploading to Cloud...</span>
         } @else {
-          <span class="material-symbols-outlined">cloud_upload</span>
           <span>Upload Asset</span>
         }
       </button>

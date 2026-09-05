@@ -387,13 +387,18 @@ public class SubscriptionService : ISubscriptionService
             };
         }
 
+        var effectiveStatus = sub.EffectiveStatus;
         int daysRemaining = -1;
-        if (sub.Status == AppConstants.SubscriptionStatus.Trial && sub.TrialEndsAt.HasValue)
-            daysRemaining = Math.Max(0, (int)(sub.TrialEndsAt.Value - DateTime.UtcNow).TotalDays);
-        else if (sub.Status == AppConstants.SubscriptionStatus.Active && sub.EndDate.HasValue)
-            daysRemaining = Math.Max(0, (int)(sub.EndDate.Value - DateTime.UtcNow).TotalDays);
+        var today = DateTime.UtcNow.Date;
+        if (effectiveStatus == AppConstants.SubscriptionStatus.Trial && sub.TrialEndsAt.HasValue)
+            daysRemaining = Math.Max(0, (int)(sub.TrialEndsAt.Value.Date - today).TotalDays);
+        else if (effectiveStatus == AppConstants.SubscriptionStatus.Active && sub.EndDate.HasValue)
+            daysRemaining = Math.Max(0, (int)(sub.EndDate.Value.Date - today).TotalDays);
+        else
+            daysRemaining = 0;
 
         var hasUsedTrial = await _subs.HasOrgEverUsedTrialAsync(orgId);
+        var currentStorageBytes = await _subs.GetTotalStorageBytesByOrgAsync(orgId);
 
         return new SubscriptionUsageDto
         {
@@ -401,7 +406,7 @@ public class SubscriptionService : ISubscriptionService
             PlanId = sub.PlanId,
             PlanName = sub.PlanName,
             PlanDisplayName = sub.PlanDisplayName,
-            Status = sub.Status,
+            Status = effectiveStatus,
             StartDate = sub.StartDate,
             EndDate = sub.EndDate,
             TrialEndsAt = sub.TrialEndsAt,
@@ -420,7 +425,7 @@ public class SubscriptionService : ISubscriptionService
             BillingCycle = "MONTHLY",
             CurrentProjects = currentProjects,
             CurrentEmployees = currentEmployees,
-            CurrentStorageBytes = 0,
+            CurrentStorageBytes = currentStorageBytes,
             DaysRemaining = daysRemaining
         };
     }
@@ -836,6 +841,7 @@ public class SubscriptionService : ISubscriptionService
             throw new ForbiddenException("Only Super Admin can suspend organization subscriptions.");
 
         var existing = await _subs.GetActiveByOrgIdAsync(dto.OrgId)
+            ?? await _subs.GetByOrgIdAsync(dto.OrgId)
             ?? throw new NotFoundException("Active subscription for organization", dto.OrgId);
 
         await _subs.UpdateSubscriptionStatusAsync(existing.Id, AppConstants.SubscriptionStatus.Suspended);
@@ -863,8 +869,8 @@ public class SubscriptionService : ISubscriptionService
         var existing = await _subs.GetByOrgIdAsync(dto.OrgId)
             ?? throw new NotFoundException("Subscription for organization", dto.OrgId);
 
-        if (existing.Status == AppConstants.SubscriptionStatus.Active
-            || existing.Status == AppConstants.SubscriptionStatus.Trial)
+        if (existing.EffectiveStatus == AppConstants.SubscriptionStatus.Active
+            || existing.EffectiveStatus == AppConstants.SubscriptionStatus.Trial)
             throw new BadRequestException("Subscription is already active.");
 
         // Enforce valid future end date

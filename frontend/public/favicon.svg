@@ -1,4 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="8" fill="#6366f1"/>
-  <path d="M8 16l5 5 11-11" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="ss-fav-amber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="30%" stop-color="#fbbf24"/>
+      <stop offset="70%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="ss-fav-tile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#182235"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <linearGradient id="ss-fav-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255, 255, 255, 0.25)"/>
+      <stop offset="100%" stop-color="rgba(245, 158, 11, 0.2)"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Precision Base Tile with 1px Stroke -->
+  <rect x="0.5" y="0.5" width="39" height="39" rx="9.5" fill="url(#ss-fav-tile)" stroke="url(#ss-fav-border)" stroke-width="1"/>
+
+  <!-- SiteSync 'S' Monogram -->
+  <path d="M11 16.5V13C11 10.2386 13.2386 8 16 8H26C27.6569 8 29 9.34315 29 11C29 12.6569 27.6569 14 26 14H18.5C16.567 14 15 15.567 15 17.5C15 19.433 16.567 21 18.5 21H23.5C26.5376 21 29 23.4624 29 26.5C29 29.5376 26.5376 32 23.5 32H14C12.3431 32 11 30.6569 11 29C11 27.3431 12.3431 26 14 26H21.5C23.433 26 25 24.433 25 22.5C25 20.567 23.433 19 21.5 19H16.5C13.4624 19 11 16.5376 11 16.5Z" fill="url(#ss-fav-amber)"/>
+
+  <!-- Synchronized Node Points -->
+  <circle cx="28.5" cy="11" r="1.5" fill="#fde68a" opacity="0.9"/>
+  <circle cx="11.5" cy="29" r="1.5" fill="#f59e0b" opacity="0.75"/>
 </svg>

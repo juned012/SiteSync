@@ -28,6 +28,7 @@ import {
 } from "../../shared/components/ui.components";
 import { SsDatePipe } from "../../shared/pipes/format.pipe";
 import { exportToCsv, getRoleBadgeClass, getEntityIcon } from "../../core/utils";
+import { getDateRangeFilter } from "../../core/utils/date.utils";
 
 @Component({
   selector: "ss-audit",
@@ -76,15 +77,23 @@ export class AuditComponent implements OnInit {
   currentPage = signal(1);
   pageSize = signal(25);
 
-  roleOptions: CustomSelectOption[] = [
-    { value: "", label: "All Roles", icon: "group" },
-    { value: "SUPER_ADMIN", label: "Super Admin", icon: "shield_person" },
-    { value: "ADMIN", label: "Company Admin", icon: "admin_panel_settings" },
-    { value: "MANAGER", label: "Project Manager", icon: "manage_accounts" },
-    { value: "SUPERVISOR", label: "Site Supervisor", icon: "engineering" },
-    { value: "LABOUR", label: "Labour / Worker", icon: "handyman" },
-    { value: "SYSTEM", label: "System / Automated", icon: "memory" },
-  ];
+  availableRoles = computed<CustomSelectOption[]>(() => {
+    const isSuper = this.auth.isSuperAdmin();
+    const opts: CustomSelectOption[] = [
+      { value: "", label: "All Roles", icon: "group" },
+    ];
+    if (isSuper) {
+      opts.push({ value: "SUPER_ADMIN", label: "Super Admin", icon: "shield_person" });
+    }
+    opts.push(
+      { value: "ADMIN", label: "Company Admin", icon: "admin_panel_settings" },
+      { value: "MANAGER", label: "Project Manager", icon: "manage_accounts" },
+      { value: "SUPERVISOR", label: "Site Supervisor", icon: "engineering" },
+      { value: "LABOUR", label: "Labour / Worker", icon: "handyman" },
+      { value: "SYSTEM", label: "System / Automated", icon: "memory" }
+    );
+    return opts;
+  });
 
   statusOptions: CustomSelectOption[] = [
     { value: "", label: "All Results", icon: "tune" },
@@ -233,17 +242,10 @@ export class AuditComponent implements OnInit {
     };
 
     const range = this.selectedDateRange();
-    const now = new Date();
-    if (range === "today") {
-      const todayStr = now.toISOString().split("T")[0];
-      filter.startDate = `${todayStr}T00:00:00Z`;
-      filter.endDate = `${todayStr}T23:59:59Z`;
-    } else if (range === "7days") {
-      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      filter.startDate = sevenDaysAgo.toISOString();
-    } else if (range === "30days") {
-      const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      filter.startDate = thirtyDaysAgo.toISOString();
+    if (range && range !== "all") {
+      const dates = getDateRangeFilter(range as 'today' | '7days' | '30days' | 'all');
+      if (dates.startDate) filter.startDate = dates.startDate;
+      if (dates.endDate) filter.endDate = dates.endDate;
     }
 
     this.auditSvc.getAll(filter).subscribe({

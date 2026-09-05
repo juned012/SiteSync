@@ -1,5 +1,6 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { parseDateSafe } from '../../core/utils/date.utils';
 
 @Pipe({ name: 'safeUrl', standalone: true })
 export class SafeUrlPipe implements PipeTransform {
@@ -23,32 +24,23 @@ export class InrFormatPipe implements PipeTransform {
 
 @Pipe({ name: 'ssDate', standalone: true })
 export class SsDatePipe implements PipeTransform {
-  transform(value: string | Date | null | undefined, format: 'short' | 'medium' | 'time' = 'medium'): string {
+  transform(
+    value: string | number | Date | null | undefined,
+    format: 'short' | 'medium' | 'time' | 'datetime' | 'full' = 'medium'
+  ): string {
     if (!value) return '—';
+    const d = parseDateSafe(value);
+    if (!d) return String(value);
+
     try {
-      let d: Date;
-      if (typeof value === 'string') {
-        const trimmed = value.trim();
-        if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
-          const datePart = trimmed.split('T')[0];
-          const [year, month, day] = datePart.split('-').map(Number);
-          if (trimmed.includes('T') && !trimmed.endsWith('T00:00:00') && !trimmed.endsWith('T00:00:00Z')) {
-            d = new Date(trimmed);
-          } else {
-            d = new Date(year, month - 1, day);
-          }
-        } else {
-          d = new Date(trimmed);
-        }
-      } else {
-        d = new Date(value);
-      }
-      if (isNaN(d.getTime())) return String(value);
       if (format === 'short') {
         return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
       }
       if (format === 'time') {
         return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      }
+      if (format === 'datetime' || format === 'full') {
+        return `${d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
       }
       return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     } catch {
@@ -97,7 +89,14 @@ export function getLocalDateString(d: Date = new Date()): string {
 }
 
 export function avatarColor(nameOrId: string | number): string {
-  const colors = ['#f59e0b', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316'];
+  const colors = [
+    'var(--brand-amber)',
+    'var(--info)',
+    'var(--success)',
+    'var(--warning)',
+    'var(--brand-navy-light)',
+    'var(--text-secondary)'
+  ];
   if (typeof nameOrId === 'number') {
     return colors[nameOrId % colors.length];
   }
@@ -111,34 +110,34 @@ export function avatarColor(nameOrId: string | number): string {
 export function statusColor(status: string): string {
   const s = (status || '').toUpperCase();
   const map: Record<string, string> = {
-    ACTIVE: '#10b981',
-    COMPLETED: '#10b981',
-    APPROVED: '#10b981',
-    ISSUED: '#10b981',
-    PRESENT: '#10b981',
-    RESOLVED: '#10b981',
-    CLOSED: '#64748b',
-    PLANNED: '#3b82f6',
-    IN_PROGRESS: '#3b82f6',
-    PARTIALLY_ISSUED: '#3b82f6',
-    ON_HOLD: '#f59e0b',
-    PENDING: '#f59e0b',
-    TODO: '#f59e0b',
-    HALF_DAY: '#f59e0b',
-    SUSPENDED: '#f59e0b',
-    TRIAL: '#f59e0b',
-    ABSENT: '#ef4444',
-    BLOCKED: '#ef4444',
-    REJECTED: '#ef4444',
-    CANCELLED: '#ef4444',
-    EXPIRED: '#ef4444',
-    CRITICAL: '#ef4444',
-    URGENT: '#ef4444',
-    HIGH: '#f97316',
-    MEDIUM: '#f59e0b',
-    LOW: '#10b981',
+    ACTIVE: 'var(--success)',
+    COMPLETED: 'var(--success)',
+    APPROVED: 'var(--success)',
+    ISSUED: 'var(--success)',
+    PRESENT: 'var(--success)',
+    RESOLVED: 'var(--success)',
+    CLOSED: 'var(--text-muted)',
+    PLANNED: 'var(--info)',
+    IN_PROGRESS: 'var(--info)',
+    PARTIALLY_ISSUED: 'var(--info)',
+    ON_HOLD: 'var(--warning)',
+    PENDING: 'var(--warning)',
+    TODO: 'var(--warning)',
+    HALF_DAY: 'var(--warning)',
+    SUSPENDED: 'var(--warning)',
+    TRIAL: 'var(--brand-amber)',
+    ABSENT: 'var(--danger)',
+    BLOCKED: 'var(--danger)',
+    REJECTED: 'var(--danger)',
+    CANCELLED: 'var(--danger)',
+    EXPIRED: 'var(--danger)',
+    CRITICAL: 'var(--danger)',
+    URGENT: 'var(--danger)',
+    HIGH: 'var(--warning)',
+    MEDIUM: 'var(--warning)',
+    LOW: 'var(--success)',
   };
-  return map[s] ?? '#8e9db3';
+  return map[s] ?? 'var(--text-muted)';
 }
 
 export function statusBadgeClass(status: string): string {

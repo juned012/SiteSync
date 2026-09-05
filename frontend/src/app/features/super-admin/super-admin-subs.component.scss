@@ -150,7 +150,7 @@
 
     .tab-counter-badge {
       background: var(--brand-amber);
-      color: #ffffff;
+      color: var(--accent-text);
       border-color: var(--brand-amber);
     }
   }
@@ -406,27 +406,27 @@
   }
 
   &.btn-change:hover {
-    background: rgba(59, 130, 246, 0.1);
-    color: #3b82f6;
-    border-color: rgba(59, 130, 246, 0.3);
+    background: var(--info-bg);
+    color: var(--info);
+    border-color: var(--info-border);
   }
 
   &.btn-suspend:hover {
-    background: rgba(239, 68, 68, 0.1);
-    color: #ef4444;
-    border-color: rgba(239, 68, 68, 0.3);
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: var(--danger-border);
   }
 
   &.btn-reactivate:hover {
-    background: rgba(16, 185, 129, 0.1);
-    color: #10b981;
-    border-color: rgba(16, 185, 129, 0.3);
+    background: var(--success-bg);
+    color: var(--success);
+    border-color: var(--success-border);
   }
 
   &.btn-history:hover {
-    background: rgba(245, 158, 11, 0.1);
+    background: var(--brand-amber-subtle);
     color: var(--brand-amber);
-    border-color: rgba(245, 158, 11, 0.3);
+    border-color: var(--brand-amber-border);
   }
 }
 
@@ -601,11 +601,11 @@
     transition: all 0.15s ease;
 
     &:hover {
-      background: rgba(239, 68, 68, 0.1);
-      border-color: rgba(239, 68, 68, 0.3);
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
 
       .material-symbols-outlined {
-        color: #dc2626 !important;
+        color: var(--danger) !important;
       }
     }
   }
@@ -683,35 +683,35 @@
   }
 
   &.modal-alert-warning {
-    background: rgba(245, 158, 11, 0.08);
-    border: 1px solid rgba(245, 158, 11, 0.28);
-    color: var(--warning-text, #b45309);
+    background: var(--warning-bg);
+    border: 1px solid var(--warning-border);
+    color: var(--warning-text);
 
     .alert-icon-box {
-      background: rgba(245, 158, 11, 0.15);
-      color: #f59e0b;
+      background: var(--warning-subtle);
+      color: var(--warning);
     }
   }
 
   &.modal-alert-danger {
-    background: rgba(239, 68, 68, 0.08);
-    border: 1px solid rgba(239, 68, 68, 0.28);
-    color: var(--danger-text, #b91c1c);
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    color: var(--danger-text);
 
     .alert-icon-box {
-      background: rgba(239, 68, 68, 0.15);
-      color: #ef4444;
+      background: var(--danger-subtle);
+      color: var(--danger);
     }
   }
 
   &.modal-alert-info {
-    background: rgba(59, 130, 246, 0.08);
-    border: 1px solid rgba(59, 130, 246, 0.28);
-    color: var(--info-text, #1d4ed8);
+    background: var(--info-bg);
+    border: 1px solid var(--info-border);
+    color: var(--info-text);
 
     .alert-icon-box {
-      background: rgba(59, 130, 246, 0.15);
-      color: #3b82f6;
+      background: var(--info-subtle);
+      color: var(--info);
     }
   }
 }
@@ -844,8 +844,8 @@
 .w-full { width: 100%; }
 .cursor-pointer { cursor: pointer; }
 .font-mono { font-family: var(--font-mono); }
-.text-danger { color: var(--danger, #ef4444); }
-.text-success { color: var(--success, #10b981); }
+.text-danger { color: var(--danger); }
+.text-success { color: var(--success); }
 .text-muted { color: var(--text-muted); }
 
 /* Feature Matrix Checkbox Grid in Plan Modal */
@@ -937,13 +937,13 @@
 }
 
 .btn-danger-soft {
-  background: rgba(239, 68, 68, 0.08);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
 
   &:hover {
-    background: #ef4444;
-    color: #ffffff;
+    background: var(--danger);
+    color: var(--text-inverse);
   }
 }
 

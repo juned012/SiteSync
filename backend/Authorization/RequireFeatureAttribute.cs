@@ -93,7 +93,9 @@ public class RequireFeatureAttribute : Attribute, IAsyncActionFilter
                                !HttpMethods.IsHead(context.HttpContext.Request.Method) &&
                                !HttpMethods.IsOptions(context.HttpContext.Request.Method);
 
-        if (string.Equals(sub.Status, AppConstants.SubscriptionStatus.Suspended, StringComparison.OrdinalIgnoreCase))
+        var effectiveStatus = sub.EffectiveStatus;
+
+        if (string.Equals(effectiveStatus, AppConstants.SubscriptionStatus.Suspended, StringComparison.OrdinalIgnoreCase))
         {
             if (isMutatingMethod)
             {
@@ -101,7 +103,7 @@ public class RequireFeatureAttribute : Attribute, IAsyncActionFilter
                 {
                     success = false,
                     code = "SUBSCRIPTION_SUSPENDED",
-                    status = sub.Status,
+                    status = effectiveStatus,
                     message = "Your company's subscription is suspended. Operational resource modifications are locked. Please contact support.",
                     upgradeRequired = false
                 })
@@ -111,8 +113,8 @@ public class RequireFeatureAttribute : Attribute, IAsyncActionFilter
                 return;
             }
         }
-        else if (string.Equals(sub.Status, AppConstants.SubscriptionStatus.Expired, StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(sub.Status, AppConstants.SubscriptionStatus.Cancelled, StringComparison.OrdinalIgnoreCase))
+        else if (string.Equals(effectiveStatus, AppConstants.SubscriptionStatus.Expired, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(effectiveStatus, AppConstants.SubscriptionStatus.Cancelled, StringComparison.OrdinalIgnoreCase))
         {
             if (isMutatingMethod)
             {
@@ -120,7 +122,7 @@ public class RequireFeatureAttribute : Attribute, IAsyncActionFilter
                 {
                     success = false,
                     code = "SUBSCRIPTION_EXPIRED",
-                    status = sub.Status,
+                    status = effectiveStatus,
                     message = "Your company's subscription has expired. Creating or editing resources is locked in read-only mode. Please renew your plan.",
                     upgradeRequired = true
                 })

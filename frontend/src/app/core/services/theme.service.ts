@@ -14,6 +14,7 @@ export class ThemeService {
     effect(() => {
       const theme = this.currentTheme();
       document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.style.colorScheme = theme;
       localStorage.setItem(this.STORAGE_KEY, theme);
     });
   }

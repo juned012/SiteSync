@@ -139,7 +139,7 @@ export class DailyReportsComponent implements OnInit {
     const defaultProjId = this.selectedProjectId() || (this.projects().length > 0 ? this.projects()[0].id : null);
     this.createForm.reset({
       projectId: defaultProjId,
-      reportDate: new Date().toISOString().split("T")[0],
+      reportDate: getLocalDateString(),
       workCompleted: "",
       workInProgress: "",
       plannedTomorrow: "",
@@ -159,7 +159,7 @@ export class DailyReportsComponent implements OnInit {
     const v = this.createForm.value;
     const dto: CreateDailyReportDto = {
       projectId: Number(v.projectId),
-      reportDate: new Date(v.reportDate!).toISOString(),
+      reportDate: v.reportDate!,
       workCompleted: v.workCompleted || undefined,
       workInProgress: v.workInProgress || undefined,
       plannedWork: v.plannedTomorrow || undefined,

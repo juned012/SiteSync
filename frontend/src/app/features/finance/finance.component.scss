@@ -53,13 +53,13 @@
   cursor: pointer;
 }
 .btn-primary {
-  background: var(--accent);
-  color: #fff;
+  background: var(--brand-amber);
+  color: var(--accent-text);
   border: none;
-  border-radius: 9px;
-  padding: 10px 20px;
+  border-radius: var(--r-sm);
+  padding: 8px 16px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -68,20 +68,20 @@
   cursor: not-allowed;
 }
 .btn-ghost {
-  background: var(--surface2);
-  color: var(--text);
-  border: 0.5px solid var(--border);
-  border-radius: 9px;
-  padding: 9px 18px;
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 8px 16px;
   font-size: 13px;
   cursor: pointer;
 }
 
 .btn-success-sm {
-  background: rgba(67, 232, 160, 0.1);
-  color: #43e8a0;
-  border: 0.5px solid rgba(67, 232, 160, 0.25);
-  border-radius: 7px;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+  border-radius: var(--r-xs);
   padding: 5px 10px;
   font-size: 11px;
   cursor: pointer;

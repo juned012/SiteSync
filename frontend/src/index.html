@@ -12,7 +12,7 @@
       name="description"
       content="SiteSync is an enterprise construction & civil contractor management SaaS platform for projects, workforce, attendance, tasks, materials, expenses, and finances."
     />
-    <meta name="theme-color" content="#0b132b" />
+    <meta name="theme-color" content="#09090b" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta
@@ -47,7 +47,7 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='9.5' fill='%230B132B'/><path d='M11 16.5V13C11 10.239 13.239 8 16 8H26C27.657 8 29 9.343 29 11C29 12.657 27.657 14 26 14H18.5C16.567 14 15 15.567 15 17.5C15 19.433 16.567 21 18.5 21H23.5C26.538 21 29 23.462 29 26.5C29 29.538 26.538 32 23.5 32H14C12.343 32 11 30.657 11 29C11 27.343 12.343 26 14 26H21.5C23.433 26 25 24.433 25 22.5C25 20.567 23.433 19 21.5 19H16.5C13.462 19 11 16.538 11 16.5Z' fill='%23F59E0B'/></svg>"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'><rect x='0.5' y='0.5' width='39' height='39' rx='9.5' fill='%23090D16' stroke='%23334155' stroke-width='1'/><path d='M11 16.5V13C11 10.239 13.239 8 16 8H26C27.657 8 29 9.343 29 11C29 12.657 27.657 14 26 14H18.5C16.567 14 15 15.567 15 17.5C15 19.433 16.567 21 18.5 21H23.5C26.538 21 29 23.462 29 26.5C29 29.538 26.538 32 23.5 32H14C12.343 32 11 30.657 11 29C11 27.343 12.343 26 14 26H21.5C23.433 26 25 24.433 25 22.5C25 20.567 23.433 19 21.5 19H16.5C13.462 19 11 16.538 11 16.5Z' fill='%23F59E0B'/><circle cx='28.5' cy='11' r='1.5' fill='%23FDE68A'/><circle cx='11.5' cy='29' r='1.5' fill='%23F59E0B'/></svg>"
     />
   </head>
   <body>
@@ -63,7 +63,7 @@
           left: 0;
           width: 100vw;
           height: 100vh;
-          background: #0b132b;
+          background: #09090b;
           z-index: 9999999;
           display: flex;
           flex-direction: column;
@@ -139,9 +139,15 @@
               <stop offset="70%" stop-color="#f59e0b"/>
               <stop offset="100%" stop-color="#d97706"/>
             </linearGradient>
+            <linearGradient id="ss-splash-tile" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#182235"/>
+              <stop offset="100%" stop-color="#090d16"/>
+            </linearGradient>
           </defs>
-          <rect width="40" height="40" rx="9.5" fill="#1c2541"/>
+          <rect x="0.5" y="0.5" width="39" height="39" rx="9.5" fill="url(#ss-splash-tile)" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1"/>
           <path d="M11 16.5V13C11 10.239 13.239 8 16 8H26C27.657 8 29 9.343 29 11C29 12.657 27.657 14 26 14H18.5C16.567 14 15 15.567 15 17.5C15 19.433 16.567 21 18.5 21H23.5C26.538 21 29 23.462 29 26.5C29 29.538 26.538 32 23.5 32H14C12.343 32 11 30.657 11 29C11 27.343 12.343 26 14 26H21.5C23.433 26 25 24.433 25 22.5C25 20.567 23.433 19 21.5 19H16.5C13.462 19 11 16.538 11 16.5Z" fill="url(#ss-splash-gold)"/>
+          <circle cx="28.5" cy="11" r="1.5" fill="#fde68a" opacity="0.9"/>
+          <circle cx="11.5" cy="29" r="1.5" fill="#f59e0b" opacity="0.75"/>
         </svg>
         <h1 class="ss-splash-title">SiteSync</h1>
       </div>
