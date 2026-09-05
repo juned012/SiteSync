@@ -171,6 +171,29 @@ public class UserService : IUserService
 
         var isManagerOrAbove = currentUser.IsManager || currentUser.IsAdmin || currentUser.IsSuperAdmin;
 
+        // Enforce username validation, permissions, and uniqueness if provided
+        if (!string.IsNullOrWhiteSpace(dto.Username))
+        {
+            var normalizedUsername = dto.Username.Trim();
+            if (normalizedUsername.Length < 3)
+                throw new BadRequestException("Username must be at least 3 characters long.");
+
+            if (normalizedUsername.Length > 50)
+                throw new BadRequestException("Username cannot exceed 50 characters.");
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(normalizedUsername, @"^[a-zA-Z0-9._-]+$"))
+                throw new BadRequestException("Username can only contain alphanumeric characters, dots, underscores, and hyphens (no spaces).");
+
+            if (!string.Equals(user.Username, normalizedUsername, StringComparison.OrdinalIgnoreCase))
+            {
+                if (id != currentUser.UserId)
+                    throw new ForbiddenException("You can only change your own username through your personal profile.");
+
+                if (await _users.UsernameExistsAsync(normalizedUsername, excludeUserId: id))
+                    throw new ConflictException($"Username '{normalizedUsername}' is already taken. Please choose a different username.");
+            }
+        }
+
         // Enforce email uniqueness check if email was updated
         if (!string.IsNullOrWhiteSpace(dto.Email) && !string.Equals(user.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
         {
@@ -195,6 +218,10 @@ public class UserService : IUserService
         }
 
         var diffs = new Dictionary<string, object>();
+        if (!string.IsNullOrWhiteSpace(dto.Username))
+        {
+            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Username", user.Username, dto.Username.Trim());
+        }
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "FullName", user.FullName, dto.FullName);
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Email", user.Email, dto.Email);
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Phone", user.Phone, normalizedPhone);
@@ -234,6 +261,11 @@ public class UserService : IUserService
         {
             AuditPayloadBuilder.AddDiffIfChanged(diffs, "DailyWage", user.DailyWage, dto.DailyWage);
             AuditPayloadBuilder.AddDiffIfChanged(diffs, "IsActive", user.IsActive, dto.IsActive);
+        }
+
+        if (!string.IsNullOrWhiteSpace(dto.Username) && id == currentUser.UserId)
+        {
+            user.Username = dto.Username.Trim();
         }
 
         user.FullName = dto.FullName;

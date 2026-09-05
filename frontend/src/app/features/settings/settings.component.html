@@ -81,11 +81,16 @@
 
           <div class="form-group">
             <label>Billing Email</label>
-            <input type="email" class="form-control" formControlName="email" />
+            <input type="email" class="form-control" formControlName="email" placeholder="e.g. billing@company.com" />
+            @if (companyForm.get('email')?.touched && companyForm.get('email')?.errors?.['email']) {
+              <span class="field-error-text">Please enter a valid email address.</span>
+            } @else {
+              <span class="field-hint-text">Official recipient for system invoices and receipts.</span>
+            }
           </div>
         </div>
 
-        <div class="mt-6 d-flex justify-end">
+        <div class="mt-6 d-flex justify-end form-submit-row">
           <button type="submit" class="btn btn-primary" [disabled]="companyForm.invalid || actionLoading()">
             @if (actionLoading()) {
               <span class="material-symbols-outlined spin-icon">progress_activity</span>
@@ -113,7 +118,7 @@
               <h2 class="sub-section-title">Subscription & Resource Quotas</h2>
               <p class="sub-section-subtitle">Manage company plan tier, track live resource allocations, and review official billing receipts.</p>
             </div>
-            <div class="d-flex align-center gap-2 flex-wrap">
+            <div class="d-flex align-center gap-2 flex-wrap sub-header-actions">
               @if (orgData()?.name) {
                 <div class="tenant-badge-pill">
                   <span class="material-symbols-outlined tenant-pill-icon">corporate_fare</span>
@@ -121,7 +126,7 @@
                   <span class="tenant-pill-tag">Tenant #{{ orgData()?.id }}</span>
                 </div>
               }
-              <a routerLink="/subscription" class="btn btn-primary btn-sm d-inline-flex align-center gap-1">
+              <a routerLink="/subscription" class="btn btn-primary btn-sm d-inline-flex align-center gap-1 sub-upgrade-btn">
                 <span class="material-symbols-outlined fs-16">rocket_launch</span>
                 <span>Upgrade / Change Plan</span>
               </a>
@@ -139,7 +144,7 @@
               <div class="alert-title">Subscription Expired</div>
               <div class="alert-desc">Your subscription plan has expired. Operational resource creation (projects, reports, documents) is temporarily locked in read-only mode. All existing company data remains safe.</div>
             </div>
-            <a routerLink="/subscription" class="btn btn-sm btn-danger d-inline-flex align-center gap-1">
+            <a routerLink="/subscription" class="btn btn-sm btn-danger d-inline-flex align-center gap-1 alert-action-btn">
               <span class="material-symbols-outlined fs-14">restart_alt</span>
               <span>Renew / Upgrade</span>
             </a>
@@ -163,7 +168,7 @@
               <div class="alert-title">Plan Expiring Soon</div>
               <div class="alert-desc">Only <strong>{{ usageData()?.daysRemaining }} day(s)</strong> remaining on your current subscription plan.</div>
             </div>
-            <a routerLink="/subscription" class="btn btn-sm btn-primary">
+            <a routerLink="/subscription" class="btn btn-sm btn-primary alert-action-btn">
               <span>Renew / Upgrade</span>
             </a>
           </div>
@@ -380,7 +385,7 @@
         <!-- Billing / Invoices & Subscription Lifecycle History -->
         <div class="ss-card invoices-card">
           <div class="card-header-clean mb-3">
-            <div class="d-flex align-center justify-between flex-wrap gap-3">
+            <div class="d-flex align-center justify-between flex-wrap gap-3 invoices-card-header">
               <div class="d-flex align-center gap-2">
                 <div class="header-icon-box">
                   <span class="material-symbols-outlined">receipt_long</span>
@@ -558,7 +563,7 @@
       <div class="card-header-clean mb-4">
         <div>
           <h3 class="card-title">Personal Profile & Credentials</h3>
-          <p class="card-subtitle">Update your full name, contact information, and trade title</p>
+          <p class="card-subtitle">Update your username, full name, contact information, and trade title</p>
         </div>
       </div>
 
@@ -577,30 +582,78 @@
         <div class="form-grid-2">
           <div class="form-group">
             <label>Full Name *</label>
-            <input type="text" class="form-control" formControlName="fullName" />
+            <input type="text" class="form-control" formControlName="fullName" placeholder="Enter your full name" />
+            @if (profileForm.get('fullName')?.touched && profileForm.get('fullName')?.errors?.['required']) {
+              <span class="field-error-text">Full name is required.</span>
+            }
           </div>
 
           <div class="form-group">
-            <label>Trade / Skill Title</label>
-            <input type="text" class="form-control" formControlName="skill" placeholder="e.g. Senior Project Engineer" />
+            <div class="d-flex align-center justify-between">
+              <label>Username *</label>
+              <span class="text-xs text-muted">Unique handle</span>
+            </div>
+            <div class="username-input-wrap">
+              <span class="username-prefix">&#64;</span>
+              <input
+                type="text"
+                class="form-control username-control"
+                [class.is-invalid]="profileForm.get('username')?.touched && profileForm.get('username')?.invalid"
+                formControlName="username"
+                placeholder="username"
+                autocomplete="username"
+                spellcheck="false"
+              />
+            </div>
+            @if (profileForm.get('username')?.touched && profileForm.get('username')?.errors; as uErrors) {
+              @if (uErrors['required']) {
+                <span class="field-error-text">Username is required.</span>
+              } @else if (uErrors['minlength']) {
+                <span class="field-error-text">Username must be at least 3 characters.</span>
+              } @else if (uErrors['maxlength']) {
+                <span class="field-error-text">Username cannot exceed 50 characters.</span>
+              } @else if (uErrors['pattern']) {
+                <span class="field-error-text">Letters, numbers, dots, hyphens, and underscores only (no spaces).</span>
+              } @else if (uErrors['serverError']) {
+                <span class="field-error-text">{{ uErrors['serverError'] }}</span>
+              }
+            } @else {
+              <span class="field-hint-text">Used for sign-in across all devices. Must be unique.</span>
+            }
           </div>
         </div>
 
         <div class="form-grid-2">
           <div class="form-group">
-            <label>Mobile Number</label>
-            <ss-phone-input formControlName="phone"></ss-phone-input>
+            <label>Email Address</label>
+            <input type="email" class="form-control" formControlName="email" placeholder="e.g. user@example.com" />
+            @if (profileForm.get('email')?.touched && profileForm.get('email')?.errors?.['email']) {
+              <span class="field-error-text">Please enter a valid email address.</span>
+            } @else {
+              <span class="field-hint-text">Used for account notifications and security alerts.</span>
+            }
           </div>
 
           <div class="form-group">
-            <label>Email Address</label>
-            <input type="email" class="form-control" formControlName="email" />
+            <label>Mobile Number</label>
+            <ss-phone-input formControlName="phone"></ss-phone-input>
           </div>
         </div>
 
-        <div class="mt-6 d-flex justify-end">
+        <div class="form-group">
+          <label>Trade / Skill Title</label>
+          <input type="text" class="form-control" formControlName="skill" placeholder="e.g. Senior Project Engineer" />
+          <span class="field-hint-text">Your primary trade designation or title within your team.</span>
+        </div>
+
+        <div class="mt-6 d-flex justify-end form-submit-row">
           <button type="submit" class="btn btn-primary" [disabled]="profileForm.invalid || actionLoading()">
-            <span>Save Profile</span>
+            @if (actionLoading()) {
+              <span class="material-symbols-outlined spin-icon">progress_activity</span>
+              <span>Saving...</span>
+            } @else {
+              <span>Save Profile</span>
+            }
           </button>
         </div>
       </form>
@@ -637,9 +690,14 @@
           </div>
         </div>
 
-        <div class="mt-6 d-flex justify-end">
+        <div class="mt-6 d-flex justify-end form-submit-row">
           <button type="submit" class="btn btn-primary" [disabled]="passwordForm.invalid || actionLoading()">
-            <span>Change Password</span>
+            @if (actionLoading()) {
+              <span class="material-symbols-outlined spin-icon">progress_activity</span>
+              <span>Updating...</span>
+            } @else {
+              <span>Change Password</span>
+            }
           </button>
         </div>
       </form>

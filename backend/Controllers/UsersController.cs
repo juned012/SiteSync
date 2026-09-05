@@ -16,12 +16,18 @@ public class UsersController : ControllerBase
     private readonly IUserService _userService;
     private readonly IAuthService _authService;
     private readonly ICurrentUserService _currentUser;
+    private readonly IJwtTokenService _jwt;
 
-    public UsersController(IUserService userService, IAuthService authService, ICurrentUserService currentUser)
+    public UsersController(
+        IUserService userService,
+        IAuthService authService,
+        ICurrentUserService currentUser,
+        IJwtTokenService jwt)
     {
         _userService = userService;
         _authService = authService;
         _currentUser = currentUser;
+        _jwt = jwt;
     }
 
     /// <summary>Get paginated list of users (org-scoped)</summary>
@@ -63,7 +69,11 @@ public class UsersController : ControllerBase
     public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateUserDto dto)
     {
         await _userService.UpdateUserAsync(_currentUser.UserId, dto, _currentUser);
-        return Ok(ApiResponse<string>.Ok("", "Profile updated successfully"));
+        var updatedUser = await _userService.GetByIdAsync(_currentUser.UserId, _currentUser);
+        var newToken = _jwt.GenerateToken(updatedUser.Id, updatedUser.OrgId, updatedUser.Username, updatedUser.Role, updatedUser.FullName);
+        return Ok(ApiResponse<UserProfileUpdateResponseDto>.Ok(
+            new UserProfileUpdateResponseDto { Token = newToken, User = updatedUser },
+            "Profile updated successfully"));
     }
 
     /// <summary>Update user profile (Self or Manager/Admin for others)</summary>

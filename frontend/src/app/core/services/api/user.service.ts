@@ -4,7 +4,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ApiResponse, PagedResponse } from '../../models/common.models';
-import { UserResponseDto, CreateUserDto, UpdateUserDto, UserFilterDto } from '../../models/employee.models';
+import { UserResponseDto, CreateUserDto, UpdateUserDto, UserFilterDto, UserProfileUpdateResponseDto } from '../../models/employee.models';
 
 const BASE = environment.apiUrl;
 
@@ -48,8 +48,8 @@ export class UserService {
     );
   }
 
-  updateMyProfile(dto: UpdateUserDto): Observable<string> {
-    return this.http.put<ApiResponse<string>>(`${BASE}/users/me`, dto).pipe(
+  updateMyProfile(dto: UpdateUserDto): Observable<UserProfileUpdateResponseDto> {
+    return this.http.put<ApiResponse<UserProfileUpdateResponseDto>>(`${BASE}/users/me`, dto).pipe(
       map((res: any) => (res && res.data !== undefined ? res.data : res))
     );
   }

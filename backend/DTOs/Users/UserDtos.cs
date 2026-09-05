@@ -59,6 +59,12 @@ public class UpdateUserDto
     [Required, MaxLength(200)]
     public string FullName { get; set; } = string.Empty;
 
+    /// <summary>Optional new username. Users can only update their own username.</summary>
+    [MinLength(3, ErrorMessage = "Username must be at least 3 characters long.")]
+    [MaxLength(50, ErrorMessage = "Username cannot exceed 50 characters.")]
+    [RegularExpression(@"^[a-zA-Z0-9._-]+$", ErrorMessage = "Username can only contain alphanumeric characters, dots, underscores, and hyphens (no spaces).")]
+    public string? Username { get; set; }
+
     /// <summary>Role to assign (Admin/Manager only). Null means no change.</summary>
     public string? Role { get; set; }
 
@@ -141,4 +147,10 @@ public class UserFilterDto
     public string? Search { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 25;
+}
+
+public class UserProfileUpdateResponseDto
+{
+    public string? Token { get; set; }
+    public UserResponseDto User { get; set; } = null!;
 }

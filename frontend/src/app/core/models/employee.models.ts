@@ -48,6 +48,7 @@ export interface CreateUserDto {
 
 export interface UpdateUserDto {
   fullName: string;
+  username?: string;
   email?: string;
   phone?: string;
   role?: string;
@@ -59,6 +60,11 @@ export interface UpdateUserDto {
   emergencyContact?: string;
   isActive: boolean;
   assignedProjectIds?: number[];
+}
+
+export interface UserProfileUpdateResponseDto {
+  token: string;
+  user: UserResponseDto;
 }
 
 export interface UserFilterDto {

@@ -351,7 +351,8 @@ interface SystemHealthData {
       font-size: 0.8rem;
       font-weight: 700;
       color: var(--text-secondary);
-      &.online {
+      &.online,
+      &.healthy {
         background: var(--success-bg);
         border-color: var(--success-border);
         color: var(--success);
@@ -403,85 +404,109 @@ interface SystemHealthData {
       }
     }
 
-    .health-status-banner {
+    .status-hero-card {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 1.25rem 1.5rem;
+      padding: 16px 20px;
       border-radius: var(--r-md);
       background: var(--surface);
       border: 1px solid var(--border);
       box-shadow: var(--shadow-sm);
-      margin-bottom: 2rem;
+      margin-bottom: 24px;
       flex-wrap: wrap;
-      gap: 1rem;
+      gap: 16px;
+      transition: all 0.2s ease;
+
+      &.healthy {
+        border-color: rgba(16, 185, 129, 0.35);
+        background: linear-gradient(90deg, rgba(16, 185, 129, 0.05) 0%, var(--surface) 35%);
+      }
     }
 
     .status-left {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: 14px;
     }
 
-    .status-pulse-large {
-      width: 14px;
-      height: 14px;
+    .status-indicator-dot {
+      width: 12px;
+      height: 12px;
       border-radius: var(--r-full);
       background: var(--success);
-      box-shadow: 0 0 0 4px var(--success-subtle);
-      animation: pulse 2s infinite ease-in-out;
+      box-shadow: 0 0 0 3px var(--success-subtle);
+      animation: pulseIndicator 2s infinite ease-in-out;
+      flex-shrink: 0;
     }
 
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 4px var(--success-subtle); }
-      50% { box-shadow: 0 0 0 8px var(--success-border); }
+    @keyframes pulseIndicator {
+      0%, 100% {
+        box-shadow: 0 0 0 3px var(--success-subtle);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 7px rgba(16, 185, 129, 0.15);
+        transform: scale(1.06);
+      }
     }
 
     .status-title {
-      font-size: 1.1rem;
+      font-family: var(--font-heading);
+      font-size: 15px;
       font-weight: 700;
-      color: var(--success);
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
     }
 
     .status-sub {
-      font-size: 0.85rem;
-      color: var(--text-secondary);
+      font-size: 12.5px;
+      color: var(--text-muted);
       margin-top: 2px;
+      line-height: 1.45;
     }
 
     .latency-highlight {
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 4px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      padding: 1px 6px;
+      border-radius: var(--r-xs);
+      font-size: 11.5px;
     }
 
     .latency-good {
       background: var(--success-bg);
       color: var(--success);
+      border: 1px solid var(--success-border);
     }
 
     .status-right {
       display: flex;
-      gap: 1.5rem;
+      align-items: center;
+      gap: 24px;
     }
 
     .status-metric {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
+      gap: 2px;
     }
 
     .metric-lbl {
-      font-size: 0.72rem;
+      font-size: 11px;
+      font-weight: 600;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
 
     .metric-val {
-      font-size: 1.15rem;
-      font-weight: 700;
+      font-family: var(--font-heading);
+      font-size: 16px;
+      font-weight: 800;
       color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
     }
 
     .section-title {

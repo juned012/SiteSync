@@ -114,6 +114,15 @@ export class SettingsComponent implements OnInit {
 
   profileForm = this.fb.group({
     fullName: ["", [Validators.required, Validators.maxLength(200)]],
+    username: [
+      "",
+      [
+        Validators.required,
+        Validators.minLength(3),
+        Validators.maxLength(50),
+        Validators.pattern(/^[a-zA-Z0-9._-]+$/),
+      ],
+    ],
     phone: [""],
     email: ["", [Validators.email]],
     skill: [""],
@@ -173,6 +182,7 @@ export class SettingsComponent implements OnInit {
         this.userData.set(u);
         this.profileForm.patchValue({
           fullName: u.fullName,
+          username: u.username || "",
           phone: u.phone || "",
           email: u.email || "",
           skill: u.skill || "",
@@ -187,6 +197,7 @@ export class SettingsComponent implements OnInit {
               this.userData.set(u);
               this.profileForm.patchValue({
                 fullName: u.fullName,
+                username: u.username || "",
                 phone: u.phone || "",
                 email: u.email || "",
                 skill: u.skill || "",
@@ -231,14 +242,20 @@ export class SettingsComponent implements OnInit {
   }
 
   submitProfile() {
-    if (this.profileForm.invalid) return;
+    if (this.profileForm.invalid) {
+      this.profileForm.markAllAsTouched();
+      return;
+    }
     const current = this.userData();
     if (!current) return;
 
     this.actionLoading.set(true);
     const v = this.profileForm.value;
+    const cleanUsername = v.username ? v.username.trim() : undefined;
+
     const dto: UpdateUserDto = {
-      fullName: v.fullName!,
+      fullName: v.fullName!.trim(),
+      username: cleanUsername,
       phone: v.phone || undefined,
       email: v.email || undefined,
       skill: v.skill || undefined,
@@ -251,15 +268,27 @@ export class SettingsComponent implements OnInit {
     };
 
     this.userSvc.updateMyProfile(dto).subscribe({
-      next: () => {
+      next: (res: any) => {
         this.actionLoading.set(false);
-        this.auth.updateCurrentUser({ fullName: v.fullName! });
+        const resolvedUsername = cleanUsername || current.username;
+        this.auth.updateCurrentUser({
+          fullName: v.fullName!.trim(),
+          username: resolvedUsername,
+          ...(res?.token ? { token: res.token } : {}),
+        });
+        this.userData.update((prev) =>
+          prev ? { ...prev, fullName: v.fullName!.trim(), username: resolvedUsername } : prev
+        );
         this.toast.success("Personal profile updated ✓");
         this.loadData();
       },
       error: (err: any) => {
         this.actionLoading.set(false);
-        this.toast.error(err?.error?.message || "Failed to update profile.");
+        const errorMsg = err?.error?.message || "Failed to update profile.";
+        if (errorMsg.toLowerCase().includes("username")) {
+          this.profileForm.get("username")?.setErrors({ serverError: errorMsg });
+        }
+        this.toast.error(errorMsg);
       },
     });
   }

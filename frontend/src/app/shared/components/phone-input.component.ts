@@ -552,13 +552,15 @@ export const COUNTRIES: CountryInfo[] = [
     :host {
       display: block;
       width: 100%;
+      box-sizing: border-box;
     }
 
     .ss-phone-wrapper {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
       width: 100%;
+      box-sizing: border-box;
     }
 
     .ss-phone-input-container {
@@ -566,6 +568,9 @@ export const COUNTRIES: CountryInfo[] = [
       display: flex;
       align-items: stretch;
       width: 100%;
+      height: 38px;
+      min-height: 38px;
+      box-sizing: border-box;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--r-sm);
@@ -576,17 +581,17 @@ export const COUNTRIES: CountryInfo[] = [
       }
 
       &.focused {
-        border-color: var(--brand-amber);
-        box-shadow: 0 0 0 3px var(--brand-amber-subtle);
+        border-color: var(--brand-amber) !important;
+        box-shadow: 0 0 0 3px var(--brand-amber-subtle) !important;
       }
 
       &.is-invalid {
-        border-color: var(--danger) !important;
-        box-shadow: 0 0 0 3px var(--danger-border) !important;
+        border-color: var(--danger, #ef4444) !important;
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
       }
 
       &.is-valid:not(.focused) {
-        border-color: var(--success-border);
+        border-color: var(--success-border, rgba(34, 197, 94, 0.3));
       }
 
       &.disabled {
@@ -605,10 +610,13 @@ export const COUNTRIES: CountryInfo[] = [
       border-right: 1px solid var(--border);
       border-radius: var(--r-sm) 0 0 var(--r-sm);
       color: var(--text-primary);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       flex-shrink: 0;
+      height: 100%;
+      min-height: 36px;
+      box-sizing: border-box;
       transition: background 0.15s ease;
 
       &:hover:not(:disabled) {
@@ -616,8 +624,9 @@ export const COUNTRIES: CountryInfo[] = [
       }
 
       .flag-icon {
-        font-size: 17px;
+        font-size: 16px;
         line-height: 1;
+        flex-shrink: 0;
       }
 
       .dial-code-text {
@@ -625,19 +634,24 @@ export const COUNTRIES: CountryInfo[] = [
         font-size: 13px;
         font-weight: 600;
         letter-spacing: -0.01em;
+        white-space: nowrap;
       }
 
       .arrow-icon {
         font-size: 18px;
         color: var(--text-muted);
         margin-left: -2px;
+        flex-shrink: 0;
       }
     }
 
     .phone-text-input {
       flex: 1;
       min-width: 0;
-      height: 38px;
+      width: 100%;
+      height: 100%;
+      min-height: 36px;
+      box-sizing: border-box;
       padding: 0 12px;
       border: none;
       background: transparent;
@@ -658,6 +672,8 @@ export const COUNTRIES: CountryInfo[] = [
       align-items: center;
       padding-right: 10px;
       flex-shrink: 0;
+      gap: 4px;
+      user-select: none;
 
       .digit-count-badge {
         font-size: 11px;
@@ -668,8 +684,7 @@ export const COUNTRIES: CountryInfo[] = [
         border-radius: var(--r-xs);
         background: var(--bg-subtle);
         border: 1px solid var(--border);
-        margin-right: 6px;
-        user-select: none;
+        white-space: nowrap;
 
         &.valid {
           color: var(--success);
@@ -697,19 +712,20 @@ export const COUNTRIES: CountryInfo[] = [
 
     .country-dropdown-overlay {
       position: absolute;
-      top: calc(100% + 6px);
+      top: calc(100% + 4px);
       left: 0;
-      width: 310px;
-      max-width: 92vw;
+      width: 320px;
+      max-width: min(320px, calc(100vw - 32px));
       max-height: 290px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--r-md);
-      box-shadow: var(--shadow-dropdown);
+      box-shadow: var(--shadow-dropdown, 0 10px 25px -5px rgba(0, 0, 0, 0.25));
       z-index: 1050;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      box-sizing: border-box;
       animation: popIn 0.14s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
@@ -806,21 +822,26 @@ export const COUNTRIES: CountryInfo[] = [
 
     .phone-helper-wrap {
       display: flex;
-      align-items: center;
+      flex-wrap: wrap;
+      align-items: flex-start;
       min-height: 18px;
-      padding: 1px 2px;
+      padding: 2px 2px 0;
       font-size: 11.5px;
-      line-height: 1.3;
+      line-height: 1.35;
+      word-break: break-word;
+      gap: 4px;
     }
 
     .helper-icon {
       font-size: 13px;
       vertical-align: middle;
       margin-right: 3px;
+      flex-shrink: 0;
     }
 
     .phone-error-text {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       color: var(--danger);
       font-weight: 500;
@@ -828,6 +849,7 @@ export const COUNTRIES: CountryInfo[] = [
 
     .phone-success-text {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       color: var(--success);
       font-weight: 500;
@@ -835,6 +857,7 @@ export const COUNTRIES: CountryInfo[] = [
 
     .phone-hint-text {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       color: var(--text-muted);
       font-weight: 400;
@@ -842,6 +865,70 @@ export const COUNTRIES: CountryInfo[] = [
       .c-hint-flag {
         margin-right: 4px;
         font-size: 12px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .country-picker-btn {
+        padding: 0 8px;
+        gap: 4px;
+
+        .flag-icon {
+          font-size: 15px;
+        }
+
+        .dial-code-text {
+          font-size: 12px;
+        }
+
+        .arrow-icon {
+          font-size: 16px;
+          margin-left: -3px;
+        }
+      }
+
+      .phone-text-input {
+        padding: 0 8px;
+        font-size: 12.5px;
+      }
+
+      .status-indicator {
+        padding-right: 6px;
+
+        .digit-count-badge {
+          font-size: 10px;
+          padding: 1px 4px;
+        }
+
+        .check-icon,
+        .error-icon {
+          font-size: 16px;
+        }
+      }
+
+      .country-dropdown-overlay {
+        width: 100%;
+        min-width: 250px;
+        max-width: 100%;
+        left: 0;
+        right: 0;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .country-picker-btn {
+        padding: 0 6px;
+        gap: 3px;
+
+        .arrow-icon {
+          display: none;
+        }
+      }
+
+      .status-indicator {
+        .digit-count-badge {
+          display: none;
+        }
       }
     }
   `],

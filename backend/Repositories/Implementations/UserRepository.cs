@@ -72,7 +72,7 @@ public class UserRepository : IUserRepository
         using var conn = _db.Create();
         var rows = await conn.ExecuteAsync(@"
             UPDATE Users SET
-                FullName = @FullName, Role = @Role, Email = @Email, Phone = @Phone,
+                Username = @Username, FullName = @FullName, Role = @Role, Email = @Email, Phone = @Phone,
                 Skill = @Skill, DailyWage = @DailyWage, Address = @Address,
                 City = @City, State = @State, EmergencyContact = @EmergencyContact,
                 IsActive = @IsActive, UpdatedAt = CURRENT_TIMESTAMP
@@ -193,12 +193,14 @@ public class UserRepository : IUserRepository
         }
     }
 
-    public async Task<bool> UsernameExistsAsync(string username)
+    public async Task<bool> UsernameExistsAsync(string username, int? excludeUserId = null)
     {
+        if (string.IsNullOrWhiteSpace(username)) return false;
         using var conn = _db.Create();
-        return await conn.ExecuteScalarAsync<bool>(
-            "SELECT EXISTS(SELECT 1 FROM Users WHERE Username = @U)",
-            new { U = username });
+        var sql = excludeUserId.HasValue
+            ? "SELECT EXISTS(SELECT 1 FROM Users WHERE LOWER(Username) = LOWER(@U) AND Id != @ExcludeId)"
+            : "SELECT EXISTS(SELECT 1 FROM Users WHERE LOWER(Username) = LOWER(@U))";
+        return await conn.ExecuteScalarAsync<bool>(sql, new { U = username.Trim(), ExcludeId = excludeUserId });
     }
 
     public async Task<bool> EmailExistsAsync(string email, int? excludeUserId = null)
