@@ -6,13 +6,8 @@
       <ss-logo [size]="28"></ss-logo>
       <span class="auth-brand-name">SiteSync</span>
     </div>
-    <button
-      type="button"
-      class="theme-toggle-btn"
-      (click)="theme.toggleTheme()"
-      [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
-      title="Toggle theme"
-    >
+    <button type="button" class="theme-toggle-btn" (click)="theme.toggleTheme()"
+      [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'" title="Toggle theme">
       <span class="material-symbols-outlined">
         {{ theme.isDark() ? 'light_mode' : 'dark_mode' }}
       </span>
@@ -34,10 +29,10 @@
 
       <!-- Error Alert -->
       @if (error()) {
-        <div class="alert-banner alert-danger" role="alert">
-          <span class="material-symbols-outlined alert-icon">error</span>
-          <span class="alert-text">{{ error() }}</span>
-        </div>
+      <div class="alert-banner alert-danger" role="alert">
+        <span class="material-symbols-outlined alert-icon">error</span>
+        <span class="alert-text">{{ error() }}</span>
+      </div>
       }
 
       <!-- Login Form -->
@@ -45,16 +40,8 @@
         <!-- Username / Email -->
         <div class="form-group">
           <label for="login-username" class="form-label">Username, Email, or Employee ID</label>
-          <input
-            id="login-username"
-            type="text"
-            class="form-control"
-            formControlName="username"
-            placeholder="e.g. alex@apexinfra.com"
-            autocomplete="username"
-            spellcheck="false"
-            autofocus
-          />
+          <input id="login-username" type="text" class="form-control" formControlName="username"
+            placeholder="e.g. alex@apexinfra.com" autocomplete="username" spellcheck="false" autofocus />
         </div>
 
         <!-- Password -->
@@ -63,22 +50,10 @@
             <label for="login-password" class="form-label">Password</label>
           </div>
           <div class="password-input-wrapper">
-            <input
-              id="login-password"
-              [type]="showPassword() ? 'text' : 'password'"
-              class="form-control"
-              formControlName="password"
-              placeholder="Enter your password"
-              autocomplete="current-password"
-            />
-            <button
-              type="button"
-              class="visibility-toggle-btn"
-              (click)="toggleShowPassword()"
-              tabindex="-1"
-              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
-              title="Toggle password visibility"
-            >
+            <input id="login-password" [type]="showPassword() ? 'text' : 'password'" class="form-control"
+              formControlName="password" placeholder="Enter your password" autocomplete="current-password" />
+            <button type="button" class="visibility-toggle-btn" (click)="toggleShowPassword()" tabindex="-1"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" title="Toggle password visibility">
               <span class="material-symbols-outlined">
                 {{ showPassword() ? 'visibility_off' : 'visibility' }}
               </span>
@@ -87,17 +62,13 @@
         </div>
 
         <!-- Submit CTA Button -->
-        <button
-          type="submit"
-          class="btn btn-primary submit-btn"
-          [disabled]="form.invalid || loading()"
-        >
+        <button type="submit" class="btn btn-primary submit-btn" [disabled]="form.invalid || loading()">
           @if (loading()) {
-            <span class="material-symbols-outlined spin-icon">progress_activity</span>
-            <span>Signing in...</span>
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Signing in...</span>
           } @else {
-            <span>Sign In to Workspace</span>
-            <span class="material-symbols-outlined btn-arrow">arrow_forward</span>
+          <span>Sign In to Workspace</span>
+          <span class="material-symbols-outlined btn-arrow">arrow_forward</span>
           }
         </button>
       </form>

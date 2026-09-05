@@ -25,6 +25,25 @@ import {
 } from "../../shared/components/ui.components";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
 
+export type PlanActionType =
+  | 'CURRENT'
+  | 'SWITCH_CYCLE'
+  | 'UPGRADE'
+  | 'DOWNGRADE'
+  | 'DOWNGRADE_SCHEDULED'
+  | 'RENEW'
+  | 'TRIAL_COMPLETED';
+
+export interface PlanActionInfo {
+  type: PlanActionType;
+  label: string;
+  shortLabel: string;
+  icon?: string;
+  disabled: boolean;
+  tooltip?: string;
+  cssClass: string;
+}
+
 export interface FeatureMatrixItem {
   key: string;
   name: string;
@@ -61,6 +80,17 @@ export class SubscriptionPlansComponent implements OnInit {
 
   // Billing Cycle Toggle: MONTHLY or YEARLY
   billingCycle = signal<'MONTHLY' | 'YEARLY'>('MONTHLY');
+  userToggledCycle = signal<boolean>(false);
+
+  currentBillingCycle = computed<'MONTHLY' | 'YEARLY'>(() => {
+    const cycle = this.subUsage()?.billingCycle || this.currentSub()?.billingCycle;
+    return cycle?.toUpperCase() === 'YEARLY' ? 'YEARLY' : 'MONTHLY';
+  });
+
+  setBillingCycle(cycle: 'MONTHLY' | 'YEARLY'): void {
+    this.userToggledCycle.set(true);
+    this.billingCycle.set(cycle);
+  }
 
   // Checkout Modal State
   selectedPlan = signal<SubscriptionPlanResponseDto | null>(null);
@@ -82,6 +112,12 @@ export class SubscriptionPlansComponent implements OnInit {
   showSuccessModal = signal<boolean>(false);
   purchasedPlan = signal<SubscriptionResponseDto | null>(null);
   invoiceNumber = signal<string>("");
+
+  isPurchasedPlanCurrentTier = computed<boolean>(() => {
+    const p = this.purchasedPlan();
+    if (!p) return false;
+    return this.currentPlanId() === p.planId;
+  });
 
   // ── Dynamic Feature Registry ───────────────────────────────
   featuresList = signal<SubscriptionFeatureDto[]>([]);
@@ -153,6 +189,92 @@ export class SubscriptionPlansComponent implements OnInit {
   daysRemaining = computed(() => {
     return this.subUsage()?.daysRemaining ?? 0;
   });
+
+  isExpiringSoon = computed<boolean>(() => {
+    return (
+      !this.isExpired() &&
+      !this.isSuspended() &&
+      this.daysRemaining() > 0 &&
+      this.daysRemaining() <= 5
+    );
+  });
+
+  projectUsagePercent = computed<number>(() => {
+    const u = this.subUsage();
+    if (!u || !u.maxProjects || u.maxProjects <= 0) return 0;
+    return Math.min(100, Math.round((u.currentProjects / u.maxProjects) * 100));
+  });
+
+  employeeUsagePercent = computed<number>(() => {
+    const u = this.subUsage();
+    if (!u || !u.maxEmployees || u.maxEmployees <= 0) return 0;
+    return Math.min(100, Math.round((u.currentEmployees / u.maxEmployees) * 100));
+  });
+
+  currentStorageMB = computed<number>(() => {
+    const bytes = this.subUsage()?.currentStorageBytes || 0;
+    return Math.round((bytes / (1024 * 1024)) * 10) / 10;
+  });
+
+  storageUsagePercent = computed<number>(() => {
+    const u = this.subUsage();
+    if (!u || !u.maxStorageMB || u.maxStorageMB <= 0) return 0;
+    const mb = this.currentStorageMB();
+    return Math.min(100, Math.round((mb / u.maxStorageMB) * 100));
+  });
+
+  storageUsageFormatted = computed<string>(() => {
+    const u = this.subUsage();
+    if (!u) return '0 MB / 0 MB';
+    const currentMB = this.currentStorageMB();
+    const maxMB = u.maxStorageMB || 0;
+    const currentStr = currentMB >= 1024 ? `${(currentMB / 1024).toFixed(1)} GB` : `${currentMB} MB`;
+    const maxStr = maxMB >= 1024 ? `${(maxMB / 1024).toFixed(0)} GB` : `${maxMB} MB`;
+    return `${currentStr} / ${maxStr}`;
+  });
+
+  topPlanFeatures(plan: SubscriptionPlanResponseDto): string[] {
+    const all = this.parseFeatures(plan.features);
+    const matrix = this.featureMatrix();
+    const names = all
+      .map((k) => matrix.find((m) => m.key.toLowerCase() === k.toLowerCase())?.name)
+      .filter((n): n is string => !!n);
+
+    if (names.length > 0) {
+      return names.slice(0, 4);
+    }
+
+    const pName = plan.name?.toUpperCase() || '';
+    if (pName === 'FREE_TRIAL') {
+      return [
+        'Site & Project Management',
+        'Tasks & Work Orders',
+        'Workforce Attendance & Roll',
+        'Daily Progress Reports (DPR)',
+      ];
+    } else if (pName === 'BASIC') {
+      return [
+        'Up to 5 Active Sites',
+        'Workforce Muster Roll',
+        'Petty Cash & Expenses',
+        'Site Requisitions & Materials',
+      ];
+    } else if (pName === 'PROFESSIONAL') {
+      return [
+        'Up to 15 Active Sites',
+        'Wage Disbursals & Payroll',
+        'Safety Incident & Hazard Logs',
+        'CAD & Drawing Cloud Storage',
+      ];
+    } else {
+      return [
+        'Multi-Site Project Vaults',
+        'Cross-Project KPI Analytics',
+        'Immutable Security Audit Log',
+        'Priority Platform Support',
+      ];
+    }
+  }
 
   // Price calculations for selected checkout plan
   checkoutBasePrice = computed(() => {
@@ -226,6 +348,9 @@ export class SubscriptionPlansComponent implements OnInit {
     this.subService.getMyUsage().subscribe({
       next: (usage) => {
         this.subUsage.set(usage);
+        if (!this.userToggledCycle() && usage?.billingCycle) {
+          this.billingCycle.set(usage.billingCycle.toUpperCase() === 'YEARLY' ? 'YEARLY' : 'MONTHLY');
+        }
         this.loading.set(false);
       },
       error: () => {
@@ -233,6 +358,9 @@ export class SubscriptionPlansComponent implements OnInit {
         this.subService.getMySubscription().subscribe({
           next: (sub) => {
             this.currentSub.set(sub);
+            if (!this.userToggledCycle() && sub?.billingCycle) {
+              this.billingCycle.set(sub.billingCycle.toUpperCase() === 'YEARLY' ? 'YEARLY' : 'MONTHLY');
+            }
             this.loading.set(false);
           },
           error: () => {
@@ -271,26 +399,172 @@ export class SubscriptionPlansComponent implements OnInit {
     return plan.name?.toUpperCase() === 'FREE_TRIAL' || (plan.priceMonthly === 0 && plan.priceYearly === 0);
   }
 
-  isTrialCompletedOrExpired(plan: SubscriptionPlanResponseDto): boolean {
-    if (!this.isFreeTrialPlan(plan)) return false;
-
-    // If currently on active Free Trial, it is current plan
-    if (this.isCurrentPlan(plan) && !this.isExpired() && this.isTrialActive()) {
-      return false;
-    }
-
+  getPlanAction(plan: SubscriptionPlanResponseDto): PlanActionInfo {
     const usage = this.subUsage();
-    if (usage?.hasUsedTrial === true || usage?.isTrialEligible === false) {
-      return true;
+    const sub = this.currentSub();
+    const status = usage?.status || sub?.status || 'NONE';
+    const isExpired = status === 'EXPIRED';
+    const isSuspended = status === 'SUSPENDED';
+    const isInactive = isExpired || isSuspended;
+
+    const currentCycle = this.currentBillingCycle();
+    const selectedCycle = this.billingCycle();
+    const isSame = this.isCurrentPlan(plan);
+    const isFreeTrial = this.isFreeTrialPlan(plan);
+
+    // 1. Pending scheduled downgrade to this plan
+    if (this.isScheduledDowngrade(plan)) {
+      return {
+        type: 'DOWNGRADE_SCHEDULED',
+        label: 'Downgrade Scheduled (Cancel)',
+        shortLabel: 'Downgrade Scheduled (Cancel)',
+        icon: 'schedule',
+        disabled: false,
+        tooltip: `Downgrade to '${plan.displayName}' is scheduled for your next renewal date. Click to cancel and retain your current plan.`,
+        cssClass: 'btn-scheduled-downgrade',
+      };
     }
 
-    const currentPrice = this.currentPlanPrice();
-    const currentStatus = usage?.status || this.currentSub()?.status;
-    if (currentPrice > 0 || currentStatus === 'ACTIVE' || currentStatus === 'EXPIRED') {
-      return true;
+    // 2. Active plan match
+    if (isSame) {
+      if (isInactive) {
+        return {
+          type: 'RENEW',
+          label: `Renew ${plan.displayName}`,
+          shortLabel: 'Renew',
+          icon: 'refresh',
+          disabled: false,
+          tooltip: `Reactivate your ${plan.displayName} subscription.`,
+          cssClass: 'btn-renew',
+        };
+      }
+
+      // Free trial has no cycle switching
+      if (isFreeTrial) {
+        return {
+          type: 'CURRENT',
+          label: 'Current Plan',
+          shortLabel: 'Current Plan',
+          icon: 'check_circle',
+          disabled: true,
+          tooltip: 'This is your active subscription plan.',
+          cssClass: 'btn-current',
+        };
+      }
+
+      // If viewing the same billing cycle as currently subscribed
+      if (selectedCycle === currentCycle) {
+        return {
+          type: 'CURRENT',
+          label: 'Current Plan',
+          shortLabel: 'Current Plan',
+          icon: 'check_circle',
+          disabled: true,
+          tooltip: `This is your current active plan (${currentCycle === 'YEARLY' ? 'Annual' : 'Monthly'} Billing).`,
+          cssClass: 'btn-current',
+        };
+      }
+
+      // Viewing different billing cycle for current plan -> allow switching billing cycle!
+      const targetCycleName = selectedCycle === 'YEARLY' ? 'Annual' : 'Monthly';
+      return {
+        type: 'SWITCH_CYCLE',
+        label: `Switch to ${targetCycleName}`,
+        shortLabel: `Switch to ${targetCycleName}`,
+        icon: 'swap_horiz',
+        disabled: false,
+        tooltip: `Switch your ${plan.displayName} subscription to ${targetCycleName.toLowerCase()} billing.`,
+        cssClass: 'btn-switch-cycle',
+      };
     }
 
-    return false;
+    // 3. Free Trial tier (when user is not currently on active Free Trial)
+    if (isFreeTrial) {
+      return {
+        type: 'TRIAL_COMPLETED',
+        label: 'Trial Completed',
+        shortLabel: 'Trial Completed',
+        icon: 'check',
+        disabled: true,
+        tooltip: 'Free trial was already completed by your organization and cannot be re-activated.',
+        cssClass: 'btn-trial-used',
+      };
+    }
+
+    // 4. Inactive subscription (expired / suspended / none) on other paid plans
+    if (isInactive) {
+      return {
+        type: 'UPGRADE',
+        label: `Subscribe to ${plan.displayName}`,
+        shortLabel: 'Subscribe',
+        icon: 'rocket_launch',
+        disabled: false,
+        tooltip: `Subscribe to ${plan.displayName}.`,
+        cssClass: 'btn-upgrade',
+      };
+    }
+
+    // 5. Active subscription on a different plan: calculate upgrade vs downgrade
+    const currentPlanObj = this.plans().find((p) => this.isCurrentPlan(p));
+    const currentMonthlyPrice = currentPlanObj ? currentPlanObj.priceMonthly : this.currentPlanPrice();
+    const targetMonthlyPrice = plan.priceMonthly;
+
+    if (targetMonthlyPrice > currentMonthlyPrice) {
+      return {
+        type: 'UPGRADE',
+        label: `Upgrade to ${plan.displayName}`,
+        shortLabel: 'Upgrade',
+        icon: 'rocket_launch',
+        disabled: false,
+        tooltip: `Upgrade to ${plan.displayName} with higher limits and immediate activation.`,
+        cssClass: 'btn-upgrade',
+      };
+    } else if (targetMonthlyPrice < currentMonthlyPrice) {
+      return {
+        type: 'DOWNGRADE',
+        label: `Downgrade to ${plan.displayName}`,
+        shortLabel: 'Downgrade',
+        icon: 'arrow_downward',
+        disabled: false,
+        tooltip: `Schedule a downgrade to ${plan.displayName} for your next billing cycle with ₹0 charged today.`,
+        cssClass: 'btn-downgrade',
+      };
+    } else {
+      // Same price tier (fallback to resource limits comparison)
+      const isHigherResource = plan.maxProjects > (currentPlanObj?.maxProjects ?? 0);
+      return {
+        type: isHigherResource ? 'UPGRADE' : 'DOWNGRADE',
+        label: isHigherResource ? `Upgrade to ${plan.displayName}` : `Downgrade to ${plan.displayName}`,
+        shortLabel: isHigherResource ? 'Upgrade' : 'Downgrade',
+        icon: isHigherResource ? 'rocket_launch' : 'arrow_downward',
+        disabled: false,
+        tooltip: `${isHigherResource ? 'Upgrade' : 'Downgrade'} to ${plan.displayName}.`,
+        cssClass: isHigherResource ? 'btn-upgrade' : 'btn-downgrade',
+      };
+    }
+  }
+
+  handlePlanAction(plan: SubscriptionPlanResponseDto): void {
+    const action = this.getPlanAction(plan);
+    if (action.disabled) return;
+
+    switch (action.type) {
+      case 'DOWNGRADE_SCHEDULED':
+        this.cancelDowngrade();
+        break;
+      case 'DOWNGRADE':
+        this.openDowngradeModal(plan);
+        break;
+      case 'UPGRADE':
+      case 'SWITCH_CYCLE':
+      case 'RENEW':
+        this.openCheckout(plan);
+        break;
+    }
+  }
+
+  isTrialCompletedOrExpired(plan: SubscriptionPlanResponseDto): boolean {
+    return this.getPlanAction(plan).type === 'TRIAL_COMPLETED';
   }
 
   isTrialCompleted(plan: SubscriptionPlanResponseDto): boolean {
@@ -311,26 +585,11 @@ export class SubscriptionPlansComponent implements OnInit {
   }
 
   isUpgrade(plan: SubscriptionPlanResponseDto): boolean {
-    if (this.isCurrentPlan(plan)) return false;
-    if (this.isFreeTrialPlan(plan)) return false;
-    
-    // If current subscription is expired or suspended, all paid plans are purchasable
-    if (this.isExpired() || this.isSuspended()) return true;
-
-    const currentPrice = this.currentPlanPrice();
-    return plan.priceMonthly > currentPrice;
+    return this.getPlanAction(plan).type === 'UPGRADE';
   }
 
   isDowngrade(plan: SubscriptionPlanResponseDto): boolean {
-    if (this.isCurrentPlan(plan)) return false;
-    if (this.isFreeTrialPlan(plan)) return false;
-    if (this.isScheduledDowngrade(plan)) return false;
-
-    // If expired or suspended, user has no active plan to downgrade from; it's a purchase
-    if (this.isExpired() || this.isSuspended()) return false;
-
-    const currentPrice = this.currentPlanPrice();
-    return plan.priceMonthly < currentPrice;
+    return this.getPlanAction(plan).type === 'DOWNGRADE';
   }
 
   hasExcessUsage(plan: SubscriptionPlanResponseDto): boolean {
@@ -431,7 +690,8 @@ export class SubscriptionPlansComponent implements OnInit {
   // ── Checkout Flow ──────────────────────────────────────────
 
   openCheckout(plan: SubscriptionPlanResponseDto): void {
-    if (this.isCurrentPlan(plan) && !this.isExpired() && !this.isSuspended()) {
+    const action = this.getPlanAction(plan);
+    if (action.disabled) {
       return;
     }
     this.selectedPlan.set(plan);
@@ -510,5 +770,28 @@ export class SubscriptionPlansComponent implements OnInit {
   goToDashboard(): void {
     this.showSuccessModal.set(false);
     this.router.navigate(["/"]);
+  }
+
+  scrollToPlans(): void {
+    const el = document.getElementById("available-plans");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  scrollToFeatures(): void {
+    const el = document.getElementById("feature-matrix-table");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  renewCurrentPlan(): void {
+    const current = this.plans().find((p) => this.isCurrentPlan(p));
+    if (current) {
+      this.openCheckout(current);
+    } else {
+      this.scrollToPlans();
+    }
   }
 }

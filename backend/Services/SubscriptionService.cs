@@ -422,7 +422,7 @@ public class SubscriptionService : ISubscriptionService
             Features = sub.PlanFeatures,
             PriceMonthly = sub.PlanPriceMonthly ?? 0,
             PriceYearly = sub.PlanPriceYearly ?? 0,
-            BillingCycle = "MONTHLY",
+            BillingCycle = (sub.EndDate.HasValue && (sub.EndDate.Value - sub.StartDate).TotalDays > 60) ? "YEARLY" : "MONTHLY",
             CurrentProjects = currentProjects,
             CurrentEmployees = currentEmployees,
             CurrentStorageBytes = currentStorageBytes,
@@ -567,6 +567,7 @@ public class SubscriptionService : ISubscriptionService
             ?? await _subs.GetByOrgIdAsync(orgId);
 
         var resp = SubscriptionMapper.ToSubscriptionResponse(updatedSub!);
+        resp.BillingCycle = billingCycle;
         resp.CurrentProjects = currentProjects;
         resp.CurrentEmployees = currentEmployees;
         resp.HasUsedTrial = await _subs.HasOrgEverUsedTrialAsync(orgId);

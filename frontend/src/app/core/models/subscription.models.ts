@@ -52,6 +52,7 @@ export interface SubscriptionResponseDto {
   planMaxStorageMB?: number;
   planFeatures?: string;
   status: SubscriptionStatus;
+  billingCycle?: string;
   startDate: string;
   endDate?: string;
   trialEndsAt?: string;

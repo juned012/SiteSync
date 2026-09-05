@@ -329,6 +329,7 @@
     opacity: 0;
     transform: translateY(-4px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -353,6 +354,7 @@
     opacity: 0;
     transform: translateY(4px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -518,11 +520,25 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
 
-    &.strength-none { color: var(--text-muted); }
-    &.strength-weak { color: var(--danger); }
-    &.strength-fair { color: var(--warning); }
-    &.strength-good { color: var(--info); }
-    &.strength-strong { color: var(--success); }
+    &.strength-none {
+      color: var(--text-muted);
+    }
+
+    &.strength-weak {
+      color: var(--danger);
+    }
+
+    &.strength-fair {
+      color: var(--warning);
+    }
+
+    &.strength-good {
+      color: var(--info);
+    }
+
+    &.strength-strong {
+      color: var(--success);
+    }
   }
 }
 
@@ -539,11 +555,25 @@
   border-radius: var(--r-full);
   transition: width 0.25s ease, background 0.25s ease;
 
-  &.strength-none { background: transparent; }
-  &.strength-weak { background: var(--danger); }
-  &.strength-fair { background: var(--warning); }
-  &.strength-good { background: var(--info); }
-  &.strength-strong { background: var(--success); }
+  &.strength-none {
+    background: transparent;
+  }
+
+  &.strength-weak {
+    background: var(--danger);
+  }
+
+  &.strength-fair {
+    background: var(--warning);
+  }
+
+  &.strength-good {
+    background: var(--info);
+  }
+
+  &.strength-strong {
+    background: var(--success);
+  }
 }
 
 .requirements-list {
@@ -784,8 +814,13 @@
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 // ── 11. REGISTER CARD FOOTER ─────────────────────────────────

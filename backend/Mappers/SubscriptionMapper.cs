@@ -48,7 +48,8 @@ public static class SubscriptionMapper
         ScheduledDowngradeAt = s.ScheduledDowngradeAt,
         CreatedAt = s.CreatedAt,
         CurrentProjects = s.CurrentProjects,
-        CurrentEmployees = s.CurrentEmployees
+        CurrentEmployees = s.CurrentEmployees,
+        BillingCycle = (s.EndDate.HasValue && (s.EndDate.Value - s.StartDate).TotalDays > 60) ? "YEARLY" : "MONTHLY"
     };
 
     public static BillingInvoiceDto ToBillingInvoiceResponse(BillingInvoice b) => new()

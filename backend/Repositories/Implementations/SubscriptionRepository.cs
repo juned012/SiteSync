@@ -257,6 +257,10 @@ public class SubscriptionRepository : ISubscriptionRepository
                 COALESCE(sp.MaxProjects, 0) AS MaxProjects,
                 COALESCE(sp.MaxEmployees, 0) AS MaxEmployees,
                 COALESCE(sp.PriceMonthly, 0) AS PlanPriceMonthly,
+                CASE
+                    WHEN s.EndDate IS NOT NULL AND s.StartDate IS NOT NULL AND (s.EndDate - s.StartDate) > 60 THEN 'YEARLY'
+                    ELSE 'MONTHLY'
+                END AS BillingCycle,
                 (SELECT COUNT(*) FROM Projects WHERE OrgId = o.Id) AS CurrentProjects,
                 (SELECT COUNT(*) FROM Users WHERE OrgId = o.Id AND IsActive = TRUE AND Role != 'ADMIN') AS CurrentEmployees,
                 COALESCE(s.CreatedAt, o.CreatedAt) AS SubscriptionCreatedAt

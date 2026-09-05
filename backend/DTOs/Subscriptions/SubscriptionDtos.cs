@@ -132,6 +132,7 @@ public class SubscriptionResponseDto
     public DateTime? ScheduledDowngradeAt { get; set; }
     public bool HasUsedTrial { get; set; }
     public bool IsTrialEligible { get; set; }
+    public string BillingCycle { get; set; } = "MONTHLY";
     public DateTime CreatedAt { get; set; }
 
     // Current usage (for Admin view)
@@ -315,5 +316,6 @@ public class SubscriptionDetailDto
     public int CurrentEmployees { get; set; }
 
     public decimal PlanPriceMonthly { get; set; }
+    public string BillingCycle { get; set; } = "MONTHLY";
     public DateTime SubscriptionCreatedAt { get; set; }
 }

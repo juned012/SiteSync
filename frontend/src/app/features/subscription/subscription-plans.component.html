@@ -1,390 +1,566 @@
 <!-- src/app/features/subscription/subscription-plans.component.html -->
-<div class="plans-page-container">
+<div class="subscription-page animate-page">
   
-  <!-- ── 1. Hero Header & Current Plan Ribbon ─────────────────── -->
-  <header class="plans-hero-section">
-    <div class="hero-content">
-      <div class="hero-badge">
-        <span>ENTERPRISE SAAS TIERS</span>
-      </div>
-      <h1 class="hero-title">Flexible Plans Built for Construction Contractors</h1>
-      <p class="hero-subtitle">
-        Scale active construction sites, dispatch workforce work orders, and manage project documents with zero downtime.
-      </p>
-    </div>
 
-    <!-- Active Subscription Status Ribbon -->
-    @if (!loading()) {
-      <div class="current-plan-ribbon" [class.ribbon-warning]="isExpired() || isSuspended() || (isTrialActive() && daysRemaining() <= 3)">
-        <div class="ribbon-left">
-          <div class="ribbon-icon-box">
+  <!-- ── 2. Loading State ───────────────────────────────────────── -->
+  @if (loading()) {
+    <div class="ss-card p-6">
+      <div class="d-flex align-center gap-3">
+        <div class="spinner-amber"></div>
+        <div>
+          <h4 class="m-0">Loading Subscription & Limits</h4>
+          <p class="text-xs text-muted m-0">Fetching real-time quota allocations and plan catalog...</p>
+        </div>
+      </div>
+    </div>
+  } @else if (error()) {
+    <div class="alert-banner alert-danger mb-4">
+      <span class="material-symbols-outlined">error</span>
+      <div class="flex-1">
+        <div class="font-bold">Unable to Load Plans</div>
+        <div>{{ error() }}</div>
+      </div>
+      <button type="button" class="btn btn-sm btn-danger" (click)="loadData()">Retry</button>
+    </div>
+  } @else {
+
+    <!-- ── 3. Current Subscription Overview Card ──────────────────── -->
+    <section class="ss-card current-sub-card" [class.sub-card-expired]="isExpired()" [class.sub-card-warning]="isExpiringSoon()">
+      
+      <!-- Top Overview Bar -->
+      <div class="card-header-clean sub-header-bar">
+        <div class="sub-plan-info">
+          <div class="plan-avatar-wrap" [ngClass]="isExpired() ? 'avatar-expired' : isTrialActive() ? 'avatar-trial' : 'avatar-active'">
             <span class="material-symbols-outlined">
-              {{ isExpired() ? 'lock_clock' : isSuspended() ? 'pause_circle' : 'workspace_premium' }}
+              {{ isExpired() ? 'lock_clock' : isSuspended() ? 'pause_circle' : isTrialActive() ? 'hourglass_top' : 'workspace_premium' }}
             </span>
           </div>
-          <div>
-            <div class="ribbon-label">YOUR CURRENT SUBSCRIPTION</div>
-            <div class="ribbon-plan-name">
-              {{ currentPlanName() }}
+          <div class="plan-text-meta">
+            <div class="plan-tag-label">CURRENT ACTIVE SUBSCRIPTION</div>
+            <div class="d-flex align-center gap-2 flex-wrap">
+              <h2 class="plan-title-heading">{{ currentPlanName() }}</h2>
               <ss-badge [status]="subUsage()?.status || 'ACTIVE'"></ss-badge>
+              @if (isTrialActive()) {
+                <span class="badge badge-info">Free Trial Sandbox</span>
+              } @else {
+                <span class="badge" [ngClass]="currentBillingCycle() === 'YEARLY' ? 'badge-amber' : 'badge-neutral'">
+                  {{ currentBillingCycle() === 'YEARLY' ? 'Annual Billing' : 'Monthly Billing' }}
+                </span>
+              }
+            </div>
+            <div class="plan-validity-text">
+              @if (isExpired()) {
+                <span class="text-danger font-semibold">Subscription expired on {{ subUsage()?.endDate | ssDate }}</span>
+              } @else if (daysRemaining() > 0) {
+                <span>{{ isTrialActive() ? 'Trial period:' : 'Renews on:' }} <strong>{{ daysRemaining() }} day{{ daysRemaining() === 1 ? '' : 's' }} remaining</strong> ({{ subUsage()?.endDate | ssDate }})</span>
+              } @else {
+                <span>Active subscription tier</span>
+              }
             </div>
           </div>
         </div>
 
-        <div class="ribbon-meta">
-          <div class="meta-item">
-            <span class="meta-label">Active Sites</span>
-            <span class="meta-value">{{ subUsage()?.currentProjects || 0 }} / {{ subUsage()?.maxProjects || '—' }}</span>
-          </div>
-          <div class="meta-divider"></div>
-          <div class="meta-item">
-            <span class="meta-label">Workforce Seats</span>
-            <span class="meta-value">{{ subUsage()?.currentEmployees || 0 }} / {{ subUsage()?.maxEmployees || '—' }}</span>
-          </div>
-          <div class="meta-divider"></div>
-          <div class="meta-item">
-            <span class="meta-label">{{ isTrialActive() ? 'Trial Validity' : 'Renewal Due' }}</span>
-            <span class="meta-value" [class.text-amber]="daysRemaining() <= 5">
-              @if (daysRemaining() > 0) {
-                {{ daysRemaining() }} day{{ daysRemaining() === 1 ? '' : 's' }} left
+        <div class="sub-quick-actions">
+          @if (isExpired()) {
+            <button type="button" class="btn btn-danger btn-sm" (click)="renewCurrentPlan()">
+              <span class="material-symbols-outlined fs-16">refresh</span>
+              <span>Renew Subscription</span>
+            </button>
+          } @else if (subUsage()?.scheduledDowngradePlanId) {
+            <button
+              type="button"
+              class="btn btn-outline-warning btn-sm"
+              (click)="cancelDowngrade()"
+              [disabled]="cancellingDowngrade()"
+            >
+              @if (cancellingDowngrade()) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+                <span>Cancelling...</span>
               } @else {
-                {{ isExpired() ? 'Expired' : 'Active' }}
+                <span class="material-symbols-outlined fs-14">close</span>
+                <span>Cancel Downgrade</span>
               }
-            </span>
-          </div>
+            </button>
+          } @else {
+            <button type="button" class="btn btn-primary btn-sm" (click)="scrollToPlans()">
+              <span class="material-symbols-outlined fs-16">swap_vert</span>
+              <span>Upgrade / Change Plan</span>
+            </button>
+          }
         </div>
       </div>
+
+      <!-- Lifecycle State Banners (SiteSync Standard Alerts) -->
+      @if (isExpired()) {
+        <div class="alert-banner alert-danger mb-4">
+          <span class="material-symbols-outlined">lock</span>
+          <div class="flex-1">
+            <div class="font-bold">Subscription Expired — Operational Features Locked</div>
+            <div>
+              Your subscription expired on <strong>{{ subUsage()?.endDate | ssDate }}</strong>. Creating new projects, worker rolls, and document uploads are currently locked in read-only mode. <strong>All existing company records and files are 100% safe.</strong>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-danger" (click)="renewCurrentPlan()">
+            <span class="material-symbols-outlined fs-14">restart_alt</span>
+            <span>Renew {{ currentPlanName() }}</span>
+          </button>
+        </div>
+      } @else if (isExpiringSoon() && !isTrialActive()) {
+        <div class="alert-banner alert-warning mb-4">
+          <span class="material-symbols-outlined">warning</span>
+          <div class="flex-1">
+            <div class="font-bold">Subscription Expiring Soon ({{ daysRemaining() }} Day{{ daysRemaining() === 1 ? '' : 's' }} Remaining)</div>
+            <div>
+              Your current {{ currentBillingCycle() === 'YEARLY' ? 'annual' : 'monthly' }} billing cycle ends on <strong>{{ subUsage()?.endDate | ssDate }}</strong>. Ensure your payment method is active or switch billing frequency below to avoid interruption.
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-warning" (click)="renewCurrentPlan()">
+            <span>Renew Early</span>
+          </button>
+        </div>
+      } @else if (isTrialActive()) {
+        <div class="alert-banner alert-info mb-4">
+          <span class="material-symbols-outlined">hourglass_top</span>
+          <div class="flex-1">
+            <div class="font-bold">Free Evaluation Trial Active ({{ daysRemaining() }} Day{{ daysRemaining() === 1 ? '' : 's' }} Left)</div>
+            <div>
+              You are exploring SiteSync in sandbox evaluation mode with starter limits. Upgrade to a production tier anytime to scale active construction sites and unlock team collaboration tools.
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" (click)="scrollToPlans()">
+            <span class="material-symbols-outlined fs-14">rocket_launch</span>
+            <span>Upgrade to Production</span>
+          </button>
+        </div>
+      }
 
       <!-- Scheduled Downgrade Notice Banner -->
       @if (subUsage()?.scheduledDowngradePlanId) {
-        <div class="scheduled-downgrade-banner mb-4">
-          <div class="banner-left-content">
-            <div class="banner-icon-bubble">
-              <span class="material-symbols-outlined">schedule</span>
-            </div>
+        <div class="alert-banner alert-warning mb-4">
+          <span class="material-symbols-outlined">schedule</span>
+          <div class="flex-1">
+            <div class="font-bold">Downgrade Scheduled to {{ subUsage()?.scheduledDowngradePlanDisplayName || 'Lower Plan' }}</div>
             <div>
-              <div class="banner-title">
-                Downgrade Scheduled to {{ subUsage()?.scheduledDowngradePlanDisplayName || 'Lower Plan' }}
-              </div>
-              <div class="banner-subtitle">
-                Your current <strong>{{ currentPlanName() }}</strong> plan remains active with all higher-tier features until <strong>{{ subUsage()?.endDate | ssDate }}</strong>. On your next billing cycle, your plan will automatically transition at ₹0 charged today.
-              </div>
+              Your current <strong>{{ currentPlanName() }}</strong> plan remains active with all higher-tier features until <strong>{{ subUsage()?.endDate | ssDate }}</strong>. On your next billing cycle, your plan will automatically transition at ₹0 charged today.
             </div>
           </div>
           <button
             type="button"
-            class="btn btn-outline-warning btn-sm"
+            class="btn btn-sm btn-outline-warning"
             (click)="cancelDowngrade()"
             [disabled]="cancellingDowngrade()"
-            title="Cancel this scheduled downgrade and retain current plan"
           >
             @if (cancellingDowngrade()) {
               <span class="spinner-border spinner-border-sm me-1"></span>
               <span>Cancelling...</span>
             } @else {
+              <span class="material-symbols-outlined fs-14">close</span>
               <span>Cancel Downgrade</span>
             }
           </button>
         </div>
       }
-    }
 
-    <!-- Billing Cycle Switcher (Monthly vs Yearly) -->
-    <div class="billing-toggle-container">
-      <div class="billing-toggle-pill">
-        <button
-          type="button"
-          class="toggle-btn"
-          [class.active]="billingCycle() === 'MONTHLY'"
-          (click)="billingCycle.set('MONTHLY')"
-        >
-          Monthly Billing
-        </button>
-        <button
-          type="button"
-          class="toggle-btn"
-          [class.active]="billingCycle() === 'YEARLY'"
-          (click)="billingCycle.set('YEARLY')"
-        >
-          Annual Billing
-          <span class="discount-badge">Save ~17%</span>
-        </button>
-      </div>
-      <p class="billing-toggle-hint">
-        {{ billingCycle() === 'YEARLY' ? '🎉 Annual plans include 2 months free + priority platform support' : 'Flexible month-to-month billing. Cancel or switch anytime.' }}
-      </p>
-    </div>
-  </header>
-
-  <!-- ── 2. Loading / Error States ────────────────────────────── -->
-  @if (loading()) {
-    <div class="plans-loading-wrap">
-      <div class="spinner-amber"></div>
-      <p>Loading subscription plans and quota configurations...</p>
-    </div>
-  } @else if (error()) {
-    <div class="plans-error-card">
-      <span class="material-symbols-outlined error-icon">error</span>
-      <h3>Unable to Load Plans</h3>
-      <p>{{ error() }}</p>
-      <button class="btn btn-primary mt-3" (click)="loadData()">Retry</button>
-    </div>
-  } @else {
-
-    <!-- ── 3. Pricing Cards Grid ────────────────────────────────── -->
-    <section class="pricing-cards-grid" [ngClass]="gridClass()">
-      @for (plan of plans(); track plan.id) {
-        <div
-          class="plan-card"
-          [class.is-current]="isCurrentPlan(plan)"
-          [class.is-popular]="isRecommended(plan)"
-        >
-          <!-- Badges -->
-          @if (isCurrentPlan(plan)) {
-            <div class="card-tag current-tag">
-              <span class="material-symbols-outlined tag-icon">check_circle</span>
-              <span>CURRENT ACTIVE PLAN</span>
-            </div>
-          } @else if (isRecommended(plan)) {
-            <div class="card-tag popular-tag">
-              <span class="material-symbols-outlined tag-icon">star</span>
-              <span>MOST POPULAR</span>
-            </div>
-          }
-
-          <!-- Card Header -->
-          <div class="card-header-block">
-            <h3 class="plan-name">{{ plan.displayName }}</h3>
-            <p class="plan-summary">
-              @if (plan.priceMonthly === 0) {
-                Essential sandbox for trial and evaluation
-              } @else if (plan.maxProjects <= 5) {
-                Perfect for independent contractors & small sites
-              } @else if (plan.maxProjects <= 15) {
-                Ideal for growing construction & infrastructure firms
-              } @else {
-                Designed for large-scale multi-site builders
-              }
-            </p>
+      <!-- Quota Usage Progress Meters Grid -->
+      <div class="sub-quotas-wrapper">
+        <div class="quotas-header-row mb-3">
+          <div class="d-flex align-center gap-2">
+            <span class="material-symbols-outlined text-amber fs-16">data_usage</span>
+            <span class="font-semibold text-xs text-uppercase letter-spacing-wide text-muted">LIVE RESOURCE CONSUMPTION</span>
           </div>
-
-          <!-- Price Block -->
-          <div class="plan-price-block">
-            <div class="price-row">
-              <span class="currency">₹</span>
-              <span class="amount">
-                {{ (billingCycle() === 'YEARLY' ? plan.priceYearly : plan.priceMonthly) | inrFormat | slice:1 }}
-              </span>
-              <span class="period">/ {{ billingCycle().toLowerCase() }}</span>
-            </div>
-            @if (billingCycle() === 'YEARLY' && plan.priceYearly > 0) {
-              <div class="annual-effective-rate">
-                Approx. ₹{{ (plan.priceYearly / 12 | inrFormat | slice:1) }}/mo billed annually
-              </div>
-            } @else if (plan.priceMonthly === 0) {
-              <div class="annual-effective-rate text-emerald">100% Free Trial Tier</div>
-            } @else {
-              <div class="annual-effective-rate">Standard monthly billing</div>
-            }
-          </div>
-
-          <!-- Core Resource Quotas -->
-          <div class="plan-quotas-list">
-            <div class="quota-item">
-              <span class="material-symbols-outlined q-icon">apartment</span>
-              <span class="q-val"><strong>{{ plan.maxProjects }}</strong> Active Projects</span>
-            </div>
-            <div class="quota-item">
-              <span class="material-symbols-outlined q-icon">badge</span>
-              <span class="q-val"><strong>{{ plan.maxEmployees }}</strong> Workforce Members</span>
-            </div>
-            <div class="quota-item">
-              <span class="material-symbols-outlined q-icon">cloud</span>
-              <span class="q-val"><strong>{{ plan.maxStorageMB >= 1024 ? (plan.maxStorageMB / 1024) + ' GB' : plan.maxStorageMB + ' MB' }}</strong> Document Storage</span>
-            </div>
-          </div>
-
-          <!-- Action Button -->
-          <div class="card-cta-wrap">
-            @if (isCurrentPlan(plan)) {
-              @if (isExpired() || isSuspended()) {
-                <button
-                  type="button"
-                  class="btn btn-block btn-renew"
-                  (click)="openCheckout(plan)"
-                >
-                  <span>Renew {{ plan.displayName }}</span>
-                </button>
-              } @else {
-                <button
-                  type="button"
-                  class="btn btn-block btn-current"
-                  disabled
-                >
-                  <span>Active Tier</span>
-                </button>
-              }
-            } @else if (isScheduledDowngrade(plan)) {
-              <button
-                type="button"
-                class="btn btn-block btn-scheduled-downgrade"
-                (click)="cancelDowngrade()"
-                [disabled]="cancellingDowngrade()"
-                title="Downgrade scheduled for your next billing date. Click to cancel."
-              >
-                <span>Downgrade Scheduled (Cancel)</span>
-              </button>
-            } @else if (isTrialCompletedOrExpired(plan)) {
-              <button
-                type="button"
-                class="btn btn-block btn-trial-used"
-                disabled
-                title="Free trial was already completed by your organization and cannot be re-activated."
-              >
-                <span>{{ isExpired() && isCurrentPlan(plan) ? 'Trial Expired' : 'Trial Completed' }}</span>
-              </button>
-            } @else if (isDowngrade(plan)) {
-              <button
-                type="button"
-                class="btn btn-block btn-downgrade"
-                (click)="openDowngradeModal(plan)"
-              >
-                <span>Downgrade to {{ plan.displayName }}</span>
-              </button>
-            } @else {
-              <button
-                type="button"
-                class="btn btn-block btn-upgrade"
-                (click)="openCheckout(plan)"
-              >
-                <span class="material-symbols-outlined me-1">rocket_launch</span>
-                <span>{{ isExpired() ? 'Subscribe to ' + plan.displayName : 'Upgrade to ' + plan.displayName }}</span>
-              </button>
-            }
-          </div>
-
-          <!-- Features Included Preview -->
-          <div class="card-features-section">
-            <div class="features-title">WHAT'S INCLUDED:</div>
-            <ul class="features-checklist">
-              @for (feat of featureMatrix(); track feat.key) {
-                <li [class.enabled]="planHasFeature(plan, feat.key)">
-                  <span class="material-symbols-outlined check-ico">{{ planHasFeature(plan, feat.key) ? 'check' : 'close' }}</span>
-                  <span>{{ feat.name }}</span>
-                </li>
-              }
-            </ul>
-          </div>
+          <span class="text-xs text-muted">Live usage against active plan resource limits</span>
         </div>
-      }
+
+        <div class="kpi-grid-3">
+          
+          <!-- Meter 1: Active Projects -->
+          <div class="quota-meter-item">
+            <div class="meter-head">
+              <div class="d-flex align-center gap-2">
+                <span class="material-symbols-outlined meter-icon text-amber">apartment</span>
+                <span class="meter-title">Active Projects</span>
+              </div>
+              <span class="meter-stat tabular-nums">
+                <strong>{{ subUsage()?.currentProjects || 0 }}</strong>
+                <span class="text-muted text-xs"> / {{ subUsage()?.maxProjects || '—' }} Sites</span>
+              </span>
+            </div>
+            <div class="meter-track">
+              <div
+                class="meter-fill"
+                [style.width.%]="projectUsagePercent()"
+                [class.fill-warning]="projectUsagePercent() >= 80 && projectUsagePercent() < 100"
+                [class.fill-danger]="projectUsagePercent() >= 100"
+              ></div>
+            </div>
+            <div class="meter-footer text-xs">
+              <span class="text-muted">{{ projectUsagePercent() }}% capacity used</span>
+              @if (projectUsagePercent() >= 100) {
+                <span class="font-bold text-danger">Limit Reached</span>
+              } @else if (projectUsagePercent() >= 80) {
+                <span class="font-bold text-amber">Near Capacity</span>
+              } @else {
+                <span class="text-muted">{{ (subUsage()?.maxProjects || 0) - (subUsage()?.currentProjects || 0) }} available</span>
+              }
+            </div>
+          </div>
+
+          <!-- Meter 2: Workforce Seats -->
+          <div class="quota-meter-item">
+            <div class="meter-head">
+              <div class="d-flex align-center gap-2">
+                <span class="material-symbols-outlined meter-icon text-amber">group</span>
+                <span class="meter-title">Workforce Seats</span>
+              </div>
+              <span class="meter-stat tabular-nums">
+                <strong>{{ subUsage()?.currentEmployees || 0 }}</strong>
+                <span class="text-muted text-xs"> / {{ subUsage()?.maxEmployees || '—' }} Seats</span>
+              </span>
+            </div>
+            <div class="meter-track">
+              <div
+                class="meter-fill"
+                [style.width.%]="employeeUsagePercent()"
+                [class.fill-warning]="employeeUsagePercent() >= 80 && employeeUsagePercent() < 100"
+                [class.fill-danger]="employeeUsagePercent() >= 100"
+              ></div>
+            </div>
+            <div class="meter-footer text-xs">
+              <span class="text-muted">{{ employeeUsagePercent() }}% capacity used</span>
+              @if (employeeUsagePercent() >= 100) {
+                <span class="font-bold text-danger">Limit Reached</span>
+              } @else if (employeeUsagePercent() >= 80) {
+                <span class="font-bold text-amber">Near Capacity</span>
+              } @else {
+                <span class="text-muted">{{ (subUsage()?.maxEmployees || 0) - (subUsage()?.currentEmployees || 0) }} seats left</span>
+              }
+            </div>
+          </div>
+
+          <!-- Meter 3: Cloud Storage Vault -->
+          <div class="quota-meter-item">
+            <div class="meter-head">
+              <div class="d-flex align-center gap-2">
+                <span class="material-symbols-outlined meter-icon text-amber">cloud</span>
+                <span class="meter-title">Cloud Storage</span>
+              </div>
+              <span class="meter-stat tabular-nums">
+                <strong>{{ storageUsageFormatted() }}</strong>
+              </span>
+            </div>
+            <div class="meter-track">
+              <div
+                class="meter-fill"
+                [style.width.%]="storageUsagePercent()"
+                [class.fill-warning]="storageUsagePercent() >= 80 && storageUsagePercent() < 100"
+                [class.fill-danger]="storageUsagePercent() >= 100"
+              ></div>
+            </div>
+            <div class="meter-footer text-xs">
+              <span class="text-muted">{{ storageUsagePercent() }}% storage consumed</span>
+              @if (storageUsagePercent() >= 100) {
+                <span class="font-bold text-danger">Storage Full</span>
+              } @else if (storageUsagePercent() >= 80) {
+                <span class="font-bold text-amber">Near Capacity</span>
+              } @else {
+                <span class="text-muted">Drawings & Blueprints</span>
+              }
+            </div>
+          </div>
+
+        </div>
+      </div>
+
     </section>
 
-    <!-- ── 4. Feature Comparison Matrix ────────────────────────── -->
-    <section class="feature-comparison-section mt-5">
-      <div class="section-heading-box">
-        <h2 class="section-title">Comprehensive Feature Comparison</h2>
-        <p class="section-subtitle">Side-by-side comparison of capabilities, resource ceilings, and access levels</p>
+    <!-- ── 4. Available Plans Catalog Section ─────────────────────── -->
+    <section id="available-plans" class="catalog-section">
+      
+      <!-- Section Header with Right-Aligned Billing Toggle -->
+      <div class="section-actions-header">
+        <div class="header-left-block">
+          <h2 class="section-heading-title">Available Subscription Plans</h2>
+          <p class="section-heading-subtitle">
+            Scale active construction sites, dispatch workforce work orders, and manage project documents with zero downtime.
+          </p>
+        </div>
+
+        <div class="header-right-controls">
+          <div class="tabs-nav-row">
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="billingCycle() === 'MONTHLY'"
+              (click)="setBillingCycle('MONTHLY')"
+            >
+              <span>Monthly Billing</span>
+              @if (currentBillingCycle() === 'MONTHLY' && !isExpired() && !isSuspended() && !isTrialActive()) {
+                <span class="cycle-indicator-dot" title="Current Cycle"></span>
+              }
+            </button>
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="billingCycle() === 'YEARLY'"
+              (click)="setBillingCycle('YEARLY')"
+            >
+              <span>Annual Billing</span>
+              <span class="badge badge-success py-0 px-1 font-bold">Save ~17%</span>
+              @if (currentBillingCycle() === 'YEARLY' && !isExpired() && !isSuspended() && !isTrialActive()) {
+                <span class="cycle-indicator-dot" title="Current Cycle"></span>
+              }
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div class="comparison-table-wrapper table-responsive custom-scroll">
-        <table class="comparison-table">
-          <thead>
-            <tr>
-              <th class="feature-col">Platform Features & Quotas</th>
-              @for (p of plans(); track p.id) {
-                <th class="plan-header-col" [class.col-active]="isCurrentPlan(p)">
-                  <div class="col-plan-name">{{ p.displayName }}</div>
-                  <div class="col-plan-price">
-                    ₹{{ (billingCycle() === 'YEARLY' ? p.priceYearly : p.priceMonthly) | inrFormat | slice:1 }}
-                    <span class="col-period">/ {{ billingCycle().toLowerCase() }}</span>
-                  </div>
-                  @if (isCurrentPlan(p)) {
-                    <span class="col-active-badge">Current</span>
-                  }
-                </th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            <!-- Section: Resource Quotas -->
-            <tr class="table-group-header">
-              <td [attr.colspan]="plans().length + 1">RESOURCE CEILINGS</td>
-            </tr>
-            <tr>
-              <td class="feature-label-cell">
-                <span class="material-symbols-outlined cell-ico">apartment</span>
-                <span>Active Project Sites</span>
-              </td>
-              @for (p of plans(); track p.id) {
-                <td class="feature-val-cell font-bold">{{ p.maxProjects }} Projects</td>
-              }
-            </tr>
-            <tr>
-              <td class="feature-label-cell">
-                <span class="material-symbols-outlined cell-ico">group</span>
-                <span>Workforce Member Accounts</span>
-              </td>
-              @for (p of plans(); track p.id) {
-                <td class="feature-val-cell font-bold">{{ p.maxEmployees }} Seats</td>
-              }
-            </tr>
-            <tr>
-              <td class="feature-label-cell">
-                <span class="material-symbols-outlined cell-ico">cloud_upload</span>
-                <span>Cloud Storage Vault</span>
-              </td>
-              @for (p of plans(); track p.id) {
-                <td class="feature-val-cell font-bold">
-                  {{ p.maxStorageMB >= 1024 ? (p.maxStorageMB / 1024) + ' GB' : p.maxStorageMB + ' MB' }}
-                </td>
-              }
-            </tr>
+      <!-- Billing Cycle Policy Notice -->
+      <div class="billing-policy-hint mb-4">
+        <span class="material-symbols-outlined fs-15 text-muted">info</span>
+        @if (billingCycle() === 'YEARLY') {
+          <span>Annual commitment billed upfront. Save ~17% (2 months free) with guaranteed 12-month rate lock.</span>
+        } @else {
+          <span>Flexible month-to-month billing. Renews automatically each month; switch plans or cancel before your next renewal date.</span>
+        }
+      </div>
 
-            <!-- Section: Site Operations -->
-            <tr class="table-group-header">
-              <td [attr.colspan]="plans().length + 1">OPERATIONAL MODULES</td>
-            </tr>
-            @for (feat of featureMatrix(); track feat.key) {
+      <!-- Pricing Cards Grid -->
+      <div class="pricing-cards-grid" [ngClass]="gridClass()">
+        @for (plan of plans(); track plan.id) {
+          <div
+            class="ss-card plan-card"
+            [class.is-current]="isCurrentPlan(plan)"
+            [class.is-popular]="isRecommended(plan)"
+          >
+            <!-- Badges -->
+            @if (isCurrentPlan(plan)) {
+              <div class="card-tag current-tag">
+                <span class="material-symbols-outlined tag-icon">check_circle</span>
+                <span>CURRENT PLAN</span>
+              </div>
+            } @else if (isRecommended(plan)) {
+              <div class="card-tag popular-tag">
+                <span class="material-symbols-outlined tag-icon">star</span>
+                <span>MOST POPULAR</span>
+              </div>
+            }
+
+            <!-- Card Header -->
+            <div class="card-header-block">
+              <h3 class="plan-name">{{ plan.displayName }}</h3>
+              <p class="plan-summary">
+                @if (plan.priceMonthly === 0) {
+                  Essential starter sandbox for evaluation
+                } @else if (plan.maxProjects <= 5) {
+                  Perfect for independent contractors & small sites
+                } @else if (plan.maxProjects <= 15) {
+                  Ideal for growing construction & infrastructure firms
+                } @else {
+                  Designed for enterprise multi-site builder operations
+                }
+              </p>
+            </div>
+
+            <!-- Price Block -->
+            <div class="plan-price-block">
+              <div class="price-row tabular-nums">
+                <span class="currency">₹</span>
+                <span class="amount">
+                  {{ (billingCycle() === 'YEARLY' ? plan.priceYearly : plan.priceMonthly) | inrFormat | slice:1 }}
+                </span>
+                <span class="period">/ {{ billingCycle() === 'YEARLY' ? 'yr' : 'mo' }}</span>
+              </div>
+              @if (billingCycle() === 'YEARLY' && plan.priceYearly > 0) {
+                <div class="annual-effective-rate">
+                  Approx. ₹{{ (plan.priceYearly / 12 | inrFormat | slice:1) }}/mo (Save ₹{{ ((plan.priceMonthly * 12) - plan.priceYearly) | inrFormat | slice:1 }}/yr)
+                </div>
+              } @else if (plan.priceMonthly === 0) {
+                <div class="annual-effective-rate text-emerald">100% Free Trial Tier</div>
+              } @else {
+                <div class="annual-effective-rate">Billed monthly • Cancel or adjust anytime</div>
+              }
+            </div>
+
+            <!-- Core Resource Quotas -->
+            <div class="plan-quotas-list">
+              <div class="quota-item">
+                <span class="material-symbols-outlined q-icon">apartment</span>
+                <span class="q-val"><strong>{{ plan.maxProjects }}</strong> Active Projects</span>
+              </div>
+              <div class="quota-item">
+                <span class="material-symbols-outlined q-icon">badge</span>
+                <span class="q-val"><strong>{{ plan.maxEmployees }}</strong> Workforce Members</span>
+              </div>
+              <div class="quota-item">
+                <span class="material-symbols-outlined q-icon">cloud</span>
+                <span class="q-val"><strong>{{ plan.maxStorageMB >= 1024 ? (plan.maxStorageMB / 1024) + ' GB' : plan.maxStorageMB + ' MB' }}</strong> Document Vault</span>
+              </div>
+            </div>
+
+            <!-- Action CTA Button -->
+            <div class="card-cta-wrap">
+              @let action = getPlanAction(plan);
+              <button
+                type="button"
+                class="btn btn-block"
+                [ngClass]="action.cssClass"
+                [disabled]="action.disabled"
+                [title]="action.tooltip || ''"
+                (click)="handlePlanAction(plan)"
+              >
+                @if (action.icon) {
+                  <span class="material-symbols-outlined me-1 fs-16">{{ action.icon }}</span>
+                }
+                <span>{{ action.label }}</span>
+              </button>
+            </div>
+
+            <!-- Top Highlights Preview (Clean 4 items) -->
+            <div class="card-features-section">
+              <div class="features-title">KEY INCLUDED HIGHLIGHTS:</div>
+              <ul class="features-highlights-list">
+                @for (feat of topPlanFeatures(plan); track feat) {
+                  <li>
+                    <span class="material-symbols-outlined check-ico">check_circle</span>
+                    <span>{{ feat }}</span>
+                  </li>
+                }
+              </ul>
+              
+              <button type="button" class="view-all-features-link" (click)="scrollToFeatures()">
+                <span>Compare all 11 features</span>
+                <span class="material-symbols-outlined fs-14">arrow_downward</span>
+              </button>
+            </div>
+
+          </div>
+        }
+      </div>
+
+      <!-- ── 5. Feature Comparison Matrix ────────────────────────── -->
+      <section id="feature-matrix-table" class="feature-comparison-section mt-5">
+        <div class="section-actions-header mb-3">
+          <div class="header-left-block">
+            <h2 class="section-heading-title">Feature & Capability Comparison</h2>
+            <p class="section-heading-subtitle">Side-by-side comparison of tools, quota ceilings, and administrative capabilities</p>
+          </div>
+        </div>
+
+        <div class="table-container custom-scroll">
+          <table class="ss-table comparison-table">
+            <thead>
+              <tr>
+                <th class="feature-col">Platform Features & Ceilings</th>
+                @for (p of plans(); track p.id) {
+                  <th class="plan-header-col" [class.col-active]="isCurrentPlan(p)">
+                    <div class="col-plan-name">{{ p.displayName }}</div>
+                    <div class="col-plan-price tabular-nums">
+                      ₹{{ (billingCycle() === 'YEARLY' ? p.priceYearly : p.priceMonthly) | inrFormat | slice:1 }}
+                      <span class="col-period">/ {{ billingCycle() === 'YEARLY' ? 'yr' : 'mo' }}</span>
+                    </div>
+                    @if (isCurrentPlan(p)) {
+                      <span class="badge badge-success mt-1">Current Plan</span>
+                    }
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Section 1: Resource Ceilings -->
+              <tr class="table-group-header">
+                <td [attr.colspan]="plans().length + 1">RESOURCE CEILINGS</td>
+              </tr>
               <tr>
                 <td class="feature-label-cell">
-                  <span class="feat-name">{{ feat.name }}</span>
-                  <span class="feat-desc text-xs text-muted d-block">{{ feat.description }}</span>
+                  <span class="material-symbols-outlined cell-ico text-amber">apartment</span>
+                  <div class="feat-text-box">
+                    <span class="feat-name">Active Project Sites</span>
+                    <span class="feat-desc">Simultaneous construction projects under supervision</span>
+                  </div>
                 </td>
                 @for (p of plans(); track p.id) {
-                  <td class="feature-val-cell">
-                    @if (planHasFeature(p, feat.key)) {
-                      <span class="material-symbols-outlined check-green">check_circle</span>
-                    } @else {
-                      <span class="material-symbols-outlined cross-muted">remove</span>
-                    }
+                  <td class="feature-val-cell font-bold tabular-nums">{{ p.maxProjects }} Projects</td>
+                }
+              </tr>
+              <tr>
+                <td class="feature-label-cell">
+                  <span class="material-symbols-outlined cell-ico text-amber">group</span>
+                  <div class="feat-text-box">
+                    <span class="feat-name">Workforce Member Accounts</span>
+                    <span class="feat-desc">Supervisors, subcontractors, managers, and safety officers</span>
+                  </div>
+                </td>
+                @for (p of plans(); track p.id) {
+                  <td class="feature-val-cell font-bold tabular-nums">{{ p.maxEmployees }} Seats</td>
+                }
+              </tr>
+              <tr>
+                <td class="feature-label-cell">
+                  <span class="material-symbols-outlined cell-ico text-amber">cloud_upload</span>
+                  <div class="feat-text-box">
+                    <span class="feat-name">Cloud Storage Vault</span>
+                    <span class="feat-desc">Encrypted document, blueprint, CAD & site photo vault</span>
+                  </div>
+                </td>
+                @for (p of plans(); track p.id) {
+                  <td class="feature-val-cell font-bold tabular-nums">
+                    {{ p.maxStorageMB >= 1024 ? (p.maxStorageMB / 1024) + ' GB' : p.maxStorageMB + ' MB' }}
                   </td>
                 }
               </tr>
-            }
 
-            <!-- Bottom Action Row -->
-            <tr class="bottom-cta-row">
-              <td></td>
-              @for (p of plans(); track p.id) {
-                <td class="bottom-cta-cell">
-                  @if (isCurrentPlan(p)) {
-                    <button class="btn btn-sm btn-current w-100" disabled>Active</button>
-                  } @else if (isTrialCompleted(p)) {
-                    <button class="btn btn-sm btn-trial-used w-100" disabled title="Trial already completed">Completed</button>
-                  } @else {
-                    <button class="btn btn-sm btn-upgrade w-100" (click)="openCheckout(p)">
-                      @if (isUpgrade(p)) {
-                        <span class="material-symbols-outlined fs-14 me-1">rocket_launch</span>
+              <!-- Section 2: Core Construction Operations -->
+              <tr class="table-group-header">
+                <td [attr.colspan]="plans().length + 1">OPERATIONAL MODULES & WORKFLOWS</td>
+              </tr>
+              @for (feat of featureMatrix(); track feat.key) {
+                <tr>
+                  <td class="feature-label-cell">
+                    <div class="feat-text-box">
+                      <span class="feat-name">{{ feat.name }}</span>
+                      <span class="feat-desc">{{ feat.description }}</span>
+                    </div>
+                  </td>
+                  @for (p of plans(); track p.id) {
+                    <td class="feature-val-cell">
+                      @if (planHasFeature(p, feat.key)) {
+                        <span class="material-symbols-outlined text-success">check_circle</span>
+                      } @else {
+                        <span class="material-symbols-outlined text-muted opacity-40">remove</span>
                       }
-                      {{ isUpgrade(p) ? 'Upgrade' : 'Select' }}
-                    </button>
+                    </td>
                   }
-                </td>
+                </tr>
               }
-            </tr>
-          </tbody>
-        </table>
-      </div>
+
+              <!-- Bottom CTA Row -->
+              <tr class="bottom-cta-row">
+                <td class="feature-label-cell">
+                  <span class="text-xs text-muted">Ready to select?</span>
+                </td>
+                @for (p of plans(); track p.id) {
+                  @let action = getPlanAction(p);
+                  <td class="bottom-cta-cell">
+                    <button
+                      type="button"
+                      class="btn btn-sm w-100"
+                      [ngClass]="action.cssClass"
+                      [disabled]="action.disabled"
+                      [title]="action.tooltip || ''"
+                      (click)="handlePlanAction(p)"
+                    >
+                      @if (action.icon) {
+                        <span class="material-symbols-outlined fs-14 me-1">{{ action.icon }}</span>
+                      }
+                      <span>{{ action.shortLabel }}</span>
+                    </button>
+                  </td>
+                }
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
   }
 </div>
@@ -401,8 +577,24 @@
             <span class="material-symbols-outlined">shopping_cart_checkout</span>
           </div>
           <div>
-            <h3 class="modal-title">Confirm Plan Subscription</h3>
-            <p class="modal-subtitle">Review order details and select your preferred payment gateway</p>
+            <h3 class="modal-title">
+              @if (isCurrentPlan(plan)) {
+                @if (isExpired() || isSuspended()) {
+                  Renew {{ plan.displayName }} Subscription
+                } @else {
+                  Switch to {{ billingCycle() === 'YEARLY' ? 'Annual' : 'Monthly' }} Billing
+                }
+              } @else {
+                Confirm {{ plan.displayName }} Subscription
+              }
+            </h3>
+            <p class="modal-subtitle">
+              @if (isCurrentPlan(plan) && !isExpired() && !isSuspended()) {
+                Switch your billing frequency to {{ billingCycle() === 'YEARLY' ? 'annual upfront (save ~17%)' : 'month-to-month' }}
+              } @else {
+                Review order details and select your preferred payment gateway
+              }
+            </p>
           </div>
         </div>
         <button type="button" class="btn-close" (click)="closeCheckout()" [disabled]="processing()">
@@ -581,7 +773,13 @@
             <span>Provisioning Subscription...</span>
           } @else {
             <span class="material-symbols-outlined me-1">lock</span>
-            <span>Pay & Activate ({{ checkoutTotalAmount() | inrFormat }})</span>
+            <span>
+              @if (isCurrentPlan(plan) && !isExpired() && !isSuspended()) {
+                Switch Cycle & Pay ({{ checkoutTotalAmount() | inrFormat }})
+              } @else {
+                Pay & Activate ({{ checkoutTotalAmount() | inrFormat }})
+              }
+            </span>
           }
         </button>
       </div>
@@ -598,9 +796,15 @@
         <span class="material-symbols-outlined">verified</span>
       </div>
       
-      <h3 class="success-title">Subscription Successfully Activated!</h3>
+      <h3 class="success-title">
+        @if (isPurchasedPlanCurrentTier()) {
+          Subscription Cycle Successfully Updated!
+        } @else {
+          Subscription Successfully Activated!
+        }
+      </h3>
       <p class="success-desc">
-        Your organization's subscription has been upgraded to <strong>{{ purchasedPlan()?.planDisplayName }}</strong>. Your new quotas and features are active immediately.
+        Your organization's subscription has been updated to <strong>{{ purchasedPlan()?.planDisplayName }}</strong> ({{ billingCycle() | titlecase }} Billing). Your new quotas and features are active immediately.
       </p>
 
       <div class="receipt-summary-box mb-4">
@@ -681,7 +885,7 @@
           <div class="notice-row">
             <div class="notice-badge">Future Rate</div>
             <div class="notice-val">
-              ₹{{ targetPlan.priceMonthly | inrFormat | slice:1 }}/month from next renewal
+              ₹{{ (billingCycle() === 'YEARLY' ? targetPlan.priceYearly : targetPlan.priceMonthly) | inrFormat | slice:1 }}/{{ billingCycle() === 'YEARLY' ? 'year' : 'month' }} from next renewal
             </div>
           </div>
         </div>
