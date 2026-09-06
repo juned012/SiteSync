@@ -1,4 +1,6 @@
 using Dapper;
+using Npgsql;
+using SiteSync.API.Common;
 using SiteSync.API.Data;
 using SiteSync.API.DTOs.Users;
 using SiteSync.API.Models;
@@ -18,9 +20,9 @@ public class UserRepository : IUserRepository
             SELECT u.*, o.Name AS OrgName
             FROM Users u
             LEFT JOIN Organizations o ON o.Id = u.OrgId
-            WHERE (u.Username = @Id OR u.Email = @Id OR u.EmployeeId = @Id)
+            WHERE (LOWER(TRIM(u.Username)) = LOWER(@Id) OR LOWER(TRIM(u.Email)) = LOWER(@Id) OR u.EmployeeId = @Id)
               AND u.IsActive = TRUE",
-            new { Id = identifier });
+            new { Id = identifier?.Trim() ?? "" });
     }
 
     public async Task<User?> GetByIdAsync(int id)
@@ -57,27 +59,43 @@ public class UserRepository : IUserRepository
     public async Task<int> CreateAsync(User user)
     {
         using var conn = _db.Create();
-        return await conn.ExecuteScalarAsync<int>(@"
-            INSERT INTO Users (OrgId, Username, Email, Phone, PasswordHash, FullName, Role,
-                               EmployeeId, Address, City, State, Skill, DailyWage,
-                               JoiningDate, EmergencyContact, IsActive, MustChangePassword)
-            VALUES (@OrgId, @Username, @Email, @Phone, @PasswordHash, @FullName, @Role,
-                    @EmployeeId, @Address, @City, @State, @Skill, @DailyWage,
-                    @JoiningDate, @EmergencyContact, @IsActive, @MustChangePassword)
-            RETURNING Id", user);
+        try
+        {
+            return await conn.ExecuteScalarAsync<int>(@"
+                INSERT INTO Users (OrgId, Username, Email, Phone, PasswordHash, FullName, Role,
+                                   EmployeeId, Address, City, State, Skill, DailyWage,
+                                   JoiningDate, EmergencyContact, IsActive, MustChangePassword)
+                VALUES (@OrgId, @Username, @Email, @Phone, @PasswordHash, @FullName, @Role,
+                        @EmployeeId, @Address, @City, @State, @Skill, @DailyWage,
+                        @JoiningDate, @EmergencyContact, @IsActive, @MustChangePassword)
+                RETURNING Id", user);
+        }
+        catch (PostgresException ex) when (ex.SqlState == "23505")
+        {
+            HandleUniqueViolation(ex);
+            throw;
+        }
     }
 
     public async Task<bool> UpdateAsync(User user)
     {
         using var conn = _db.Create();
-        var rows = await conn.ExecuteAsync(@"
-            UPDATE Users SET
-                Username = @Username, FullName = @FullName, Role = @Role, Email = @Email, Phone = @Phone,
-                Skill = @Skill, DailyWage = @DailyWage, Address = @Address,
-                City = @City, State = @State, EmergencyContact = @EmergencyContact,
-                IsActive = @IsActive, UpdatedAt = CURRENT_TIMESTAMP
-            WHERE Id = @Id", user);
-        return rows > 0;
+        try
+        {
+            var rows = await conn.ExecuteAsync(@"
+                UPDATE Users SET
+                    Username = @Username, FullName = @FullName, Role = @Role, Email = @Email, Phone = @Phone,
+                    Skill = @Skill, DailyWage = @DailyWage, Address = @Address,
+                    City = @City, State = @State, EmergencyContact = @EmergencyContact,
+                    IsActive = @IsActive, UpdatedAt = CURRENT_TIMESTAMP
+                WHERE Id = @Id", user);
+            return rows > 0;
+        }
+        catch (PostgresException ex) when (ex.SqlState == "23505")
+        {
+            HandleUniqueViolation(ex);
+            throw;
+        }
     }
 
     public async Task<bool> UpdatePasswordAsync(int userId, string passwordHash, bool mustChange = false)
@@ -208,8 +226,8 @@ public class UserRepository : IUserRepository
         if (string.IsNullOrWhiteSpace(email)) return false;
         using var conn = _db.Create();
         var sql = excludeUserId.HasValue
-            ? "SELECT EXISTS(SELECT 1 FROM Users WHERE LOWER(Email) = LOWER(@E) AND Id != @ExcludeId)"
-            : "SELECT EXISTS(SELECT 1 FROM Users WHERE LOWER(Email) = LOWER(@E))";
+            ? "SELECT EXISTS(SELECT 1 FROM Users WHERE LOWER(TRIM(Email)) = LOWER(@E) AND Id != @ExcludeId)"
+            : "SELECT EXISTS(SELECT 1 FROM Users WHERE LOWER(TRIM(Email)) = LOWER(@E))";
         return await conn.ExecuteScalarAsync<bool>(sql, new { E = email.Trim(), ExcludeId = excludeUserId });
     }
 
@@ -293,5 +311,23 @@ public class UserRepository : IUserRepository
         if (!string.IsNullOrEmpty(f.Search))
             where += " AND (u.FullName ILIKE '%' || @Search || '%' OR u.Username ILIKE '%' || @Search || '%' OR u.Email ILIKE '%' || @Search || '%' OR u.EmployeeId ILIKE '%' || @Search || '%')";
         return where;
+    }
+
+    private static void HandleUniqueViolation(PostgresException ex)
+    {
+        var constraint = ex.ConstraintName?.ToLowerInvariant() ?? "";
+        var message = ex.MessageText?.ToLowerInvariant() ?? "";
+        var detail = ex.Detail?.ToLowerInvariant() ?? "";
+
+        if (constraint.Contains("email") || message.Contains("email") || detail.Contains("email"))
+            throw new ConflictException("An account with this email address already exists.");
+
+        if (constraint.Contains("username") || message.Contains("username") || detail.Contains("username"))
+            throw new ConflictException("Username is already taken. Please choose a different username.");
+
+        if (constraint.Contains("phone") || message.Contains("phone") || detail.Contains("phone"))
+            throw new ConflictException("Phone number is already registered to another user.");
+
+        throw new ConflictException("A duplicate data conflict occurred. An account with these details already exists.");
     }
 }

@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.DTOs.Subscriptions;
 using SiteSync.API.Mappers;
 using SiteSync.API.Models;
@@ -51,29 +52,44 @@ public class SubscriptionService : ISubscriptionService
     private readonly ISubscriptionRepository _subs;
     private readonly IOrganizationRepository _orgs;
     private readonly IAuditLogRepository _audit;
+    private readonly ICacheService _cache;
 
     public SubscriptionService(
         ISubscriptionRepository subs,
         IOrganizationRepository orgs,
-        IAuditLogRepository audit)
+        IAuditLogRepository audit,
+        ICacheService cache)
     {
         _subs = subs;
         _orgs = orgs;
         _audit = audit;
+        _cache = cache;
     }
 
     // ── Plan Management ────────────────────────────────────
 
     public async Task<IEnumerable<SubscriptionPlanResponseDto>> GetAllPlansAsync(bool includeInactive = false)
     {
-        var plans = await _subs.GetAllPlansAsync(includeInactive);
-        return plans.Select(SubscriptionMapper.ToPlanResponse);
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Plans.All(includeInactive),
+            async () =>
+            {
+                var plans = await _subs.GetAllPlansAsync(includeInactive);
+                return plans.Select(SubscriptionMapper.ToPlanResponse).ToList();
+            },
+            CacheDurations.Plans);
     }
 
     public async Task<SubscriptionPlanResponseDto> GetPlanByIdAsync(int id)
     {
-        var plan = await _subs.GetPlanByIdAsync(id) ?? throw new NotFoundException("SubscriptionPlan", id);
-        return SubscriptionMapper.ToPlanResponse(plan);
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Plans.ById(id),
+            async () =>
+            {
+                var plan = await _subs.GetPlanByIdAsync(id) ?? throw new NotFoundException("SubscriptionPlan", id);
+                return SubscriptionMapper.ToPlanResponse(plan);
+            },
+            CacheDurations.Plans);
     }
 
     public async Task<SubscriptionPlanResponseDto> CreatePlanAsync(CreateSubscriptionPlanDto dto, ICurrentUserService actor)
@@ -106,6 +122,9 @@ public class SubscriptionService : ISubscriptionService
                 payload: dto
             )
         });
+
+        // Invalidate cached plan listings
+        _cache.RemoveByPrefix(CacheKeys.Plans.Prefix);
 
         var created = await _subs.GetPlanByIdAsync(id);
         return SubscriptionMapper.ToPlanResponse(created!);
@@ -152,20 +171,36 @@ public class SubscriptionService : ISubscriptionService
                 diffs: diffs
             )
         });
+
+        // Invalidate cached plans and all active subscriptions inheriting this plan's limits/features
+        _cache.RemoveByPrefix(CacheKeys.Plans.Prefix);
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.GlobalPrefix);
     }
 
     // ── Platform Features Management ───────────────────────
 
     public async Task<IEnumerable<SubscriptionFeatureDto>> GetAllFeaturesAsync(bool includeInactive = false)
     {
-        var features = await _subs.GetAllFeaturesAsync(includeInactive);
-        return features.Select(SubscriptionMapper.ToFeatureResponse);
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Features.All(includeInactive),
+            async () =>
+            {
+                var features = await _subs.GetAllFeaturesAsync(includeInactive);
+                return features.Select(SubscriptionMapper.ToFeatureResponse).ToList();
+            },
+            CacheDurations.Features);
     }
 
     public async Task<SubscriptionFeatureDto> GetFeatureByIdAsync(int id)
     {
-        var feature = await _subs.GetFeatureByIdAsync(id) ?? throw new NotFoundException("SubscriptionFeature", id);
-        return SubscriptionMapper.ToFeatureResponse(feature);
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Features.ById(id),
+            async () =>
+            {
+                var feature = await _subs.GetFeatureByIdAsync(id) ?? throw new NotFoundException("SubscriptionFeature", id);
+                return SubscriptionMapper.ToFeatureResponse(feature);
+            },
+            CacheDurations.Features);
     }
 
     public async Task<SubscriptionFeatureDto> CreateFeatureAsync(CreateSubscriptionFeatureDto dto, ICurrentUserService actor)
@@ -198,6 +233,10 @@ public class SubscriptionService : ISubscriptionService
                 payload: dto
             )
         });
+
+        // Invalidate cached feature lists and plans
+        _cache.RemoveByPrefix(CacheKeys.Features.Prefix);
+        _cache.RemoveByPrefix(CacheKeys.Plans.Prefix);
 
         var created = await _subs.GetFeatureByIdAsync(id);
         return SubscriptionMapper.ToFeatureResponse(created!);
@@ -233,6 +272,11 @@ public class SubscriptionService : ISubscriptionService
                 diffs: diffs
             )
         });
+
+        // Invalidate cached features, plans, and tenant subscriptions
+        _cache.RemoveByPrefix(CacheKeys.Features.Prefix);
+        _cache.RemoveByPrefix(CacheKeys.Plans.Prefix);
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.GlobalPrefix);
     }
 
     public async Task DeleteFeatureAsync(int id, ICurrentUserService actor)
@@ -261,6 +305,11 @@ public class SubscriptionService : ISubscriptionService
                 summary: $"Deleted platform feature '{feature.Name}' (key: '{feature.Key}')"
             )
         });
+
+        // Invalidate cached features, plans, and tenant subscriptions
+        _cache.RemoveByPrefix(CacheKeys.Features.Prefix);
+        _cache.RemoveByPrefix(CacheKeys.Plans.Prefix);
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.GlobalPrefix);
     }
 
     public async Task DeletePlanAsync(int id, ICurrentUserService actor)
@@ -319,6 +368,10 @@ public class SubscriptionService : ISubscriptionService
                 )
             });
         }
+
+        // Invalidate cached plans and active subscriptions
+        _cache.RemoveByPrefix(CacheKeys.Plans.Prefix);
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.GlobalPrefix);
     }
 
     public async Task<bool> TogglePlanPublishAsync(int id, ICurrentUserService actor)
@@ -339,6 +392,9 @@ public class SubscriptionService : ISubscriptionService
                 payload: new { PlanId = id, plan.Name, plan.DisplayName, IsActive = plan.IsActive }
             )
         });
+
+        // Invalidate cached plans
+        _cache.RemoveByPrefix(CacheKeys.Plans.Prefix);
 
         return plan.IsActive;
     }
@@ -368,66 +424,73 @@ public class SubscriptionService : ISubscriptionService
 
     public async Task<SubscriptionUsageDto> GetOrgUsageWithLimitsAsync(int orgId)
     {
-        var sub = await _subs.GetActiveByOrgIdAsync(orgId)
-            ?? await _subs.GetByOrgIdAsync(orgId);
-
-        var currentProjects = await _subs.GetProjectCountByOrgAsync(orgId);
-        var currentEmployees = await _subs.GetActiveUserCountByOrgAsync(orgId);
-
-        if (sub == null)
-        {
-            return new SubscriptionUsageDto
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Subscriptions.UsageByOrg(orgId),
+            async () =>
             {
-                OrgId = orgId,
-                Status = "NONE",
-                CurrentProjects = currentProjects,
-                CurrentEmployees = currentEmployees,
-                MaxProjects = 0,
-                MaxEmployees = 0
-            };
-        }
+                var sub = await _subs.GetActiveByOrgIdAsync(orgId)
+                    ?? await _subs.GetByOrgIdAsync(orgId);
 
-        var effectiveStatus = sub.EffectiveStatus;
-        int daysRemaining = -1;
-        var today = DateTime.UtcNow.Date;
-        if (effectiveStatus == AppConstants.SubscriptionStatus.Trial && sub.TrialEndsAt.HasValue)
-            daysRemaining = Math.Max(0, (int)(sub.TrialEndsAt.Value.Date - today).TotalDays);
-        else if (effectiveStatus == AppConstants.SubscriptionStatus.Active && sub.EndDate.HasValue)
-            daysRemaining = Math.Max(0, (int)(sub.EndDate.Value.Date - today).TotalDays);
-        else
-            daysRemaining = 0;
+                var currentProjects = await _subs.GetProjectCountByOrgAsync(orgId);
+                var currentEmployees = await _subs.GetActiveUserCountByOrgAsync(orgId);
 
-        var hasUsedTrial = await _subs.HasOrgEverUsedTrialAsync(orgId);
-        var currentStorageBytes = await _subs.GetTotalStorageBytesByOrgAsync(orgId);
+                if (sub == null)
+                {
+                    return new SubscriptionUsageDto
+                    {
+                        OrgId = orgId,
+                        Status = "NONE",
+                        CurrentProjects = currentProjects,
+                        CurrentEmployees = currentEmployees,
+                        MaxProjects = 0,
+                        MaxEmployees = 0
+                    };
+                }
 
-        return new SubscriptionUsageDto
-        {
-            OrgId = orgId,
-            PlanId = sub.PlanId,
-            PlanName = sub.PlanName,
-            PlanDisplayName = sub.PlanDisplayName,
-            Status = effectiveStatus,
-            StartDate = sub.StartDate,
-            EndDate = sub.EndDate,
-            TrialEndsAt = sub.TrialEndsAt,
-            ScheduledDowngradePlanId = sub.ScheduledDowngradePlanId,
-            ScheduledDowngradePlanName = sub.ScheduledDowngradePlanName,
-            ScheduledDowngradePlanDisplayName = sub.ScheduledDowngradePlanDisplayName,
-            ScheduledDowngradeAt = sub.ScheduledDowngradeAt,
-            HasUsedTrial = hasUsedTrial,
-            IsTrialEligible = !hasUsedTrial,
-            MaxProjects = sub.PlanMaxProjects ?? 0,
-            MaxEmployees = sub.PlanMaxEmployees ?? 0,
-            MaxStorageMB = sub.PlanMaxStorageMB ?? 0,
-            Features = sub.PlanFeatures,
-            PriceMonthly = sub.PlanPriceMonthly ?? 0,
-            PriceYearly = sub.PlanPriceYearly ?? 0,
-            BillingCycle = (sub.EndDate.HasValue && (sub.EndDate.Value - sub.StartDate).TotalDays > 60) ? "YEARLY" : "MONTHLY",
-            CurrentProjects = currentProjects,
-            CurrentEmployees = currentEmployees,
-            CurrentStorageBytes = currentStorageBytes,
-            DaysRemaining = daysRemaining
-        };
+                var effectiveStatus = sub.EffectiveStatus;
+                int daysRemaining = -1;
+                var today = DateTime.UtcNow.Date;
+                if (effectiveStatus == AppConstants.SubscriptionStatus.Trial && sub.TrialEndsAt.HasValue)
+                    daysRemaining = Math.Max(0, (int)(sub.TrialEndsAt.Value.Date - today).TotalDays);
+                else if (effectiveStatus == AppConstants.SubscriptionStatus.Active && sub.EndDate.HasValue)
+                    daysRemaining = Math.Max(0, (int)(sub.EndDate.Value.Date - today).TotalDays);
+                else
+                    daysRemaining = 0;
+
+                var hasUsedTrial = await _subs.HasOrgEverUsedTrialAsync(orgId);
+                var currentStorageBytes = await _subs.GetTotalStorageBytesByOrgAsync(orgId);
+
+                return new SubscriptionUsageDto
+                {
+                    OrgId = orgId,
+                    PlanId = sub.PlanId,
+                    PlanName = sub.PlanName,
+                    PlanDisplayName = sub.PlanDisplayName,
+                    Status = effectiveStatus,
+                    StartDate = sub.StartDate,
+                    EndDate = sub.EndDate,
+                    TrialEndsAt = sub.TrialEndsAt,
+                    ScheduledDowngradePlanId = sub.ScheduledDowngradePlanId,
+                    ScheduledDowngradePlanName = sub.ScheduledDowngradePlanName,
+                    ScheduledDowngradePlanDisplayName = sub.ScheduledDowngradePlanDisplayName,
+                    ScheduledDowngradeAt = sub.ScheduledDowngradeAt,
+                    HasUsedTrial = hasUsedTrial,
+                    IsTrialEligible = !hasUsedTrial,
+                    MaxProjects = sub.PlanMaxProjects ?? 0,
+                    MaxEmployees = sub.PlanMaxEmployees ?? 0,
+                    MaxStorageMB = sub.PlanMaxStorageMB ?? 0,
+                    Features = sub.PlanFeatures,
+                    PriceMonthly = sub.PlanPriceMonthly ?? 0,
+                    PriceYearly = sub.PlanPriceYearly ?? 0,
+                    BillingCycle = (sub.EndDate.HasValue && (sub.EndDate.Value - sub.StartDate).TotalDays > 60) ? "YEARLY" : "MONTHLY",
+                    CurrentProjects = currentProjects,
+                    CurrentEmployees = currentEmployees,
+                    CurrentStorageBytes = currentStorageBytes,
+                    DaysRemaining = daysRemaining
+                };
+            },
+            CacheDurations.SubscriptionUsage,
+            CacheDurations.SubscriptionUsageSliding);
     }
 
     public async Task<IEnumerable<BillingInvoiceDto>> GetBillingHistoryAsync(int orgId)
@@ -563,6 +626,10 @@ public class SubscriptionService : ISubscriptionService
             )
         });
 
+        // Invalidate cached subscription, usage, and dashboard for this organization
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
+
         var updatedSub = await _subs.GetActiveByOrgIdAsync(orgId)
             ?? await _subs.GetByOrgIdAsync(orgId);
 
@@ -646,6 +713,9 @@ public class SubscriptionService : ISubscriptionService
             )
         });
 
+        // Invalidate cached subscription & usage for this organization
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(orgId));
+
         var updated = await _subs.GetActiveByOrgIdAsync(orgId);
         var resp = SubscriptionMapper.ToSubscriptionResponse(updated!);
         resp.CurrentProjects = currentProjects;
@@ -685,6 +755,9 @@ public class SubscriptionService : ISubscriptionService
                 payload: new { OrgId = orgId, SubscriptionId = activeSub.Id }
             )
         });
+
+        // Invalidate cached subscription & usage for this organization
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(orgId));
 
         var updated = await _subs.GetActiveByOrgIdAsync(orgId);
         var resp = SubscriptionMapper.ToSubscriptionResponse(updated!);
@@ -734,6 +807,10 @@ public class SubscriptionService : ISubscriptionService
                 payload: dto
             )
         });
+
+        // Invalidate cached subscription & usage for this organization and its admin dashboard
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(dto.OrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(dto.OrgId));
 
         return subId;
     }
@@ -834,6 +911,11 @@ public class SubscriptionService : ISubscriptionService
                 }
             )
         });
+
+        // Invalidate cached subscription, organization, and admin dashboard
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(dto.OrgId));
+        _cache.Remove(CacheKeys.Organizations.ById(dto.OrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(dto.OrgId));
     }
 
     public async Task AdminSuspendSubscriptionAsync(AdminSuspendDto dto, ICurrentUserService actor)
@@ -860,6 +942,11 @@ public class SubscriptionService : ISubscriptionService
                 payload: new { dto.OrgId, dto.Reason, SuspendedBy = actor.UserId }
             )
         });
+
+        // Invalidate cached subscription, organization, and admin dashboard
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(dto.OrgId));
+        _cache.Remove(CacheKeys.Organizations.ById(dto.OrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(dto.OrgId));
     }
 
     public async Task AdminReactivateSubscriptionAsync(AdminReactivateDto dto, ICurrentUserService actor)
@@ -927,5 +1014,10 @@ public class SubscriptionService : ISubscriptionService
                 payload: new { dto.OrgId, NewEndDate = effectiveEndDate, dto.Notes, ReactivatedBy = actor.UserId }
             )
         });
+
+        // Invalidate cached subscription, organization, and admin dashboard
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(dto.OrgId));
+        _cache.Remove(CacheKeys.Organizations.ById(dto.OrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(dto.OrgId));
     }
 }

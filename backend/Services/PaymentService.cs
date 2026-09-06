@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.Common.Security;
 using SiteSync.API.DTOs.Payments;
 using SiteSync.API.Mappers;
@@ -23,17 +24,20 @@ public class PaymentService : IPaymentService
     private readonly INotificationRepository _notifications;
     private readonly IAuditLogRepository _audit;
     private readonly ISubscriptionEnforcementService _enforcement;
+    private readonly ICacheService _cache;
 
     public PaymentService(
         IPaymentRepository payments,
         INotificationRepository notifications,
         IAuditLogRepository audit,
-        ISubscriptionEnforcementService enforcement)
+        ISubscriptionEnforcementService enforcement,
+        ICacheService cache)
     {
         _payments = payments;
         _notifications = notifications;
         _audit = audit;
         _enforcement = enforcement;
+        _cache = cache;
     }
 
     public async Task<(IEnumerable<PaymentResponseDto> Items, int Total)> GetAllAsync(PaymentFilterDto filter, ICurrentUserService currentUser)
@@ -44,9 +48,19 @@ public class PaymentService : IPaymentService
         if (currentUser.IsLabour)
             filter.UserId = currentUser.UserId;
 
-        var items = await _payments.GetByFilterAsync(orgId, filter);
-        var total = await _payments.GetCountAsync(orgId, filter);
-        return (items.Select(PaymentMapper.ToResponse), total);
+        var cacheKey = CacheKeys.Payments.List(orgId, filter.UserId ?? 0, CacheFilterHelper.ComputeHash(filter));
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = await _payments.GetByFilterAsync(orgId, filter);
+                var total = await _payments.GetCountAsync(orgId, filter);
+                return (items.Select(PaymentMapper.ToResponse), total);
+            },
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding
+        );
     }
 
     public async Task<PaymentResponseDto> CreateAsync(CreatePaymentDto dto, ICurrentUserService currentUser)
@@ -73,6 +87,12 @@ public class PaymentService : IPaymentService
         };
 
         var id = await _payments.CreateAsync(payment);
+
+        // Invalidate payments caches and dashboards
+        _cache.RemoveByPrefix(CacheKeys.Payments.OrgPrefix(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Labour(dto.UserId));
+        _cache.RemoveByPrefix(CacheKeys.Notifications.UserPrefix(dto.UserId));
 
         // Notify the paid user
         await _notifications.CreateAsync(new Notification
@@ -114,9 +134,15 @@ public class PaymentService : IPaymentService
 
         await _payments.DeleteAsync(id);
 
+        // Invalidate payments caches and dashboards
+        var targetOrgId = currentUser.OrgId ?? payment.OrgId;
+        _cache.RemoveByPrefix(CacheKeys.Payments.OrgPrefix(targetOrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(targetOrgId));
+        _cache.Remove(CacheKeys.Dashboard.Labour(payment.UserId));
+
         await _audit.CreateAsync(new AuditLog
         {
-            OrgId = currentUser.OrgId ?? payment.OrgId,
+            OrgId = targetOrgId,
             UserId = currentUser.UserId,
             Action = AppConstants.AuditAction.Deleted,
             Entity = "Payments",
@@ -131,14 +157,23 @@ public class PaymentService : IPaymentService
     public async Task<IEnumerable<WageSummaryDto>> GetWageSummaryAsync(DateTime startDate, DateTime endDate, int? projectId, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
-        var summary = await _payments.GetWageSummaryAsync(orgId, startDate, endDate, projectId);
+        var cacheKey = CacheKeys.Payments.WageSummary(orgId, projectId, startDate, endDate);
 
-        return summary.Select(w =>
-        {
-            w.TotalEarned = (w.DaysWorked * w.DailyWage) + (w.HalfDays * w.DailyWage * 0.5m);
-            w.PendingAmount = w.TotalEarned - w.TotalPaid;
-            return w;
-        });
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var summary = await _payments.GetWageSummaryAsync(orgId, startDate, endDate, projectId);
+                return summary.Select(w =>
+                {
+                    w.TotalEarned = (w.DaysWorked * w.DailyWage) + (w.HalfDays * w.DailyWage * 0.5m);
+                    w.PendingAmount = w.TotalEarned - w.TotalPaid;
+                    return w;
+                });
+            },
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding
+        );
     }
 
     public async Task<(IEnumerable<PaymentResponseDto> Items, int Total)> GetMyPaymentsAsync(PaymentFilterDto filter, ICurrentUserService currentUser)
@@ -146,8 +181,19 @@ public class PaymentService : IPaymentService
         var orgId = ResourceGuard.RequireOrgId(currentUser);
         filter.UserId = currentUser.UserId;
 
-        var items = await _payments.GetByFilterAsync(orgId, filter);
-        var total = await _payments.GetCountAsync(orgId, filter);
-        return (items.Select(PaymentMapper.ToResponse), total);
+        var cacheKey = CacheKeys.Payments.List(orgId, currentUser.UserId, CacheFilterHelper.ComputeHash(filter));
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = await _payments.GetByFilterAsync(orgId, filter);
+                var total = await _payments.GetCountAsync(orgId, filter);
+                return (items.Select(PaymentMapper.ToResponse), total);
+            },
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding
+        );
     }
 }
+

@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const rawUrl = process.env.API_URL || process.env.BACKEND_URL || '/api';
+const rawUrl = process.env.API_URL || process.env.BACKEND_URL || 'https://sitesync-backend-iis6.onrender.com/api';
 const apiUrl = rawUrl.trim().replace(/\/+$/, '');
 
 const prodEnvPath = path.join(__dirname, 'src', 'environments', 'environment.prod.ts');

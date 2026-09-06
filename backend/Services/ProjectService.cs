@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.Common.Security;
 using SiteSync.API.DTOs.Projects;
 using SiteSync.API.Mappers;
@@ -27,17 +28,20 @@ public class ProjectService : IProjectService
     private readonly IAuditLogRepository _audit;
     private readonly INotificationRepository _notifications;
     private readonly ISubscriptionEnforcementService _enforcement;
+    private readonly ICacheService _cache;
 
     public ProjectService(
         IProjectRepository projects,
         IAuditLogRepository audit,
         INotificationRepository notifications,
-        ISubscriptionEnforcementService enforcement)
+        ISubscriptionEnforcementService enforcement,
+        ICacheService cache)
     {
         _projects = projects;
         _audit = audit;
         _notifications = notifications;
         _enforcement = enforcement;
+        _cache = cache;
     }
 
     public async Task<string> GetNextProjectCodeAsync(ICurrentUserService currentUser)
@@ -49,28 +53,45 @@ public class ProjectService : IProjectService
     public async Task<(IEnumerable<ProjectResponseDto> Items, int Total)> GetAllAsync(ProjectFilterDto filter, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
+        var filterHash = CacheFilterHelper.GetFilterHash(filter);
+        var cacheKey = CacheKeys.Projects.List(orgId, currentUser.Role, currentUser.UserId, filterHash);
 
-        IEnumerable<Project> items;
-        int total;
+        var cached = await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                IEnumerable<Project> items;
+                int total;
 
-        // Labour and Supervisor only see assigned projects
-        if (currentUser.IsLabour || currentUser.IsSupervisor)
-        {
-            items = await _projects.GetByUserAssignmentAsync(currentUser.UserId);
-            total = items.Count();
-        }
-        else
-        {
-            items = await _projects.GetByOrgIdAsync(orgId, filter);
-            total = await _projects.GetCountByOrgAsync(orgId, filter);
-        }
+                // Labour and Supervisor only see assigned projects
+                if (currentUser.IsLabour || currentUser.IsSupervisor)
+                {
+                    items = await _projects.GetByUserAssignmentAsync(currentUser.UserId);
+                    total = items.Count();
+                }
+                else
+                {
+                    items = await _projects.GetByOrgIdAsync(orgId, filter);
+                    total = await _projects.GetCountByOrgAsync(orgId, filter);
+                }
 
-        return (items.Select(ProjectMapper.ToResponse), total);
+                return (Items: items.Select(ProjectMapper.ToResponse).ToList(), Total: total);
+            },
+            CacheDurations.Projects,
+            CacheDurations.ProjectsSliding);
+
+        return (cached.Items, cached.Total);
     }
 
     public async Task<ProjectResponseDto> GetByIdAsync(int id, ICurrentUserService currentUser)
     {
-        var project = await _projects.GetByIdAsync(id) ?? throw new NotFoundException("Project", id);
+        var cacheKey = CacheKeys.Projects.ById(id);
+        var project = await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () => await _projects.GetByIdAsync(id),
+            CacheDurations.Projects,
+            CacheDurations.ProjectsSliding) ?? throw new NotFoundException("Project", id);
+
         ResourceGuard.EnsureOrgAccess(project.OrgId, currentUser, "project");
 
         return ProjectMapper.ToResponse(project);
@@ -119,6 +140,10 @@ public class ProjectService : IProjectService
                 }
             )
         });
+
+        _cache.RemoveByPrefix(CacheKeys.Projects.OrgPrefix(orgId));
+        _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
 
         var created = await _projects.GetByIdAsync(id);
         return ProjectMapper.ToResponse(created!);
@@ -178,25 +203,19 @@ public class ProjectService : IProjectService
             }
 
             if (!string.IsNullOrWhiteSpace(dto.ClientPhone))
+            {
                 dto.ClientPhone = PhoneNumberValidator.NormalizeAndValidate(dto.ClientPhone);
+                AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientPhone", project.ClientPhone, dto.ClientPhone);
+                project.ClientPhone = dto.ClientPhone;
+            }
 
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientName", project.ClientName, dto.ClientName);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientPhone", project.ClientPhone, dto.ClientPhone);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientEmail", project.ClientEmail, dto.ClientEmail);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ProjectType", project.ProjectType, dto.ProjectType);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Address", project.Address, dto.Address);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "City", project.City, dto.City);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Description", project.Description, dto.Description);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "StartDate", project.StartDate, dto.StartDate);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ExpectedEndDate", project.ExpectedEndDate, dto.ExpectedEndDate);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "ActualEndDate", project.ActualEndDate, dto.ActualEndDate);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Budget", project.Budget, dto.Budget);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Progress", project.Progress, dto.Progress);
-            AuditPayloadBuilder.AddDiffIfChanged(diffs, "Status", project.Status, dto.Status);
+            if (!string.IsNullOrWhiteSpace(dto.ClientEmail))
+            {
+                AuditPayloadBuilder.AddDiffIfChanged(diffs, "ClientEmail", project.ClientEmail, dto.ClientEmail);
+                project.ClientEmail = dto.ClientEmail;
+            }
 
             project.ClientName = dto.ClientName;
-            project.ClientPhone = dto.ClientPhone;
-            project.ClientEmail = dto.ClientEmail;
             project.ProjectType = dto.ProjectType;
             project.Address = dto.Address;
             project.City = dto.City;
@@ -210,6 +229,9 @@ public class ProjectService : IProjectService
         }
 
         await _projects.UpdateAsync(project);
+        _cache.Remove(CacheKeys.Projects.ById(id));
+        _cache.RemoveByPrefix(CacheKeys.Projects.OrgPrefix(project.OrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(project.OrgId));
 
         var summary = currentUser.IsSupervisor
             ? $"Supervisor '{currentUser.FullName}' updated site progress ({project.Progress}%) & status [{project.Status}] for '{project.Name}' ({project.ProjectCode})"
@@ -241,6 +263,11 @@ public class ProjectService : IProjectService
         }
 
         await _projects.DeleteAsync(id);
+        _cache.Remove(CacheKeys.Projects.ById(id));
+        _cache.Remove(CacheKeys.Projects.Team(id));
+        _cache.RemoveByPrefix(CacheKeys.Projects.OrgPrefix(project.OrgId));
+        _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(project.OrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(project.OrgId));
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -258,7 +285,11 @@ public class ProjectService : IProjectService
 
     public async Task<IEnumerable<ProjectAssignment>> GetTeamAsync(int projectId)
     {
-        return await _projects.GetAssignmentsAsync(projectId);
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Projects.Team(projectId),
+            async () => (await _projects.GetAssignmentsAsync(projectId)).ToList(),
+            CacheDurations.Projects,
+            CacheDurations.ProjectsSliding);
     }
 
     public async Task AssignUserAsync(int projectId, int userId, ICurrentUserService currentUser)
@@ -272,6 +303,8 @@ public class ProjectService : IProjectService
         }
 
         await _projects.AssignUserAsync(projectId, userId);
+        _cache.Remove(CacheKeys.Projects.Team(projectId));
+        _cache.RemoveByPrefix(CacheKeys.Projects.OrgPrefix(project.OrgId));
 
         await _notifications.CreateAsync(new Notification
         {
@@ -305,6 +338,9 @@ public class ProjectService : IProjectService
 
         if (project != null)
         {
+            _cache.Remove(CacheKeys.Projects.Team(projectId));
+            _cache.RemoveByPrefix(CacheKeys.Projects.OrgPrefix(project.OrgId));
+
             await _audit.CreateAsync(new AuditLog
             {
                 OrgId = project.OrgId,

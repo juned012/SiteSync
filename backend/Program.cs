@@ -20,6 +20,7 @@ var builder = WebApplication.CreateBuilder(args);
 // ══════════════════════════════════════════════════════════════
 var defaultOrigins = new[]
 {
+    "https://site-sync-sage.vercel.app",
     "http://localhost:4200",
     "http://127.0.0.1:4200",
     "http://localhost:3000",
@@ -147,6 +148,25 @@ builder.Services.AddAuthorization(Policies.ConfigurePolicies);
 // ══════════════════════════════════════════════════════════════
 builder.Services.AddHttpContextAccessor();
 
+// In-Memory Caching Engine (Centralized Platform Cache)
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<SiteSync.API.Common.Caching.ICacheService, SiteSync.API.Common.Caching.MemoryCacheService>();
+
+// DNS Lookup Client (MX / Deliverability Validation)
+builder.Services.AddSingleton<DnsClient.ILookupClient>(sp =>
+{
+    var options = new DnsClient.LookupClientOptions
+    {
+        Timeout = TimeSpan.FromSeconds(3),
+        Retries = 1,
+        UseCache = true
+    };
+    return new DnsClient.LookupClient(options);
+});
+
+// Centralized Email Validation Service
+builder.Services.AddScoped<SiteSync.API.Common.Validation.IEmailValidationService, SiteSync.API.Common.Validation.EmailValidationService>();
+
 // Data Connection Factory
 builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
 
@@ -211,7 +231,15 @@ app.UseCors("AllowFrontend");
 app.Use(async (context, next) =>
 {
     context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
-    context.Response.Headers.Append("X-Frame-Options", "SAMEORIGIN");
+    if (context.Request.Path.StartsWithSegments("/api/documents"))
+    {
+        // Allow the frontend applications (Vercel production & localhost) to embed PDF/document previews in iframes
+        context.Response.Headers.Append("Content-Security-Policy", "frame-ancestors 'self' https://site-sync-sage.vercel.app http://localhost:4200 http://localhost:8080 http://127.0.0.1:4200 http://127.0.0.1:8080");
+    }
+    else
+    {
+        context.Response.Headers.Append("X-Frame-Options", "SAMEORIGIN");
+    }
     context.Response.Headers.Append("X-XSS-Protection", "1; mode=block");
     context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
     await next();

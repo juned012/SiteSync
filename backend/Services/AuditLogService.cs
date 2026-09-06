@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.DTOs.AuditLogs;
 using SiteSync.API.Mappers;
 using SiteSync.API.Models;
@@ -18,10 +19,12 @@ public interface IAuditLogService
 public class AuditLogService : IAuditLogService
 {
     private readonly IAuditLogRepository _auditLogs;
+    private readonly ICacheService _cache;
 
-    public AuditLogService(IAuditLogRepository auditLogs)
+    public AuditLogService(IAuditLogRepository auditLogs, ICacheService cache)
     {
         _auditLogs = auditLogs;
+        _cache = cache;
     }
 
     public async Task<(IEnumerable<AuditLogResponseDto> Items, int Total)> GetAllAsync(AuditLogFilterDto filter, ICurrentUserService currentUser)
@@ -87,12 +90,19 @@ public class AuditLogService : IAuditLogService
             targetOrgId = currentUser.OrgId.Value;
         }
 
-        return await _auditLogs.GetAnalyticsAsync(targetOrgId, currentUser.IsSuperAdmin);
+        var cacheKey = CacheKeys.AuditLogs.Analytics(targetOrgId, currentUser.IsSuperAdmin);
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () => await _auditLogs.GetAnalyticsAsync(targetOrgId, currentUser.IsSuperAdmin),
+            CacheDurations.AuditAnalytics
+        );
     }
 
     public async Task LogAsync(int? orgId, int? userId, string action, string entity, int? entityId = null, string? details = null, string? ipAddress = null, string status = "SUCCESS")
     {
         // Sanitize details to guarantee zero sensitive data exposure
+
         var sanitizedDetails = SanitizeSensitiveData(details);
 
         await _auditLogs.CreateAsync(new AuditLog

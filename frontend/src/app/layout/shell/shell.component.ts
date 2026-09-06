@@ -301,9 +301,9 @@ export class ShellComponent implements OnInit, OnDestroy {
       title: "My Work Portal",
       items: [
         { path: "/", label: "My Dashboard", icon: "dashboard" },
-        { path: "/tasks", label: "My Tasks", icon: "task_alt" },
-        { path: "/attendance", label: "My Attendance", icon: "fact_check" },
-        { path: "/payments", label: "My Wage & Payments", icon: "payments" },
+        { path: "/tasks", label: "My Tasks", icon: "task_alt", feature: "tasks" },
+        { path: "/attendance", label: "My Attendance", icon: "fact_check", feature: "attendance" },
+        { path: "/payments", label: "My Wage & Payments", icon: "payments", feature: "payments" },
         { path: "/notifications", label: "Announcements", icon: "notifications" },
         { path: "/settings", label: "My Profile", icon: "person" },
       ],

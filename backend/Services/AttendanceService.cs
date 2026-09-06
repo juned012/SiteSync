@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.Common.Security;
 using SiteSync.API.DTOs.Attendance;
 using SiteSync.API.Mappers;
@@ -23,17 +24,20 @@ public class AttendanceService : IAttendanceService
     private readonly IUserRepository _users;
     private readonly IAuditLogRepository _audit;
     private readonly ISubscriptionEnforcementService _enforcement;
+    private readonly ICacheService _cache;
 
     public AttendanceService(
         IAttendanceRepository attendance,
         IUserRepository users,
         IAuditLogRepository audit,
-        ISubscriptionEnforcementService enforcement)
+        ISubscriptionEnforcementService enforcement,
+        ICacheService cache)
     {
         _attendance = attendance;
         _users = users;
         _audit = audit;
         _enforcement = enforcement;
+        _cache = cache;
     }
 
     public async Task<(IEnumerable<AttendanceResponseDto> Items, int Total)> GetAllAsync(AttendanceFilterDto filter, ICurrentUserService currentUser)
@@ -52,9 +56,21 @@ public class AttendanceService : IAttendanceService
         if (currentUser.IsLabour)
             filter.UserId = currentUser.UserId;
 
-        var items = await _attendance.GetByFilterAsync(targetOrgId, filter);
-        var total = await _attendance.GetCountAsync(targetOrgId, filter);
-        return (items.Select(AttendanceMapper.ToResponse), total);
+        var filterHash = CacheFilterHelper.GetFilterHash(filter);
+        var cacheKey = CacheKeys.Attendance.List(targetOrgId, filter.UserId, filterHash);
+
+        var cached = await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = (await _attendance.GetByFilterAsync(targetOrgId, filter)).Select(AttendanceMapper.ToResponse).ToList();
+                var total = await _attendance.GetCountAsync(targetOrgId, filter);
+                return (Items: items, Total: total);
+            },
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding);
+
+        return (cached.Items, cached.Total);
     }
 
     public async Task<AttendanceSummaryDto> GetSummaryAsync(int userId, DateTime startDate, DateTime endDate, ICurrentUserService currentUser)
@@ -74,7 +90,12 @@ public class AttendanceService : IAttendanceService
         if (currentUser.IsLabour && userId != currentUser.UserId)
             throw new ForbiddenException("You can only view your own attendance");
 
-        return await _attendance.GetSummaryAsync(orgId, userId, startDate, endDate);
+        var cacheKey = CacheKeys.Attendance.Summary(orgId, userId, startDate, endDate);
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () => await _attendance.GetSummaryAsync(orgId, userId, startDate, endDate),
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding);
     }
 
     public async Task MarkAsync(MarkAttendanceDto dto, ICurrentUserService currentUser)
@@ -99,6 +120,8 @@ public class AttendanceService : IAttendanceService
         };
 
         await _attendance.UpsertAsync(record);
+        _cache.RemoveByPrefix(CacheKeys.Attendance.OrgPrefix(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -135,6 +158,8 @@ public class AttendanceService : IAttendanceService
         });
 
         var count = await _attendance.BulkUpsertAsync(records);
+        _cache.RemoveByPrefix(CacheKeys.Attendance.OrgPrefix(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
 
         await _audit.CreateAsync(new AuditLog
         {

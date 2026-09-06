@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.Common.Security;
 using SiteSync.API.DTOs.Issues;
 using SiteSync.API.Mappers;
@@ -24,31 +25,54 @@ public class SiteIssueService : ISiteIssueService
     private readonly INotificationRepository _notifications;
     private readonly IAuditLogRepository _audit;
     private readonly ISubscriptionEnforcementService _enforcement;
+    private readonly ICacheService _cache;
 
     public SiteIssueService(
         ISiteIssueRepository issues,
         INotificationRepository notifications,
         IAuditLogRepository audit,
-        ISubscriptionEnforcementService enforcement)
+        ISubscriptionEnforcementService enforcement,
+        ICacheService cache)
     {
         _issues = issues;
         _notifications = notifications;
         _audit = audit;
         _enforcement = enforcement;
+        _cache = cache;
     }
 
     public async Task<(IEnumerable<IssueResponseDto> Items, int Total)> GetAllAsync(IssueFilterDto filter, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
-        var items = await _issues.GetByFilterAsync(orgId, filter);
-        var total = await _issues.GetCountAsync(orgId, filter);
-        return (items.Select(SiteIssueMapper.ToResponse), total);
+        var cacheKey = CacheKeys.SiteIssues.List(orgId, CacheFilterHelper.ComputeHash(filter));
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = await _issues.GetByFilterAsync(orgId, filter);
+                var total = await _issues.GetCountAsync(orgId, filter);
+                return (items.Select(SiteIssueMapper.ToResponse), total);
+            },
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding
+        );
     }
 
     public async Task<IssueResponseDto> GetByIdAsync(int id)
     {
-        var issue = await _issues.GetByIdAsync(id) ?? throw new NotFoundException("SiteIssue", id);
-        return SiteIssueMapper.ToResponse(issue);
+        var cacheKey = CacheKeys.SiteIssues.ById(id);
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var issue = await _issues.GetByIdAsync(id) ?? throw new NotFoundException("SiteIssue", id);
+                return SiteIssueMapper.ToResponse(issue);
+            },
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding
+        );
     }
 
     public async Task<IssueResponseDto> CreateAsync(CreateIssueDto dto, ICurrentUserService currentUser)
@@ -63,8 +87,14 @@ public class SiteIssueService : ISiteIssueService
         var issue = SiteIssueMapper.ToEntity(dto, orgId, currentUser.UserId);
         var id = await _issues.CreateAsync(issue);
 
+        // Invalidate issues cache and admin dashboard
+        _cache.RemoveByPrefix(CacheKeys.SiteIssues.OrgPrefix(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
+
         if (dto.AssignedTo.HasValue)
         {
+            _cache.RemoveByPrefix(CacheKeys.Notifications.UserPrefix(dto.AssignedTo.Value));
+
             await _notifications.CreateAsync(new Notification
             {
                 OrgId = orgId,
@@ -120,9 +150,20 @@ public class SiteIssueService : ISiteIssueService
 
         await _issues.UpdateAsync(issue);
 
+        // Invalidate issues cache and dashboard
+        var targetOrgId = currentUser.OrgId ?? issue.OrgId;
+        _cache.Remove(CacheKeys.SiteIssues.ById(id));
+        _cache.RemoveByPrefix(CacheKeys.SiteIssues.OrgPrefix(targetOrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(targetOrgId));
+
+        if (dto.AssignedTo.HasValue)
+        {
+            _cache.RemoveByPrefix(CacheKeys.Notifications.UserPrefix(dto.AssignedTo.Value));
+        }
+
         await _audit.CreateAsync(new AuditLog
         {
-            OrgId = currentUser.OrgId ?? issue.OrgId,
+            OrgId = targetOrgId,
             UserId = currentUser.UserId,
             Action = AppConstants.AuditAction.Updated,
             Entity = "SiteIssues",
@@ -148,13 +189,19 @@ public class SiteIssueService : ISiteIssueService
 
         await _issues.UpdateStatusAsync(id, dto.Status, dto.ResolutionNotes);
 
+        // Invalidate issues cache and dashboard
+        var targetOrgId = currentUser.OrgId ?? issue.OrgId;
+        _cache.Remove(CacheKeys.SiteIssues.ById(id));
+        _cache.RemoveByPrefix(CacheKeys.SiteIssues.OrgPrefix(targetOrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(targetOrgId));
+
         var diffs = new Dictionary<string, object>();
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Status", oldStatus, dto.Status);
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "ResolutionNotes", issue.ResolutionNotes, dto.ResolutionNotes);
 
         await _audit.CreateAsync(new AuditLog
         {
-            OrgId = currentUser.OrgId ?? issue.OrgId,
+            OrgId = targetOrgId,
             UserId = currentUser.UserId,
             Action = AppConstants.AuditAction.StatusChanged,
             Entity = "SiteIssues",
@@ -178,9 +225,15 @@ public class SiteIssueService : ISiteIssueService
 
         await _issues.DeleteAsync(id);
 
+        // Invalidate issues cache and dashboard
+        var targetOrgId = currentUser.OrgId ?? issue.OrgId;
+        _cache.Remove(CacheKeys.SiteIssues.ById(id));
+        _cache.RemoveByPrefix(CacheKeys.SiteIssues.OrgPrefix(targetOrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(targetOrgId));
+
         await _audit.CreateAsync(new AuditLog
         {
-            OrgId = currentUser.OrgId ?? issue.OrgId,
+            OrgId = targetOrgId,
             UserId = currentUser.UserId,
             Action = AppConstants.AuditAction.Deleted,
             Entity = "SiteIssues",
@@ -192,3 +245,4 @@ public class SiteIssueService : ISiteIssueService
         });
     }
 }
+

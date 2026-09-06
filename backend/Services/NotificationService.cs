@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.Common.Security;
 using SiteSync.API.DTOs.Notifications;
 using SiteSync.API.Mappers;
@@ -27,50 +28,93 @@ public class NotificationService : INotificationService
     private readonly IUserRepository _users;
     private readonly IAuditLogRepository _audit;
     private readonly IProjectRepository _projects;
+    private readonly ICacheService _cache;
 
     public NotificationService(
         INotificationRepository notifications,
         IUserRepository users,
         IAuditLogRepository audit,
-        IProjectRepository projects)
+        IProjectRepository projects,
+        ICacheService cache)
     {
         _notifications = notifications;
         _users = users;
         _audit = audit;
         _projects = projects;
+        _cache = cache;
     }
 
     public async Task<IEnumerable<NotificationResponseDto>> GetMyNotificationsAsync(int limit, ICurrentUserService currentUser)
     {
-        var items = await _notifications.GetByUserIdAsync(currentUser.UserId, limit);
-        return items.Select(n =>
-        {
-            var dto = NotificationMapper.ToResponse(n);
-            dto.TimeAgo = GetTimeAgo(n.CreatedAt);
-            return dto;
-        });
+        var cacheKey = CacheKeys.Notifications.UserList(currentUser.UserId, limit);
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = await _notifications.GetByUserIdAsync(currentUser.UserId, limit);
+                return items.Select(n =>
+                {
+                    var dto = NotificationMapper.ToResponse(n);
+                    dto.TimeAgo = GetTimeAgo(n.CreatedAt);
+                    return dto;
+                });
+            },
+            CacheDurations.Notifications
+        );
     }
 
     public async Task<int> GetUnreadCountAsync(ICurrentUserService currentUser)
-        => await _notifications.GetUnreadCountAsync(currentUser.UserId);
+    {
+        var cacheKey = CacheKeys.Notifications.UserUnread(currentUser.UserId);
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () => await _notifications.GetUnreadCountAsync(currentUser.UserId),
+            CacheDurations.Notifications
+        );
+    }
 
     public async Task MarkAsReadAsync(int id, ICurrentUserService currentUser)
-        => await _notifications.MarkAsReadAsync(id, currentUser.UserId);
+    {
+        await _notifications.MarkAsReadAsync(id, currentUser.UserId);
+        _cache.RemoveByPrefix(CacheKeys.Notifications.UserPrefix(currentUser.UserId));
+    }
 
     public async Task MarkAllAsReadAsync(ICurrentUserService currentUser)
-        => await _notifications.MarkAllAsReadAsync(currentUser.UserId);
+    {
+        await _notifications.MarkAllAsReadAsync(currentUser.UserId);
+        _cache.RemoveByPrefix(CacheKeys.Notifications.UserPrefix(currentUser.UserId));
+    }
 
     public async Task DeleteNotificationAsync(int id, ICurrentUserService currentUser)
-        => await _notifications.DeleteAsync(id, currentUser.UserId);
+    {
+        await _notifications.DeleteAsync(id, currentUser.UserId);
+        _cache.RemoveByPrefix(CacheKeys.Notifications.UserPrefix(currentUser.UserId));
+    }
 
     public async Task ClearAllNotificationsAsync(ICurrentUserService currentUser)
-        => await _notifications.ClearAllAsync(currentUser.UserId);
+    {
+        await _notifications.ClearAllAsync(currentUser.UserId);
+        _cache.RemoveByPrefix(CacheKeys.Notifications.UserPrefix(currentUser.UserId));
+    }
 
     public async Task<IEnumerable<AnnouncementResponseDto>> GetAnnouncementsAsync(ICurrentUserService currentUser)
     {
         var orgId = currentUser.IsSuperAdmin ? 0 : ResourceGuard.RequireOrgId(currentUser);
-        var items = await _notifications.GetAnnouncementsAsync(orgId, currentUser.IsSuperAdmin ? null : currentUser.Role);
-        return items.Select(NotificationMapper.ToAnnouncementResponse);
+        var role = currentUser.IsSuperAdmin ? null : currentUser.Role;
+        var cacheKey = CacheKeys.Notifications.Announcements(orgId, role);
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = await _notifications.GetAnnouncementsAsync(orgId, role);
+                return items.Select(NotificationMapper.ToAnnouncementResponse);
+            },
+            CacheDurations.Announcements,
+            CacheDurations.AnnouncementsSliding
+        );
     }
 
     public async Task<int> CreateAnnouncementAsync(CreateAnnouncementDto dto, ICurrentUserService currentUser)
@@ -157,7 +201,15 @@ public class NotificationService : INotificationService
             });
 
             await _notifications.CreateBatchAsync(notifs);
+
+            foreach (var u in userList)
+            {
+                _cache.RemoveByPrefix(CacheKeys.Notifications.UserPrefix(u.Id));
+            }
         }
+
+        // Invalidate announcements cache
+        _cache.RemoveByPrefix(CacheKeys.Notifications.AnnouncementsPrefix);
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -176,6 +228,9 @@ public class NotificationService : INotificationService
     {
         var orgId = currentUser.IsSuperAdmin ? (currentUser.OrgId ?? 0) : ResourceGuard.RequireOrgId(currentUser);
         await _notifications.DeleteAnnouncementAsync(id, orgId);
+
+        // Invalidate announcements cache
+        _cache.RemoveByPrefix(CacheKeys.Notifications.AnnouncementsPrefix);
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -198,3 +253,4 @@ public class NotificationService : INotificationService
         return dateTime.ToString("MMM dd");
     }
 }
+

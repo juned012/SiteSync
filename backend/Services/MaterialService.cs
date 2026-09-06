@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.Common.Security;
 using SiteSync.API.DTOs.Materials;
 using SiteSync.API.Mappers;
@@ -32,19 +33,22 @@ public class MaterialService : IMaterialService
     private readonly INotificationRepository _notifications;
     private readonly IAuditLogRepository _audit;
     private readonly ISubscriptionEnforcementService _enforcement;
+    private readonly ICacheService _cache;
 
     public MaterialService(
         IMaterialRepository materials,
         IMaterialRequestRepository requests,
         INotificationRepository notifications,
         IAuditLogRepository audit,
-        ISubscriptionEnforcementService enforcement)
+        ISubscriptionEnforcementService enforcement,
+        ICacheService cache)
     {
         _materials = materials;
         _requests = requests;
         _notifications = notifications;
         _audit = audit;
         _enforcement = enforcement;
+        _cache = cache;
     }
 
     public async Task<string> GetNextMaterialCodeAsync(ICurrentUserService currentUser)
@@ -56,14 +60,32 @@ public class MaterialService : IMaterialService
     public async Task<(IEnumerable<MaterialResponseDto> Items, int Total)> GetAllAsync(MaterialFilterDto filter, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
-        var items = await _materials.GetByFilterAsync(orgId, filter);
-        var total = await _materials.GetCountAsync(orgId, filter);
-        return (items.Select(MaterialMapper.ToResponse), total);
+        var filterHash = CacheFilterHelper.GetFilterHash(filter);
+        var cacheKey = CacheKeys.Materials.List(orgId, filterHash);
+
+        var cached = await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = (await _materials.GetByFilterAsync(orgId, filter)).Select(MaterialMapper.ToResponse).ToList();
+                var total = await _materials.GetCountAsync(orgId, filter);
+                return (Items: items, Total: total);
+            },
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding);
+
+        return (cached.Items, cached.Total);
     }
 
     public async Task<MaterialResponseDto> GetByIdAsync(int id)
     {
-        var m = await _materials.GetByIdAsync(id) ?? throw new NotFoundException("Material", id);
+        var cacheKey = CacheKeys.Materials.ById(id);
+        var m = await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () => await _materials.GetByIdAsync(id),
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding) ?? throw new NotFoundException("Material", id);
+
         return MaterialMapper.ToResponse(m);
     }
 
@@ -106,6 +128,10 @@ public class MaterialService : IMaterialService
             )
         });
 
+        _cache.RemoveByPrefix(CacheKeys.Materials.OrgPrefix(orgId));
+        _cache.Remove(CacheKeys.Materials.LowStock(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
+
         var created = await _materials.GetByIdAsync(id);
         return MaterialMapper.ToResponse(created!);
     }
@@ -138,6 +164,10 @@ public class MaterialService : IMaterialService
         m.IsActive = dto.IsActive;
 
         await _materials.UpdateAsync(m);
+        _cache.Remove(CacheKeys.Materials.ById(id));
+        _cache.RemoveByPrefix(CacheKeys.Materials.OrgPrefix(m.OrgId));
+        _cache.Remove(CacheKeys.Materials.LowStock(m.OrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(m.OrgId));
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -158,6 +188,12 @@ public class MaterialService : IMaterialService
     {
         var m = await _materials.GetByIdAsync(id) ?? throw new NotFoundException("Material", id);
         await _materials.DeleteAsync(id);
+
+        _cache.Remove(CacheKeys.Materials.ById(id));
+        _cache.Remove(CacheKeys.Materials.Movements(id));
+        _cache.RemoveByPrefix(CacheKeys.Materials.OrgPrefix(m.OrgId));
+        _cache.Remove(CacheKeys.Materials.LowStock(m.OrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(m.OrgId));
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -200,6 +236,13 @@ public class MaterialService : IMaterialService
         });
         await _materials.UpdateStockAsync(dto.MaterialId, newQty);
 
+        _cache.Remove(CacheKeys.Materials.ById(dto.MaterialId));
+        _cache.Remove(CacheKeys.Materials.Movements(dto.MaterialId));
+        _cache.RemoveByPrefix(CacheKeys.Materials.OrgPrefix(material.OrgId));
+        _cache.Remove(CacheKeys.Materials.LowStock(material.OrgId));
+        _cache.Remove(CacheKeys.Materials.AllMovements(material.OrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(material.OrgId));
+
         var diffs = new Dictionary<string, object>
         {
             ["AvailableQty"] = new { Old = oldQty, New = newQty }
@@ -222,30 +265,51 @@ public class MaterialService : IMaterialService
 
     public async Task<IEnumerable<StockMovementResponseDto>> GetMovementsAsync(int materialId)
     {
-        var movements = await _materials.GetMovementsAsync(materialId);
-        return movements.Select(MaterialMapper.ToMovementResponse);
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Materials.Movements(materialId),
+            async () => (await _materials.GetMovementsAsync(materialId)).Select(MaterialMapper.ToMovementResponse).ToList(),
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding);
     }
 
     public async Task<IEnumerable<StockMovementResponseDto>> GetAllMovementsAsync(ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
-        var movements = await _materials.GetAllMovementsAsync(orgId);
-        return movements.Select(MaterialMapper.ToMovementResponse);
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Materials.AllMovements(orgId),
+            async () => (await _materials.GetAllMovementsAsync(orgId)).Select(MaterialMapper.ToMovementResponse).ToList(),
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding);
     }
 
     public async Task<IEnumerable<MaterialResponseDto>> GetLowStockAsync(ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
-        var items = await _materials.GetLowStockAsync(orgId);
-        return items.Select(MaterialMapper.ToResponse);
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Materials.LowStock(orgId),
+            async () => (await _materials.GetLowStockAsync(orgId)).Select(MaterialMapper.ToResponse).ToList(),
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding);
     }
 
     public async Task<(IEnumerable<MaterialRequestResponseDto> Items, int Total)> GetRequestsAsync(MaterialRequestFilterDto filter, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
-        var items = await _requests.GetByFilterAsync(orgId, filter);
-        var total = await _requests.GetCountAsync(orgId, filter);
-        return (items.Select(MaterialMapper.ToRequestResponse), total);
+        var filterHash = CacheFilterHelper.GetFilterHash(filter);
+        var cacheKey = CacheKeys.Materials.Requests(orgId, filterHash);
+
+        var cached = await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = (await _requests.GetByFilterAsync(orgId, filter)).Select(MaterialMapper.ToRequestResponse).ToList();
+                var total = await _requests.GetCountAsync(orgId, filter);
+                return (Items: items, Total: total);
+            },
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding);
+
+        return (cached.Items, cached.Total);
     }
 
     public async Task<MaterialRequestResponseDto> CreateRequestAsync(CreateMaterialRequestDto dto, ICurrentUserService currentUser)
@@ -266,6 +330,7 @@ public class MaterialService : IMaterialService
             RequestedBy = currentUser.UserId
         };
         var id = await _requests.CreateAsync(request);
+        _cache.RemoveByPrefix(CacheKeys.Materials.OrgPrefix(orgId));
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -304,6 +369,7 @@ public class MaterialService : IMaterialService
         var issuedDate = dto.Status == AppConstants.MaterialRequestStatus.Approved ? DateTime.UtcNow : (DateTime?)null;
 
         await _requests.UpdateStatusAsync(id, dto.Status, currentUser.UserId, dto.ReviewRemarks, issuedQty, issuedDate);
+        _cache.RemoveByPrefix(CacheKeys.Materials.OrgPrefix(req.OrgId));
 
         // If approved and issued, record outgoing stock movement automatically
         if (dto.Status == AppConstants.MaterialRequestStatus.Approved && issuedQty.HasValue && issuedQty.Value > 0)

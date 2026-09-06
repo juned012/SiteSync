@@ -74,13 +74,14 @@ public class CloudinaryService : ICloudinaryService
 
         var pureImageExtensions = new HashSet<string> { ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".svg" };
         var isPureImage = pureImageExtensions.Contains(ext);
+        var isPdf = ext == ".pdf";
 
         // 1. Perform smart, lossless/perceptual compression before upload
         var (compressedStream, detectedContentType, originalSize, compressedSize) = await _compressor.CompressAsync(file);
 
         using (compressedStream)
         {
-            if (isPureImage)
+            if (isPureImage || isPdf)
             {
                 var uploadParams = new ImageUploadParams
                 {
@@ -89,10 +90,14 @@ public class CloudinaryService : ICloudinaryService
                     UseFilename = true,
                     UniqueFilename = true,
                     Overwrite = false,
-                    AccessMode = "public",
-                    // Enable dynamic quality & format delivery optimization on Cloudinary CDN
-                    Transformation = new Transformation().Quality("auto:good").FetchFormat("auto")
+                    AccessMode = "public"
                 };
+
+                // Enable dynamic quality & format delivery optimization on Cloudinary CDN for pure images
+                if (isPureImage)
+                {
+                    uploadParams.Transformation = new Transformation().Quality("auto:good").FetchFormat("auto");
+                }
 
                 var uploadResult = await _cloudinary.UploadAsync(uploadParams);
                 if (uploadResult.Error != null)
@@ -103,11 +108,13 @@ public class CloudinaryService : ICloudinaryService
 
                 var finalUrl = uploadResult.SecureUrl?.AbsoluteUri ?? uploadResult.Url?.AbsoluteUri ?? string.Empty;
 
+                var contentType = ext == ".pdf" ? "application/pdf" : detectedContentType;
+
                 return new CloudinaryUploadResult(
                     finalUrl,
                     uploadResult.PublicId,
                     uploadResult.Bytes > 0 ? uploadResult.Bytes : compressedSize,
-                    detectedContentType,
+                    contentType,
                     uploadResult.Format ?? ext.TrimStart('.')
                 );
             }

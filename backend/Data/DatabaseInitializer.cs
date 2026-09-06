@@ -85,6 +85,10 @@ public static class DatabaseInitializer
                 appConn.Execute("CREATE INDEX IF NOT EXISTS IX_AuditLogs_Action ON AuditLogs(Action);");
                 appConn.Execute("CREATE INDEX IF NOT EXISTS IX_AuditLogs_OrgId_CreatedAt ON AuditLogs(OrgId, CreatedAt DESC);");
                 appConn.Execute("CREATE INDEX IF NOT EXISTS IX_Users_Phone ON Users(Phone) WHERE Phone IS NOT NULL AND Phone != '';");
+                appConn.Execute(@"
+                    UPDATE Users SET Email = LOWER(TRIM(Email)) WHERE Email IS NOT NULL AND Email <> '';
+                    CREATE UNIQUE INDEX IF NOT EXISTS UQ_Users_NormalizedEmail ON Users(LOWER(TRIM(Email))) WHERE Email IS NOT NULL AND Email <> '';
+                ");
             }
             catch { }
 

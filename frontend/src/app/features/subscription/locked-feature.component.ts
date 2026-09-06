@@ -8,7 +8,7 @@ import {
   computed,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { AuthService } from "../../core/services/auth.service";
 import { SubscriptionService } from "../../core/services/api/subscription.service";
 
@@ -39,6 +39,51 @@ export class LockedFeatureComponent implements OnInit {
   featureKey = signal<string>("feature");
 
   private readonly featureCatalog: Record<string, FeatureDetail> = {
+    tasks: {
+      key: "tasks",
+      name: "Tasks & Work Orders",
+      icon: "task_alt",
+      badge: "Basic, Professional & Enterprise",
+      minPlan: "Basic",
+      description:
+        "Assign daily construction tasks, track real-time field progress, manage work orders, and verify crew execution.",
+      benefits: [
+        "Create, prioritize, and assign daily work orders to crews and supervisors",
+        "Track live task completion rates with status boards and checklists",
+        "Manage subtasks, field deadlines, and supervisor sign-offs",
+        "Integrated linking with site progress reports and workforce turnout",
+      ],
+    },
+    attendance: {
+      key: "attendance",
+      name: "Attendance & Muster Roll",
+      icon: "fact_check",
+      badge: "Basic, Professional & Enterprise",
+      minPlan: "Basic",
+      description:
+        "Digital site muster roll call, biometric/shift check-in, overtime records, and daily turnout tracking for accurate wage computation.",
+      benefits: [
+        "Daily digital muster roll call with one-click bulk attendance marking",
+        "Shift hours, half-day tracking, and overtime hour computations",
+        "Real-time visibility into active on-site workforce headcount",
+        "Direct automated integration with labour payroll and disbursements",
+      ],
+    },
+    projects: {
+      key: "projects",
+      name: "Projects & Site Management",
+      icon: "construction",
+      badge: "Basic, Professional & Enterprise",
+      minPlan: "Basic",
+      description:
+        "Centralized multi-site operational control, phase milestones, client specifications, and workforce allocations.",
+      benefits: [
+        "Multi-project lifecycle setup, geo-location, and status tracking",
+        "Phase breakdown, milestone scheduling, and deliverables management",
+        "Site supervisor and labour crew workforce allocations",
+        "Unified site document repository and real-time activity stream",
+      ],
+    },
     reports: {
       key: "reports",
       name: "Daily Progress Reports (DPR)",
@@ -106,7 +151,7 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Basic, Professional & Enterprise",
       minPlan: "Basic",
       description:
-        "Automated wage computations, weekly muster payouts, wage slips, and contractor payment records.",
+        "Automated wage computations, weekly muster payouts, wage slips, advances, and contractor payment records.",
       benefits: [
         "Attendance-linked daily and overtime wage calculations",
         "Direct wage disbursement tracking with transaction proofs",
@@ -162,7 +207,8 @@ export class LockedFeatureComponent implements OnInit {
   };
 
   featureInfo = computed(() => {
-    const key = this.featureKey().toLowerCase().trim();
+    const rawKey = this.featureKey() || "feature";
+    const key = rawKey.toLowerCase().trim();
     return (
       this.featureCatalog[key] || {
         key,
@@ -171,20 +217,40 @@ export class LockedFeatureComponent implements OnInit {
         badge: "Premium Upgrade",
         minPlan: "Higher Tier",
         description:
-          "This specialized module is not included in your organization's current subscription tier.",
+          "This specialized module is not enabled in your organization's current subscription tier.",
         benefits: [
-          "Enhanced workflows and specialized site tooling",
+          "Enhanced operational workflows and specialized site tooling",
           "Automated cloud data synchronization and team access",
-          "Role-based permission integration",
-          "Priority operational support",
+          "Role-based permission integration and field controls",
+          "Priority operational performance and support",
         ],
       }
     );
   });
 
+  hasActiveSubscription = computed(() => {
+    const usage = this.subSvc.subUsage();
+    return (
+      !!usage &&
+      usage.status !== "NONE" &&
+      usage.status !== "EXPIRED" &&
+      usage.status !== "SUSPENDED" &&
+      !!(usage.planName || usage.planDisplayName)
+    );
+  });
+
   currentPlanName = computed(() => {
     const usage = this.subSvc.subUsage();
-    return usage?.planDisplayName || usage?.planName || "Free Trial";
+    if (!usage || usage.status === "NONE" || (!usage.planName && !usage.planDisplayName)) {
+      return "No Active Plan";
+    }
+    if (usage.status === "EXPIRED") {
+      return `${usage.planDisplayName || usage.planName} (Expired)`;
+    }
+    if (usage.status === "SUSPENDED") {
+      return `${usage.planDisplayName || usage.planName} (Suspended)`;
+    }
+    return usage.planDisplayName || usage.planName || "Free Trial";
   });
 
   ngOnInit(): void {

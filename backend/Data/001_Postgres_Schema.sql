@@ -1,4 +1,4 @@
-﻿-- ============================================================
+-- ============================================================
 --  SiteSync â€” Complete PostgreSQL Database Schema
 --  Multi-tenant SaaS for Construction Management
 -- ============================================================
@@ -374,6 +374,7 @@ CREATE INDEX IF NOT EXISTS IX_Organizations_Status ON Organizations(Status);
 CREATE INDEX IF NOT EXISTS IX_Users_OrgId ON Users(OrgId);
 CREATE INDEX IF NOT EXISTS IX_Users_Role ON Users(Role);
 CREATE INDEX IF NOT EXISTS IX_Users_Email ON Users(Email);
+CREATE UNIQUE INDEX IF NOT EXISTS UQ_Users_NormalizedEmail ON Users(LOWER(TRIM(Email))) WHERE Email IS NOT NULL AND Email <> '';
 CREATE INDEX IF NOT EXISTS IX_Users_EmployeeId ON Users(EmployeeId);
 
 CREATE INDEX IF NOT EXISTS IX_Projects_OrgId ON Projects(OrgId);

@@ -26,6 +26,13 @@ public class RequireFeatureAttribute : Attribute, IAsyncActionFilter
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
+        // Public/AllowAnonymous endpoints (e.g. file streaming/download) bypass organization subscription checks
+        if (context.ActionDescriptor.EndpointMetadata.OfType<Microsoft.AspNetCore.Authorization.IAllowAnonymous>().Any())
+        {
+            await next();
+            return;
+        }
+
         var currentUser = context.HttpContext.RequestServices.GetRequiredService<ICurrentUserService>();
 
         // Super Admin platform owner bypasses company subscription gating

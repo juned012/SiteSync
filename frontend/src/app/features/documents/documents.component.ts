@@ -302,6 +302,10 @@ export class DocumentsComponent implements OnInit {
 
   getAssetViewUrl(d: DocumentResponseDto | null | undefined): string {
     if (!d) return '';
+    // For images, serve directly from high-speed Cloudinary CDN URL
+    if (this.isImage(d) && d.fileUrl && (d.fileUrl.startsWith('http://') || d.fileUrl.startsWith('https://'))) {
+      return d.fileUrl;
+    }
     return this.docSvc.getFileUrl(d.id);
   }
 
@@ -320,6 +324,12 @@ export class DocumentsComponent implements OnInit {
       e.preventDefault();
     }
     if (!d) return;
+    // For images, open direct secure Cloudinary CDN asset
+    if (this.isImage(d) && d.fileUrl && (d.fileUrl.startsWith('http://') || d.fileUrl.startsWith('https://'))) {
+      window.open(d.fileUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    // For PDFs, CAD drawings, blueprints & raw documents, open via environment-aware backend streaming proxy
     const url = this.docSvc.getFileUrl(d.id);
     window.open(url, '_blank', 'noopener,noreferrer');
   }

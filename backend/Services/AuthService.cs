@@ -1,5 +1,7 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
+using SiteSync.API.Common.Validation;
 using SiteSync.API.DTOs.Auth;
 using SiteSync.API.Models;
 using SiteSync.API.Repositories.Interfaces;
@@ -24,12 +26,16 @@ public class AuthService : IAuthService
     private readonly IAuditLogRepository _audit;
     private readonly IJwtTokenService _jwt;
     private readonly IPasswordService _password;
+    private readonly ICacheService _cache;
+    private readonly IEmailValidationService _emailValidator;
 
     public AuthService(IUserRepository users, IOrganizationRepository orgs, ISubscriptionRepository subs,
                        INotificationRepository notifications, IAuditLogRepository audit,
-                       IJwtTokenService jwt, IPasswordService password)
+                       IJwtTokenService jwt, IPasswordService password, ICacheService cache,
+                       IEmailValidationService emailValidator)
     {
-        _users = users; _orgs = orgs; _subs = subs; _notifications = notifications; _audit = audit; _jwt = jwt; _password = password;
+        _users = users; _orgs = orgs; _subs = subs; _notifications = notifications; _audit = audit; _jwt = jwt; _password = password; _cache = cache;
+        _emailValidator = emailValidator;
     }
 
     public async Task<LoginResponseDto> LoginAsync(LoginRequestDto dto)
@@ -117,18 +123,17 @@ public class AuthService : IAuthService
     {
         PasswordPolicy.Enforce(dto.Password);
 
+        // Validate and normalize email via centralized pipeline (format, disposable, MX/DNS, and uniqueness)
+        var normalizedEmail = await _emailValidator.ValidateAndNormalizeAsync(dto.Email, isRequired: true);
+
         // Normalize and validate international phone number (defaults to India +91 if dial code omitted)
         var normalizedPhone = PhoneNumberValidator.NormalizeAndValidate(dto.Phone);
-
-        // Validate email uniqueness
-        if (await _users.EmailExistsAsync(dto.Email))
-            throw new ConflictException("An account with this email address already exists.");
 
         // Validate phone uniqueness
         if (await _users.PhoneExistsAsync(normalizedPhone))
             throw new ConflictException("An account with this phone number already exists.");
 
-        var username = dto.Email.Split('@')[0].ToLower().Replace(".", "").Replace("+", "");
+        var username = normalizedEmail.Split('@')[0].ToLowerInvariant().Replace(".", "").Replace("+", "");
         if (await _users.UsernameExistsAsync(username))
             username += new Random().Next(100, 999);
 
@@ -136,7 +141,7 @@ public class AuthService : IAuthService
         var org = new Organization
         {
             Name = dto.CompanyName,
-            Email = dto.Email,
+            Email = normalizedEmail,
             Phone = normalizedPhone,
             Address = dto.BusinessAddress,
             City = dto.City,
@@ -151,7 +156,7 @@ public class AuthService : IAuthService
         {
             OrgId = orgId,
             Username = username,
-            Email = dto.Email,
+            Email = normalizedEmail,
             Phone = normalizedPhone,
             PasswordHash = _password.Hash(dto.Password),
             FullName = dto.FullName,
@@ -211,6 +216,9 @@ public class AuthService : IAuthService
             ReferenceId = userId
         });
 
+        // Invalidate SuperAdmin dashboard
+        _cache.Remove(CacheKeys.Dashboard.SuperAdmin);
+
         var token = _jwt.GenerateToken(userId, orgId, username, AppConstants.Roles.Admin, dto.FullName);
 
         return new LoginResponseDto
@@ -234,6 +242,8 @@ public class AuthService : IAuthService
 
         await _users.UpdatePasswordAsync(userId, _password.Hash(dto.NewPassword), false);
 
+        _cache.Remove(CacheKeys.Users.ById(userId));
+
         await _audit.CreateAsync(new AuditLog
         {
             OrgId = user.OrgId, UserId = userId,
@@ -251,6 +261,8 @@ public class AuthService : IAuthService
 
         var target = await _users.GetByIdAsync(targetUserId) ?? throw new NotFoundException("User", targetUserId);
         await _users.UpdatePasswordAsync(targetUserId, _password.Hash(newPassword), forceChange);
+
+        _cache.Remove(CacheKeys.Users.ById(targetUserId));
 
         await _audit.CreateAsync(new AuditLog
         {

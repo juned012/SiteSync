@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.DTOs.Documents;
 using SiteSync.API.Mappers;
 using SiteSync.API.Models;
@@ -25,6 +26,7 @@ public class DocumentService : IDocumentService
     private readonly IProjectRepository _projects;
     private readonly IOrganizationRepository _organizations;
     private readonly ISubscriptionEnforcementService _enforcement;
+    private readonly ICacheService _cache;
 
     public DocumentService(
         IDocumentRepository documents,
@@ -32,7 +34,8 @@ public class DocumentService : IDocumentService
         ICloudinaryService cloudinary,
         IProjectRepository projects,
         IOrganizationRepository organizations,
-        ISubscriptionEnforcementService enforcement)
+        ISubscriptionEnforcementService enforcement,
+        ICacheService cache)
     {
         _documents = documents;
         _audit = audit;
@@ -40,6 +43,7 @@ public class DocumentService : IDocumentService
         _projects = projects;
         _organizations = organizations;
         _enforcement = enforcement;
+        _cache = cache;
     }
 
     public async Task<(IEnumerable<DocumentResponseDto> Items, int Total)> GetAllAsync(DocumentFilterDto filter, ICurrentUserService currentUser)
@@ -51,15 +55,35 @@ public class DocumentService : IDocumentService
             if (p != null) orgId = p.OrgId;
         }
 
-        var items = await _documents.GetByFilterAsync(orgId, filter);
-        var total = await _documents.GetCountAsync(orgId, filter);
-        return (items.Select(DocumentMapper.ToResponse), total);
+        var cacheKey = CacheKeys.Documents.List(orgId, CacheFilterHelper.ComputeHash(filter));
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = await _documents.GetByFilterAsync(orgId, filter);
+                var total = await _documents.GetCountAsync(orgId, filter);
+                return (items.Select(DocumentMapper.ToResponse), total);
+            },
+            CacheDurations.Documents,
+            CacheDurations.DocumentsSliding
+        );
     }
 
     public async Task<DocumentResponseDto> GetByIdAsync(int id)
     {
-        var doc = await _documents.GetByIdAsync(id) ?? throw new NotFoundException("Document", id);
-        return DocumentMapper.ToResponse(doc);
+        var cacheKey = CacheKeys.Documents.ById(id);
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var doc = await _documents.GetByIdAsync(id) ?? throw new NotFoundException("Document", id);
+                return DocumentMapper.ToResponse(doc);
+            },
+            CacheDurations.Documents,
+            CacheDurations.DocumentsSliding
+        );
     }
 
     public async Task<DocumentResponseDto> UploadAsync(IFormFile file, int? projectId, string? category,
@@ -117,6 +141,10 @@ public class DocumentService : IDocumentService
         };
 
         var id = await _documents.CreateAsync(document);
+
+        // Invalidate document metadata lists and subscription storage quota usage cache
+        _cache.RemoveByPrefix(CacheKeys.Documents.OrgPrefix(orgId));
+        _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(orgId));
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -224,6 +252,15 @@ public class DocumentService : IDocumentService
                 )
             });
         }
+
         await _documents.DeleteAsync(id);
+
+        if (doc != null)
+        {
+            _cache.Remove(CacheKeys.Documents.ById(id));
+            _cache.RemoveByPrefix(CacheKeys.Documents.OrgPrefix(doc.OrgId));
+            _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(doc.OrgId));
+        }
     }
 }
+

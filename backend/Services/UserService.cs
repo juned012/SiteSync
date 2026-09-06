@@ -1,6 +1,8 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.Common.Security;
+using SiteSync.API.Common.Validation;
 using SiteSync.API.DTOs.Users;
 using SiteSync.API.Mappers;
 using SiteSync.API.Models;
@@ -26,6 +28,8 @@ public class UserService : IUserService
     private readonly IAuditLogRepository _audit;
     private readonly IPasswordService _password;
     private readonly ISubscriptionEnforcementService _enforcement;
+    private readonly ICacheService _cache;
+    private readonly IEmailValidationService _emailValidator;
 
     public UserService(
         IUserRepository users,
@@ -33,7 +37,9 @@ public class UserService : IUserService
         INotificationRepository notifications,
         IAuditLogRepository audit,
         IPasswordService password,
-        ISubscriptionEnforcementService enforcement)
+        ISubscriptionEnforcementService enforcement,
+        ICacheService cache,
+        IEmailValidationService emailValidator)
     {
         _users = users;
         _projects = projects;
@@ -41,11 +47,19 @@ public class UserService : IUserService
         _audit = audit;
         _password = password;
         _enforcement = enforcement;
+        _cache = cache;
+        _emailValidator = emailValidator;
     }
 
     public async Task<UserResponseDto> GetByIdAsync(int id, ICurrentUserService currentUser)
     {
-        var user = await _users.GetByIdAsync(id) ?? throw new NotFoundException("User", id);
+        var cacheKey = CacheKeys.Users.ById(id);
+        var user = await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () => await _users.GetByIdAsync(id),
+            CacheDurations.Users,
+            CacheDurations.UsersSliding) ?? throw new NotFoundException("User", id);
+
         ResourceGuard.EnsureOrgAccess(user.OrgId, currentUser, "user");
 
         var assigned = (await _projects.GetByUserAssignmentAsync(id)).ToList();
@@ -58,18 +72,31 @@ public class UserService : IUserService
         if (!currentUser.IsSuperAdmin)
             filter.OrgId = currentUser.OrgId;
 
-        var items = (await _users.GetAllAsync(filter)).ToList();
-        var total = await _users.GetCountAsync(filter);
-        var userDtos = items.Select(u => UserMapper.ToResponse(u)).ToList();
+        var orgId = filter.OrgId ?? currentUser.OrgId ?? 0;
+        var filterHash = CacheFilterHelper.GetFilterHash(filter);
+        var cacheKey = CacheKeys.Users.List(orgId, filterHash);
 
-        foreach (var u in userDtos)
-        {
-            var assigned = (await _projects.GetByUserAssignmentAsync(u.Id)).ToList();
-            u.AssignedProjects = assigned.Select(p => p.Name).ToList();
-            u.AssignedProjectIds = assigned.Select(p => p.Id).ToList();
-        }
+        var cached = await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = (await _users.GetAllAsync(filter)).ToList();
+                var total = await _users.GetCountAsync(filter);
+                var userDtos = items.Select(u => UserMapper.ToResponse(u)).ToList();
 
-        return (userDtos, total);
+                foreach (var u in userDtos)
+                {
+                    var assigned = (await _projects.GetByUserAssignmentAsync(u.Id)).ToList();
+                    u.AssignedProjects = assigned.Select(p => p.Name).ToList();
+                    u.AssignedProjectIds = assigned.Select(p => p.Id).ToList();
+                }
+
+                return (Items: userDtos, Total: total);
+            },
+            CacheDurations.Users,
+            CacheDurations.UsersSliding);
+
+        return (cached.Items, cached.Total);
     }
 
     public async Task<UserResponseDto> CreateUserAsync(CreateUserDto dto, ICurrentUserService currentUser)
@@ -91,8 +118,10 @@ public class UserService : IUserService
         if (await _users.UsernameExistsAsync(dto.Username))
             throw new ConflictException($"Username '{dto.Username}' is already taken.");
 
-        if (!string.IsNullOrWhiteSpace(dto.Email) && await _users.EmailExistsAsync(dto.Email))
-            throw new ConflictException($"Email '{dto.Email}' is already registered.");
+        // Centralized email validation pipeline (trim, lowercase, RFC regex, disposable blocklist, DNS MX, database uniqueness)
+        var isLabourRole = string.Equals(dto.Role?.Trim(), AppConstants.Roles.Labour, StringComparison.OrdinalIgnoreCase);
+        var normalizedEmail = await _emailValidator.ValidateAndNormalizeAsync(dto.Email, isRequired: !isLabourRole);
+        dto.Email = string.IsNullOrWhiteSpace(normalizedEmail) ? null : normalizedEmail;
 
         // Normalize and validate phone if provided, and check uniqueness
         if (!string.IsNullOrWhiteSpace(dto.Phone))
@@ -158,6 +187,13 @@ public class UserService : IUserService
             ReferenceId = userId
         });
 
+        if (orgId.HasValue)
+        {
+            _cache.RemoveByPrefix(CacheKeys.Users.OrgPrefix(orgId.Value));
+            _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(orgId.Value));
+            _cache.Remove(CacheKeys.Dashboard.Admin(orgId.Value));
+        }
+
         var created = await _users.GetByIdAsync(userId);
         var assignedProjects = (await _projects.GetByUserAssignmentAsync(userId)).ToList();
         return UserMapper.ToResponse(created!, assignedProjects);
@@ -194,11 +230,24 @@ public class UserService : IUserService
             }
         }
 
-        // Enforce email uniqueness check if email was updated
-        if (!string.IsNullOrWhiteSpace(dto.Email) && !string.Equals(user.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
+        // Determine role of target user (either updated role or existing role)
+        var targetRole = !string.IsNullOrWhiteSpace(dto.Role) ? dto.Role.Trim().ToUpperInvariant() : user.Role;
+        var isLabour = string.Equals(targetRole, AppConstants.Roles.Labour, StringComparison.OrdinalIgnoreCase);
+
+        // Enforce centralized email validation, normalization, and uniqueness check if email was provided
+        string normalizedEmail = user.Email ?? "";
+        if (dto.Email != null)
         {
-            if (await _users.EmailExistsAsync(dto.Email, excludeUserId: id))
-                throw new ConflictException($"Email '{dto.Email}' is already registered to another user.");
+            if (string.IsNullOrWhiteSpace(dto.Email))
+            {
+                if (!isLabour)
+                    throw new BadRequestException("Email address is required for non-labour accounts.");
+                normalizedEmail = "";
+            }
+            else
+            {
+                normalizedEmail = await _emailValidator.ValidateAndNormalizeAsync(dto.Email, isRequired: !isLabour, excludeUserId: id);
+            }
         }
 
         // Normalize and validate phone if provided, and check uniqueness
@@ -223,7 +272,7 @@ public class UserService : IUserService
             AuditPayloadBuilder.AddDiffIfChanged(diffs, "Username", user.Username, dto.Username.Trim());
         }
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "FullName", user.FullName, dto.FullName);
-        AuditPayloadBuilder.AddDiffIfChanged(diffs, "Email", user.Email, dto.Email);
+        AuditPayloadBuilder.AddDiffIfChanged(diffs, "Email", user.Email, normalizedEmail);
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Phone", user.Phone, normalizedPhone);
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Skill", user.Skill, dto.Skill);
 
@@ -248,10 +297,9 @@ public class UserService : IUserService
                 if (user.Role == AppConstants.Roles.Admin && !currentUser.IsSuperAdmin)
                     throw new ForbiddenException("Only Super Admins can modify Admin roles.");
 
-                if (currentUser.IsManager && (user.Role == AppConstants.Roles.Manager || user.Role == AppConstants.Roles.Admin))
-                    throw new ForbiddenException("Managers cannot modify roles of other Managers or Admins.");
-
+                // Validate hierarchy for new role
                 RoleHierarchyValidator.ValidateCanAssignRole(normalizedRole, currentUser);
+
                 AuditPayloadBuilder.AddDiffIfChanged(diffs, "Role", user.Role, normalizedRole);
                 user.Role = normalizedRole;
             }
@@ -261,54 +309,59 @@ public class UserService : IUserService
         {
             AuditPayloadBuilder.AddDiffIfChanged(diffs, "DailyWage", user.DailyWage, dto.DailyWage);
             AuditPayloadBuilder.AddDiffIfChanged(diffs, "IsActive", user.IsActive, dto.IsActive);
+            user.DailyWage = dto.DailyWage;
+            user.IsActive = dto.IsActive;
         }
 
-        if (!string.IsNullOrWhiteSpace(dto.Username) && id == currentUser.UserId)
-        {
-            user.Username = dto.Username.Trim();
-        }
-
+        if (!string.IsNullOrWhiteSpace(dto.Username)) user.Username = dto.Username.Trim();
         user.FullName = dto.FullName;
-        user.Email = dto.Email ?? "";
+        user.Email = normalizedEmail;
         user.Phone = normalizedPhone;
         user.Skill = dto.Skill;
-        user.Address = dto.Address ?? user.Address;
-        user.City = dto.City ?? user.City;
+        if (dto.Address != null) user.Address = dto.Address;
+        if (dto.City != null) user.City = dto.City;
         user.State = dto.State ?? user.State;
         user.EmergencyContact = dto.EmergencyContact ?? user.EmergencyContact;
 
-        // Only Manager, Admin, or SuperAdmin can alter wage, activation status, and site assignments
-        if (isManagerOrAbove)
+        // Sync project assignments if provided
+        if (dto.AssignedProjectIds != null)
         {
-            user.DailyWage = dto.DailyWage;
-            user.IsActive = dto.IsActive;
+            if (!currentUser.IsManager && !currentUser.IsAdmin && !currentUser.IsSuperAdmin)
+                throw new ForbiddenException("Only Managers, Admins, or Super Admins can update project assignments.");
 
-            if (dto.AssignedProjectIds != null)
+            var currentAssignments = await _projects.GetByUserAssignmentAsync(id);
+            var currentIds = currentAssignments.Select(p => p.Id).ToHashSet();
+            var targetIds = dto.AssignedProjectIds.Where(p => p > 0).ToHashSet();
+
+            if (!currentIds.SetEquals(targetIds))
             {
-                var currentAssigned = (await _projects.GetByUserAssignmentAsync(id)).ToList();
-                var currentIds = currentAssigned.Select(p => p.Id).ToHashSet();
-                var targetIds = dto.AssignedProjectIds.Where(p => p > 0).ToHashSet();
+                diffs["AssignedProjectIds"] = new { Old = currentIds.ToList(), New = targetIds.ToList() };
+            }
 
-                if (!currentIds.SetEquals(targetIds))
-                {
-                    diffs["AssignedProjectIds"] = new { Old = currentIds.ToList(), New = targetIds.ToList() };
-                }
+            // Unassign removed projects
+            foreach (var removeId in currentIds.Where(pid => !targetIds.Contains(pid)))
+            {
+                await _projects.UnassignUserAsync(removeId, id);
+            }
 
-                // Unassign removed projects
-                foreach (var removeId in currentIds.Where(pid => !targetIds.Contains(pid)))
-                {
-                    await _projects.UnassignUserAsync(removeId, id);
-                }
-
-                // Assign new projects
-                foreach (var addId in targetIds.Where(pid => !currentIds.Contains(pid)))
-                {
-                    await _projects.AssignUserAsync(addId, id);
-                }
+            // Assign new projects
+            foreach (var addId in targetIds.Where(pid => !currentIds.Contains(pid)))
+            {
+                await _projects.AssignUserAsync(addId, id);
             }
         }
 
         await _users.UpdateAsync(user);
+
+        _cache.Remove(CacheKeys.Users.ById(id));
+        if (user.OrgId.HasValue)
+        {
+            _cache.RemoveByPrefix(CacheKeys.Users.OrgPrefix(user.OrgId.Value));
+            _cache.Remove(CacheKeys.Dashboard.Admin(user.OrgId.Value));
+            _cache.Remove(CacheKeys.Dashboard.Manager(user.OrgId.Value, id));
+            _cache.Remove(CacheKeys.Dashboard.Supervisor(user.OrgId.Value, id));
+        }
+        _cache.Remove(CacheKeys.Dashboard.Labour(id));
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -332,6 +385,14 @@ public class UserService : IUserService
 
         var oldStatus = user.IsActive;
         await _users.UpdateStatusAsync(id, isActive);
+
+        _cache.Remove(CacheKeys.Users.ById(id));
+        if (user.OrgId.HasValue)
+        {
+            _cache.RemoveByPrefix(CacheKeys.Users.OrgPrefix(user.OrgId.Value));
+            _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(user.OrgId.Value));
+            _cache.Remove(CacheKeys.Dashboard.Admin(user.OrgId.Value));
+        }
 
         var diffs = new Dictionary<string, object>
         {
@@ -361,6 +422,17 @@ public class UserService : IUserService
             throw new ForbiddenException("Only Super Admins can delete Super Admin accounts.");
 
         await _users.DeleteAsync(id);
+
+        _cache.Remove(CacheKeys.Users.ById(id));
+        if (user.OrgId.HasValue)
+        {
+            _cache.RemoveByPrefix(CacheKeys.Users.OrgPrefix(user.OrgId.Value));
+            _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(user.OrgId.Value));
+            _cache.Remove(CacheKeys.Dashboard.Admin(user.OrgId.Value));
+            _cache.Remove(CacheKeys.Dashboard.Manager(user.OrgId.Value, id));
+            _cache.Remove(CacheKeys.Dashboard.Supervisor(user.OrgId.Value, id));
+        }
+        _cache.Remove(CacheKeys.Dashboard.Labour(id));
 
         await _audit.CreateAsync(new AuditLog
         {

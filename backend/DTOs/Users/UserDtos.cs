@@ -10,7 +10,7 @@ public class CreateUserDto
     [Required, MaxLength(100)]
     public string Username { get; set; } = string.Empty;
 
-    [EmailAddress, MaxLength(200)]
+    [MaxLength(200)]
     public string? Email { get; set; }
 
     [MaxLength(50)]
@@ -68,7 +68,7 @@ public class UpdateUserDto
     /// <summary>Role to assign (Admin/Manager only). Null means no change.</summary>
     public string? Role { get; set; }
 
-    [EmailAddress, MaxLength(200)]
+    [MaxLength(200)]
     public string? Email { get; set; }
 
     [MaxLength(50)]

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.DTOs.Subscriptions;
 using SiteSync.API.Models;
 using SiteSync.API.Repositories.Interfaces;
@@ -44,15 +45,22 @@ public interface ISubscriptionEnforcementService
 public class SubscriptionEnforcementService : ISubscriptionEnforcementService
 {
     private readonly ISubscriptionRepository _subs;
+    private readonly ICacheService _cache;
 
-    public SubscriptionEnforcementService(ISubscriptionRepository subs)
+    public SubscriptionEnforcementService(ISubscriptionRepository subs, ICacheService cache)
     {
         _subs = subs;
+        _cache = cache;
     }
 
     public async Task<Subscription> EnforceActiveSubscriptionAsync(int orgId)
     {
-        var sub = await _subs.GetActiveByOrgIdAsync(orgId);
+        var sub = await _cache.GetOrCreateAsync<Subscription?>(
+            CacheKeys.Subscriptions.ActiveByOrg(orgId),
+            async () => await _subs.GetActiveByOrgIdAsync(orgId),
+            CacheDurations.ActiveSubscription,
+            CacheDurations.ActiveSubscriptionSliding);
+
         if (sub == null)
         {
             var latest = await _subs.GetByOrgIdAsync(orgId);
@@ -65,12 +73,23 @@ public class SubscriptionEnforcementService : ISubscriptionEnforcementService
 
     public async Task<Subscription?> GetActiveOrLatestSubscriptionAsync(int orgId)
     {
-        return await _subs.GetActiveByOrgIdAsync(orgId) ?? await _subs.GetByOrgIdAsync(orgId);
+        var active = await _cache.GetOrCreateAsync<Subscription?>(
+            CacheKeys.Subscriptions.ActiveByOrg(orgId),
+            async () => await _subs.GetActiveByOrgIdAsync(orgId),
+            CacheDurations.ActiveSubscription,
+            CacheDurations.ActiveSubscriptionSliding);
+
+        return active ?? await _subs.GetByOrgIdAsync(orgId);
     }
 
     public async Task<bool> HasActiveSubscriptionAsync(int orgId)
     {
-        var sub = await _subs.GetActiveByOrgIdAsync(orgId);
+        var sub = await _cache.GetOrCreateAsync<Subscription?>(
+            CacheKeys.Subscriptions.ActiveByOrg(orgId),
+            async () => await _subs.GetActiveByOrgIdAsync(orgId),
+            CacheDurations.ActiveSubscription,
+            CacheDurations.ActiveSubscriptionSliding);
+
         return sub != null;
     }
 
@@ -160,68 +179,75 @@ public class SubscriptionEnforcementService : ISubscriptionEnforcementService
 
     public async Task<SubscriptionUsageDto> GetUsageWithLimitsAsync(int orgId)
     {
-        var sub = await _subs.GetActiveByOrgIdAsync(orgId)
-            ?? await _subs.GetByOrgIdAsync(orgId); // fall back to most recent for display
-
-        var currentProjects = await _subs.GetProjectCountByOrgAsync(orgId);
-        var currentEmployees = await _subs.GetActiveUserCountByOrgAsync(orgId);
-        var currentStorageBytes = await _subs.GetTotalStorageBytesByOrgAsync(orgId);
-
-        if (sub == null)
-        {
-            return new SubscriptionUsageDto
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Subscriptions.UsageByOrg(orgId),
+            async () =>
             {
-                OrgId = orgId,
-                Status = "NONE",
-                CurrentProjects = currentProjects,
-                CurrentEmployees = currentEmployees,
-                CurrentStorageBytes = currentStorageBytes,
-                MaxProjects = 0,
-                MaxEmployees = 0,
-                MaxStorageMB = 0
-            };
-        }
+                var sub = await _subs.GetActiveByOrgIdAsync(orgId)
+                    ?? await _subs.GetByOrgIdAsync(orgId); // fall back to most recent for display
 
-        // Calculate effective status and real-time days remaining
-        var effectiveStatus = sub.EffectiveStatus;
-        int daysRemaining = -1;
-        var today = DateTime.UtcNow.Date;
-        if (effectiveStatus == AppConstants.SubscriptionStatus.Trial && sub.TrialEndsAt.HasValue)
-            daysRemaining = Math.Max(0, (int)(sub.TrialEndsAt.Value.Date - today).TotalDays);
-        else if (effectiveStatus == AppConstants.SubscriptionStatus.Active && sub.EndDate.HasValue)
-            daysRemaining = Math.Max(0, (int)(sub.EndDate.Value.Date - today).TotalDays);
-        else
-            daysRemaining = 0;
+                var currentProjects = await _subs.GetProjectCountByOrgAsync(orgId);
+                var currentEmployees = await _subs.GetActiveUserCountByOrgAsync(orgId);
+                var currentStorageBytes = await _subs.GetTotalStorageBytesByOrgAsync(orgId);
 
-        var hasUsedTrial = await _subs.HasOrgEverUsedTrialAsync(orgId);
+                if (sub == null)
+                {
+                    return new SubscriptionUsageDto
+                    {
+                        OrgId = orgId,
+                        Status = "NONE",
+                        CurrentProjects = currentProjects,
+                        CurrentEmployees = currentEmployees,
+                        CurrentStorageBytes = currentStorageBytes,
+                        MaxProjects = 0,
+                        MaxEmployees = 0,
+                        MaxStorageMB = 0
+                    };
+                }
 
-        return new SubscriptionUsageDto
-        {
-            OrgId = orgId,
-            PlanId = sub.PlanId,
-            PlanName = sub.PlanName,
-            PlanDisplayName = sub.PlanDisplayName,
-            Status = effectiveStatus,
-            StartDate = sub.StartDate,
-            EndDate = sub.EndDate,
-            TrialEndsAt = sub.TrialEndsAt,
-            ScheduledDowngradePlanId = sub.ScheduledDowngradePlanId,
-            ScheduledDowngradePlanName = sub.ScheduledDowngradePlanName,
-            ScheduledDowngradePlanDisplayName = sub.ScheduledDowngradePlanDisplayName,
-            ScheduledDowngradeAt = sub.ScheduledDowngradeAt,
-            HasUsedTrial = hasUsedTrial,
-            IsTrialEligible = !hasUsedTrial,
-            MaxProjects = sub.PlanMaxProjects ?? 0,
-            MaxEmployees = sub.PlanMaxEmployees ?? 0,
-            MaxStorageMB = sub.PlanMaxStorageMB ?? 0,
-            Features = sub.PlanFeatures,
-            PriceMonthly = sub.PlanPriceMonthly ?? 0,
-            PriceYearly = sub.PlanPriceYearly ?? 0,
-            BillingCycle = "MONTHLY",
-            CurrentProjects = currentProjects,
-            CurrentEmployees = currentEmployees,
-            CurrentStorageBytes = currentStorageBytes,
-            DaysRemaining = daysRemaining
-        };
+                // Calculate effective status and real-time days remaining
+                var effectiveStatus = sub.EffectiveStatus;
+                int daysRemaining = -1;
+                var today = DateTime.UtcNow.Date;
+                if (effectiveStatus == AppConstants.SubscriptionStatus.Trial && sub.TrialEndsAt.HasValue)
+                    daysRemaining = Math.Max(0, (int)(sub.TrialEndsAt.Value.Date - today).TotalDays);
+                else if (effectiveStatus == AppConstants.SubscriptionStatus.Active && sub.EndDate.HasValue)
+                    daysRemaining = Math.Max(0, (int)(sub.EndDate.Value.Date - today).TotalDays);
+                else
+                    daysRemaining = 0;
+
+                var hasUsedTrial = await _subs.HasOrgEverUsedTrialAsync(orgId);
+
+                return new SubscriptionUsageDto
+                {
+                    OrgId = orgId,
+                    PlanId = sub.PlanId,
+                    PlanName = sub.PlanName,
+                    PlanDisplayName = sub.PlanDisplayName,
+                    Status = effectiveStatus,
+                    StartDate = sub.StartDate,
+                    EndDate = sub.EndDate,
+                    TrialEndsAt = sub.TrialEndsAt,
+                    ScheduledDowngradePlanId = sub.ScheduledDowngradePlanId,
+                    ScheduledDowngradePlanName = sub.ScheduledDowngradePlanName,
+                    ScheduledDowngradePlanDisplayName = sub.ScheduledDowngradePlanDisplayName,
+                    ScheduledDowngradeAt = sub.ScheduledDowngradeAt,
+                    HasUsedTrial = hasUsedTrial,
+                    IsTrialEligible = !hasUsedTrial,
+                    MaxProjects = sub.PlanMaxProjects ?? 0,
+                    MaxEmployees = sub.PlanMaxEmployees ?? 0,
+                    MaxStorageMB = sub.PlanMaxStorageMB ?? 0,
+                    Features = sub.PlanFeatures,
+                    PriceMonthly = sub.PlanPriceMonthly ?? 0,
+                    PriceYearly = sub.PlanPriceYearly ?? 0,
+                    BillingCycle = "MONTHLY",
+                    CurrentProjects = currentProjects,
+                    CurrentEmployees = currentEmployees,
+                    CurrentStorageBytes = currentStorageBytes,
+                    DaysRemaining = daysRemaining
+                };
+            },
+            CacheDurations.SubscriptionUsage,
+            CacheDurations.SubscriptionUsageSliding);
     }
 }

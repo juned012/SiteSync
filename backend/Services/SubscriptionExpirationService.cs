@@ -1,3 +1,4 @@
+using SiteSync.API.Common.Caching;
 using SiteSync.API.Repositories.Interfaces;
 
 namespace SiteSync.API.Services;
@@ -12,14 +13,17 @@ namespace SiteSync.API.Services;
 public class SubscriptionExpirationService : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
+    private readonly ICacheService _cache;
     private readonly ILogger<SubscriptionExpirationService> _logger;
     private readonly TimeSpan _interval = TimeSpan.FromHours(6);
 
     public SubscriptionExpirationService(
         IServiceProvider serviceProvider,
+        ICacheService cache,
         ILogger<SubscriptionExpirationService> logger)
     {
         _serviceProvider = serviceProvider;
+        _cache = cache;
         _logger = logger;
     }
 
@@ -56,6 +60,10 @@ public class SubscriptionExpirationService : BackgroundService
         if (expiredCount > 0)
         {
             _logger.LogInformation("[SubscriptionExpiry] Automatically expired {Count} overdue subscription(s).", expiredCount);
+
+            // Invalidate all cached subscription data and dashboard metrics so UI and enforcement reflect the expired status immediately
+            _cache.RemoveByPrefix(CacheKeys.Subscriptions.GlobalPrefix);
+            _cache.RemoveByPrefix(CacheKeys.Dashboard.Prefix);
 
             try
             {

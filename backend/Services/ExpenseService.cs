@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.Common.Security;
 using SiteSync.API.DTOs.Expenses;
 using SiteSync.API.Mappers;
@@ -23,28 +24,48 @@ public class ExpenseService : IExpenseService
     private readonly IExpenseRepository _expenses;
     private readonly IAuditLogRepository _audit;
     private readonly ISubscriptionEnforcementService _enforcement;
+    private readonly ICacheService _cache;
 
     public ExpenseService(
         IExpenseRepository expenses,
         IAuditLogRepository audit,
-        ISubscriptionEnforcementService enforcement)
+        ISubscriptionEnforcementService enforcement,
+        ICacheService cache)
     {
         _expenses = expenses;
         _audit = audit;
         _enforcement = enforcement;
+        _cache = cache;
     }
 
     public async Task<(IEnumerable<ExpenseResponseDto> Items, int Total)> GetAllAsync(ExpenseFilterDto filter, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
-        var items = await _expenses.GetByFilterAsync(orgId, filter);
-        var total = await _expenses.GetCountAsync(orgId, filter);
-        return (items.Select(ExpenseMapper.ToResponse), total);
+        var cacheKey = CacheKeys.Expenses.List(orgId, CacheFilterHelper.ComputeHash(filter));
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = await _expenses.GetByFilterAsync(orgId, filter);
+                var total = await _expenses.GetCountAsync(orgId, filter);
+                return (items.Select(ExpenseMapper.ToResponse), total);
+            },
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding
+        );
     }
 
     public async Task<ExpenseResponseDto> GetByIdAsync(int id, ICurrentUserService currentUser)
     {
-        var expense = await _expenses.GetByIdAsync(id) ?? throw new NotFoundException("Expense", id);
+        var cacheKey = CacheKeys.Expenses.ById(id);
+        var expense = await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () => await _expenses.GetByIdAsync(id),
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding
+        ) ?? throw new NotFoundException("Expense", id);
+
         ResourceGuard.EnsureOrgAccess(expense.OrgId, currentUser, "expense");
 
         return ExpenseMapper.ToResponse(expense);
@@ -73,6 +94,10 @@ public class ExpenseService : IExpenseService
         };
 
         var id = await _expenses.CreateAsync(expense);
+
+        // Invalidate expense list & summary caches and admin dashboard
+        _cache.RemoveByPrefix(CacheKeys.Expenses.OrgPrefix(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -120,6 +145,11 @@ public class ExpenseService : IExpenseService
 
         await _expenses.UpdateAsync(expense);
 
+        // Invalidate cache
+        _cache.Remove(CacheKeys.Expenses.ById(id));
+        _cache.RemoveByPrefix(CacheKeys.Expenses.OrgPrefix(expense.OrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(expense.OrgId));
+
         await _audit.CreateAsync(new AuditLog
         {
             OrgId = currentUser.OrgId ?? expense.OrgId,
@@ -147,6 +177,11 @@ public class ExpenseService : IExpenseService
 
         await _expenses.DeleteAsync(id);
 
+        // Invalidate cache
+        _cache.Remove(CacheKeys.Expenses.ById(id));
+        _cache.RemoveByPrefix(CacheKeys.Expenses.OrgPrefix(expense.OrgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(expense.OrgId));
+
         await _audit.CreateAsync(new AuditLog
         {
             OrgId = currentUser.OrgId ?? expense.OrgId,
@@ -164,6 +199,14 @@ public class ExpenseService : IExpenseService
     public async Task<ExpenseSummaryDto> GetSummaryAsync(int? projectId, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
-        return await _expenses.GetSummaryAsync(orgId, projectId);
+        var cacheKey = CacheKeys.Expenses.Summary(orgId, projectId);
+
+        return await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () => await _expenses.GetSummaryAsync(orgId, projectId),
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding
+        );
     }
 }
+

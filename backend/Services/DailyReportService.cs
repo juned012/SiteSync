@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.Common.Security;
 using SiteSync.API.DTOs.Reports;
 using SiteSync.API.Mappers;
@@ -22,28 +23,49 @@ public class DailyReportService : IDailyReportService
     private readonly IDailyReportRepository _reports;
     private readonly IAuditLogRepository _audit;
     private readonly ISubscriptionEnforcementService _enforcement;
+    private readonly ICacheService _cache;
 
     public DailyReportService(
         IDailyReportRepository reports,
         IAuditLogRepository audit,
-        ISubscriptionEnforcementService enforcement)
+        ISubscriptionEnforcementService enforcement,
+        ICacheService cache)
     {
         _reports = reports;
         _audit = audit;
         _enforcement = enforcement;
+        _cache = cache;
     }
 
     public async Task<(IEnumerable<DailyReportResponseDto> Items, int Total)> GetAllAsync(DailyReportFilterDto filter, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
-        var items = await _reports.GetByFilterAsync(orgId, filter);
-        var total = await _reports.GetCountAsync(orgId, filter);
-        return (items.Select(DailyReportMapper.ToResponse), total);
+        var filterHash = CacheFilterHelper.GetFilterHash(filter);
+        var cacheKey = CacheKeys.DailyReports.List(orgId, filterHash);
+
+        var cached = await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () =>
+            {
+                var items = (await _reports.GetByFilterAsync(orgId, filter)).Select(DailyReportMapper.ToResponse).ToList();
+                var total = await _reports.GetCountAsync(orgId, filter);
+                return (Items: items, Total: total);
+            },
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding);
+
+        return (cached.Items, cached.Total);
     }
 
     public async Task<DailyReportResponseDto> GetByIdAsync(int id)
     {
-        var report = await _reports.GetByIdAsync(id) ?? throw new NotFoundException("DailyReport", id);
+        var cacheKey = CacheKeys.DailyReports.ById(id);
+        var report = await _cache.GetOrCreateAsync(
+            cacheKey,
+            async () => await _reports.GetByIdAsync(id),
+            CacheDurations.Operational,
+            CacheDurations.OperationalSliding) ?? throw new NotFoundException("DailyReport", id);
+
         return DailyReportMapper.ToResponse(report);
     }
 
@@ -87,6 +109,8 @@ public class DailyReportService : IDailyReportService
             )
         });
 
+        _cache.RemoveByPrefix(CacheKeys.DailyReports.OrgPrefix(orgId));
+
         var created = await _reports.GetByIdAsync(id);
         return DailyReportMapper.ToResponse(created!);
     }
@@ -118,6 +142,8 @@ public class DailyReportService : IDailyReportService
         report.PlannedWork = dto.PlannedWork;
 
         await _reports.UpdateAsync(report);
+        _cache.Remove(CacheKeys.DailyReports.ById(id));
+        _cache.RemoveByPrefix(CacheKeys.DailyReports.OrgPrefix(report.OrgId));
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -144,6 +170,8 @@ public class DailyReportService : IDailyReportService
         }
 
         await _reports.DeleteAsync(id);
+        _cache.Remove(CacheKeys.DailyReports.ById(id));
+        _cache.RemoveByPrefix(CacheKeys.DailyReports.OrgPrefix(report.OrgId));
 
         await _audit.CreateAsync(new AuditLog
         {

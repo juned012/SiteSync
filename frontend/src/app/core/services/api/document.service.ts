@@ -64,11 +64,17 @@ export class DocumentService {
   }
 
   getFileUrl(id: number): string {
-    return `${BASE}/documents/${id}/file`;
+    const base = environment.apiUrl.startsWith('http')
+      ? environment.apiUrl
+      : (typeof window !== 'undefined' ? `${window.location.origin}${environment.apiUrl.startsWith('/') ? '' : '/'}${environment.apiUrl}` : environment.apiUrl);
+    return `${base}/documents/${id}/file`;
   }
 
   getDownloadUrl(id: number): string {
-    return `${BASE}/documents/${id}/download`;
+    const base = environment.apiUrl.startsWith('http')
+      ? environment.apiUrl
+      : (typeof window !== 'undefined' ? `${window.location.origin}${environment.apiUrl.startsWith('/') ? '' : '/'}${environment.apiUrl}` : environment.apiUrl);
+    return `${base}/documents/${id}/download`;
   }
 
   delete(id: number): Observable<string> {

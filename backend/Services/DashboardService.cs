@@ -1,5 +1,6 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
+using SiteSync.API.Common.Caching;
 using SiteSync.API.DTOs.Dashboard;
 using SiteSync.API.Repositories.Interfaces;
 
@@ -18,10 +19,14 @@ public interface IDashboardService
 public class DashboardService : IDashboardService
 {
     private readonly IDashboardRepository _dashboardRepo;
+    private readonly ICacheService _cache;
 
-    public DashboardService(IDashboardRepository dashboardRepo)
+    public DashboardService(
+        IDashboardRepository dashboardRepo,
+        ICacheService cache)
     {
         _dashboardRepo = dashboardRepo;
+        _cache = cache;
     }
 
     public async Task<object> GetDashboardAsync(ICurrentUserService currentUser)
@@ -39,7 +44,10 @@ public class DashboardService : IDashboardService
 
     public async Task<SuperAdminDashboardDto> GetSuperAdminDashboardAsync()
     {
-        return await _dashboardRepo.GetSuperAdminMetricsAsync();
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Dashboard.SuperAdmin,
+            async () => await _dashboardRepo.GetSuperAdminMetricsAsync(),
+            CacheDurations.Dashboard);
     }
 
     public async Task<AdminDashboardDto> GetAdminDashboardAsync(ICurrentUserService currentUser)
@@ -47,7 +55,11 @@ public class DashboardService : IDashboardService
         if (!currentUser.OrgId.HasValue)
             throw new BadRequestException("No organization context");
 
-        return await _dashboardRepo.GetAdminMetricsAsync(currentUser.OrgId.Value);
+        var orgId = currentUser.OrgId.Value;
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Dashboard.Admin(orgId),
+            async () => await _dashboardRepo.GetAdminMetricsAsync(orgId),
+            CacheDurations.Dashboard);
     }
 
     public async Task<ManagerDashboardDto> GetManagerDashboardAsync(ICurrentUserService currentUser)
@@ -55,7 +67,12 @@ public class DashboardService : IDashboardService
         if (!currentUser.OrgId.HasValue)
             throw new BadRequestException("No organization context");
 
-        return await _dashboardRepo.GetManagerMetricsAsync(currentUser.OrgId.Value, currentUser.UserId);
+        var orgId = currentUser.OrgId.Value;
+        var userId = currentUser.UserId;
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Dashboard.Manager(orgId, userId),
+            async () => await _dashboardRepo.GetManagerMetricsAsync(orgId, userId),
+            CacheDurations.Dashboard);
     }
 
     public async Task<SupervisorDashboardDto> GetSupervisorDashboardAsync(ICurrentUserService currentUser)
@@ -63,11 +80,20 @@ public class DashboardService : IDashboardService
         if (!currentUser.OrgId.HasValue)
             throw new BadRequestException("No organization context");
 
-        return await _dashboardRepo.GetSupervisorMetricsAsync(currentUser.OrgId.Value, currentUser.UserId);
+        var orgId = currentUser.OrgId.Value;
+        var userId = currentUser.UserId;
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Dashboard.Supervisor(orgId, userId),
+            async () => await _dashboardRepo.GetSupervisorMetricsAsync(orgId, userId),
+            CacheDurations.Dashboard);
     }
 
     public async Task<LabourDashboardDto> GetLabourDashboardAsync(ICurrentUserService currentUser)
     {
-        return await _dashboardRepo.GetLabourMetricsAsync(currentUser.UserId);
+        var userId = currentUser.UserId;
+        return await _cache.GetOrCreateAsync(
+            CacheKeys.Dashboard.Labour(userId),
+            async () => await _dashboardRepo.GetLabourMetricsAsync(userId),
+            CacheDurations.Dashboard);
     }
 }
