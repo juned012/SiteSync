@@ -58,6 +58,14 @@
     </div>
   </div>
 
+  <!-- Error State -->
+  @if (error()) {
+    <div class="alert alert-danger d-flex align-center gap-2">
+      <span class="material-symbols-outlined">error</span>
+      <span>{{ error() }}</span>
+    </div>
+  }
+
   <!-- Loading State -->
   @if (loading()) {
     <div class="documents-grid">

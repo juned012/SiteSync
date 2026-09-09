@@ -13,7 +13,7 @@ import { InitialsPipe, avatarColor } from '../../pipes/format.pipe';
          [style.width.px]="size"
          [style.height.px]="size"
          [style.background]="avatarColor(name || index)"
-         [style.border-radius]="rounded ? '50%' : '8px'"
+         [style.border-radius]="rounded ? '50%' : '6px'"
          [style.font-size.px]="fontSize > 0 ? fontSize : (size * 0.36)">
       {{ name | initials }}
     </div>`,
@@ -22,13 +22,13 @@ import { InitialsPipe, avatarColor } from '../../pipes/format.pipe';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-family: var(--font-heading);
-      font-weight: 700;
+      font-family: inherit;
+      font-weight: 600;
       color: #ffffff;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
       flex-shrink: 0;
       user-select: none;
-      box-shadow: var(--shadow-xs);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+      letter-spacing: 0.02em;
     }
   `]
 })

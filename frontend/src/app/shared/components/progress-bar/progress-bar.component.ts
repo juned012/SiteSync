@@ -59,7 +59,6 @@ export class ProgressBarComponent {
       if (this.status === 'ON_HOLD' || this.status === 'BLOCKED') return 'var(--danger)';
     }
     if (this.progress >= 100) return 'var(--success)';
-    if (this.progress >= 60) return 'var(--brand-amber)';
-    return 'var(--info)';
+    return 'var(--primary)';
   }
 }

@@ -56,17 +56,17 @@ export class LockedFeatureComponent implements OnInit {
     },
     attendance: {
       key: "attendance",
-      name: "Attendance & Muster Roll",
+      name: "Workforce Attendance",
       icon: "fact_check",
       badge: "Basic, Professional & Enterprise",
       minPlan: "Basic",
       description:
-        "Digital site muster roll call, biometric/shift check-in, overtime records, and daily turnout tracking for accurate wage computation.",
+        "Digital crew check-in, shift tracking, overtime records, and daily turnout tracking for accurate wage computation.",
       benefits: [
-        "Daily digital muster roll call with one-click bulk attendance marking",
+        "Daily digital crew attendance with one-click bulk check-in",
         "Shift hours, half-day tracking, and overtime hour computations",
         "Real-time visibility into active on-site workforce headcount",
-        "Direct automated integration with labour payroll and disbursements",
+        "Direct automated integration with labor payroll and payments",
       ],
     },
     projects: {
@@ -80,18 +80,18 @@ export class LockedFeatureComponent implements OnInit {
       benefits: [
         "Multi-project lifecycle setup, geo-location, and status tracking",
         "Phase breakdown, milestone scheduling, and deliverables management",
-        "Site supervisor and labour crew workforce allocations",
+        "Site supervisor and field crew workforce allocations",
         "Unified site document repository and real-time activity stream",
       ],
     },
     reports: {
       key: "reports",
-      name: "Daily Progress Reports (DPR)",
+      name: "Daily Progress Reports",
       icon: "history_edu",
       badge: "Professional & Enterprise",
       minPlan: "Professional",
       description:
-        "Comprehensive site progress tracking with weather logs, execution narratives, labour turnout, and photo documentation.",
+        "Comprehensive site progress tracking with weather logs, execution narratives, workforce turnout, and photo documentation.",
       benefits: [
         "Digital site diaries and multi-section progress reporting",
         "Supervisor-to-manager submission and approval workflows",
@@ -106,10 +106,10 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Professional & Enterprise",
       minPlan: "Professional",
       description:
-        "End-to-end inventory control, indent requisitions, stock receipts, and consumption tracking for all your job sites.",
+        "End-to-end inventory control, material requisitions, stock receipts, and consumption tracking for all job sites.",
       benefits: [
         "Real-time stock level monitoring across multiple store rooms",
-        "Indent requisition approvals and dispatch tracking",
+        "Material request approvals and dispatch tracking",
         "Low-stock alerts to prevent costly project work stoppages",
         "Usage ledger and wastage analytics per project",
       ],
@@ -131,12 +131,12 @@ export class LockedFeatureComponent implements OnInit {
     },
     expenses: {
       key: "expenses",
-      name: "Petty Cash & Project Expenses",
+      name: "Site Expenses & Budgeting",
       icon: "receipt_long",
       badge: "Basic, Professional & Enterprise",
       minPlan: "Basic",
       description:
-        "Site-level expenditure tracking, petty cash disbursement, fuel bills, and categorized budget monitoring.",
+        "Site-level expenditure tracking, petty cash management, fuel receipts, and categorized budget monitoring.",
       benefits: [
         "Receipt image uploads with instantaneous mobile submission",
         "Categorized expense ledgers by vendor, material, and site",
@@ -146,17 +146,17 @@ export class LockedFeatureComponent implements OnInit {
     },
     payments: {
       key: "payments",
-      name: "Labour Wages & Payroll Disbursal",
+      name: "Labor Wages & Payroll",
       icon: "payments",
       badge: "Basic, Professional & Enterprise",
       minPlan: "Basic",
       description:
-        "Automated wage computations, weekly muster payouts, wage slips, advances, and contractor payment records.",
+        "Automated wage computations, weekly payouts, pay stubs, advances, and payment records.",
       benefits: [
         "Attendance-linked daily and overtime wage calculations",
-        "Direct wage disbursement tracking with transaction proofs",
+        "Direct wage payment tracking with transaction proofs",
         "Advance payment ledgers and worker settlement summaries",
-        "Labour payroll compliance records and batch receipts",
+        "Labor payroll compliance records and batch receipts",
       ],
     },
     issues: {

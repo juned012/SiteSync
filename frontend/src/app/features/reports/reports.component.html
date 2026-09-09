@@ -139,7 +139,7 @@
               <th>Daily Rate</th>
               <th>Days Worked</th>
               <th>Total Gross Earned</th>
-              <th>Paid Disbursed</th>
+              <th>Paid Amount</th>
               <th>Advance</th>
               <th>Pending Wage Balance</th>
             </tr>
@@ -148,7 +148,7 @@
             @for (w of wageData(); track w.userId) {
               <tr>
                 <td class="fw-700">{{ w.userName }}</td>
-                <td>Active Labour</td>
+                <td>Active Worker</td>
                 <td>{{ w.dailyWage | inrFormat }}/day</td>
                 <td>{{ w.daysWorked }} Present, {{ w.halfDays }} Half</td>
                 <td class="fw-700">{{ w.totalEarned | inrFormat }}</td>
@@ -213,8 +213,8 @@
       <ss-empty
         icon="fact_check"
         title="No attendance records found"
-        subtitle="No labour attendance records marked within this date range."
-        actionLabel="Mark Attendance"
+        subtitle="No worker attendance records logged for the selected filter."
+        actionLabel="Log Attendance"
         (action)="navigateTo('/attendance')"
       ></ss-empty>
     } @else {

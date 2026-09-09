@@ -171,7 +171,7 @@ export class MaterialRequestsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.createModalOpen.set(false);
-        this.toast.success("Material request submitted for review ✓");
+        this.toast.success("Material request submitted for review.");
         this.loadRequests();
       },
       error: (err) => {
@@ -207,7 +207,7 @@ export class MaterialRequestsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.reviewModalOpen.set(false);
-        this.toast.success(`Request ${v.status} ✓`);
+        this.toast.success(`Request ${v.status} successfully.`);
         this.loadRequests();
       },
       error: (err) => {

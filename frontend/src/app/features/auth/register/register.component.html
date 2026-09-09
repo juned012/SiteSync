@@ -29,7 +29,7 @@
         <div class="auth-logo-center">
           <ss-logo [size]="44"></ss-logo>
         </div>
-        <h1 class="auth-title">Create your Contractor Account</h1>
+        <h1 class="auth-title">Create Your Company Account</h1>
         <p class="auth-subtitle">
           Start your 14-day full access Pro trial. No credit card required.
         </p>
@@ -226,11 +226,11 @@
 
             <div class="form-group">
               <div class="label-row">
-                <label for="reg-gstNumber" class="form-label">Tax ID / GST Number</label>
+                <label for="reg-gstNumber" class="form-label">Federal Tax ID / EIN</label>
                 <span class="form-hint">Optional</span>
               </div>
               <input id="reg-gstNumber" type="text" class="form-control" formControlName="gstNumber"
-                placeholder="e.g. 27AAACA1234A1Z5" />
+                placeholder="e.g. 12-3456789" />
             </div>
           </div>
 
@@ -258,7 +258,7 @@
               <span class="form-hint">Optional</span>
             </div>
             <input id="reg-businessAddress" type="text" class="form-control" formControlName="businessAddress"
-              placeholder="e.g. Suite 400, Industrial Park Avenue" autocomplete="street-address" />
+              placeholder="e.g. 100 Main Street, Suite 400" autocomplete="street-address" />
           </div>
 
           <!-- City & State Grid -->
@@ -266,13 +266,13 @@
             <div class="form-group">
               <label for="reg-city" class="form-label">City</label>
               <input id="reg-city" type="text" class="form-control" formControlName="city"
-                placeholder="e.g. Mumbai, Bengaluru" autocomplete="address-level2" />
+                placeholder="e.g. Austin, Denver" autocomplete="address-level2" />
             </div>
 
             <div class="form-group">
               <label for="reg-state" class="form-label">State / Province</label>
               <input id="reg-state" type="text" class="form-control" formControlName="state"
-                placeholder="e.g. Maharashtra, Karnataka" autocomplete="address-level1" />
+                placeholder="e.g. Texas, Colorado" autocomplete="address-level1" />
             </div>
           </div>
 
@@ -283,7 +283,7 @@
               <strong class="trial-title">14-Day Full Access Pro Plan Included</strong>
               <p class="trial-desc">
                 Your trial activates immediately upon registration with full access to multi-site projects, supervisor
-                portals, and labour muster roll-calls.
+                portals, and crew attendance tracking.
               </p>
             </div>
           </div>
@@ -300,8 +300,8 @@
               <span class="material-symbols-outlined spin-icon">progress_activity</span>
               <span>Creating Workspace...</span>
               } @else {
-              <span>Complete Registration & Launch</span>
-              <span class="material-symbols-outlined">rocket_launch</span>
+              <span>Complete Registration</span>
+              <span class="material-symbols-outlined">arrow_forward</span>
               }
             </button>
           </div>
@@ -313,7 +313,7 @@
       <div class="register-card-footer">
         <span class="footer-text">Already have an account?</span>
         <a routerLink="/login" class="signin-anchor">
-          <span>Sign In to SiteSync</span>
+          <span>Sign In</span>
           <span class="material-symbols-outlined">arrow_forward</span>
         </a>
       </div>

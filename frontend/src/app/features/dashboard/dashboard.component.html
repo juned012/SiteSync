@@ -1,4 +1,4 @@
-﻿<!-- src/app/features/dashboard/dashboard.component.html -->
+<!-- src/app/features/dashboard/dashboard.component.html -->
 <div class="dashboard-container animate-page">
 
   <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
@@ -7,10 +7,10 @@
   <div class="welcome-banner">
     <div class="welcome-left">
       <h2 class="greeting-text">
-        {{ greeting() }}, <span class="text-amber">{{ fullName() || username() }}</span>
+        {{ greeting() }}, {{ fullName() || username() }}
       </h2>
       <div class="meta-row">
-        <span class="badge badge-amber">{{ role() }}</span>
+        <span class="badge badge-neutral">{{ role() }}</span>
         <span class="date-text">{{ todayFormatted() }}</span>
       </div>
     </div>
@@ -251,7 +251,7 @@
     <!-- Primary KPIs Grid -->
     <div class="kpi-grid">
       <ss-kpi label="Active Projects" [value]="d.activeProjects" icon="construction" iconColor="var(--brand-amber)" iconBg="var(--brand-amber-subtle)" [subtext]="d.totalProjects + ' total projects'" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
-      <ss-kpi label="Workforce Roll-Call" [value]="d.presentToday + ' / ' + (d.totalEmployees || (d.presentToday + d.absentToday))" icon="badge" iconColor="var(--success)" iconBg="var(--success-subtle)" [subtext]="d.presentToday + d.absentToday === 0 ? (d.totalEmployees + ' enrolled â€¢ Roll-call pending') : (d.presentToday + ' present, ' + d.absentToday + ' absent')" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
+      <ss-kpi label="Workforce Attendance" [value]="d.presentToday + ' / ' + (d.totalEmployees || (d.presentToday + d.absentToday))" icon="badge" iconColor="var(--success)" iconBg="var(--success-subtle)" [subtext]="d.presentToday + d.absentToday === 0 ? (d.totalEmployees + ' enrolled • Attendance pending') : (d.presentToday + ' present, ' + d.absentToday + ' absent')" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
       <ss-kpi label="Total Expenses" [value]="d.totalExpenses | inrFormat" icon="receipt_long" iconColor="var(--info)" iconBg="var(--info-subtle)" [subtext]="(d.monthlyExpenses | inrFormat) + ' this month'" [clickable]="true" (clicked)="navigateTo('/expenses')"></ss-kpi>
       <ss-kpi label="Pending Wages / Pay" [value]="d.pendingPayments | inrFormat" icon="pending_actions" iconColor="var(--danger)" iconBg="var(--danger-subtle)" [subtext]="d.pendingPayments === 0 ? 'All wages settled' : 'Earned wages awaiting payout'" [clickable]="true" (clicked)="navigateTo('/payments')"></ss-kpi>
     </div>
@@ -488,7 +488,7 @@
           </button>
           <button class="shortcut-card" routerLink="/attendance">
             <span class="material-symbols-outlined icon">fact_check</span>
-            <span class="title">Team Roll-Call</span>
+            <span class="title">Team Attendance</span>
             <span class="sub">Review attendance</span>
           </button>
         </div>
@@ -507,10 +507,10 @@
       </div>
       <div class="supervisor-actions-row">
         <button class="btn btn-primary supervisor-btn" routerLink="/attendance">
-          <span>Mark Labour Attendance</span>
+          <span>Log Crew Attendance</span>
         </button>
         <button class="btn btn-secondary supervisor-btn" routerLink="/daily-reports">
-          <span>Submit Daily Progress</span>
+          <span>Create Daily Report</span>
         </button>
         <button class="btn btn-secondary supervisor-btn" routerLink="/material-requests">
           <span>Request Materials</span>
@@ -523,7 +523,7 @@
 
     <div class="kpi-grid">
       <ss-kpi label="Assigned Sites" [value]="spd.assignedSites" icon="construction" iconColor="var(--brand-amber)" iconBg="var(--brand-amber-subtle)" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
-      <ss-kpi label="Labour Present Today" [value]="spd.labourPresent" icon="badge" iconColor="var(--success)" iconBg="var(--success-subtle)" [subtext]="spd.labourAbsent + ' absent today'" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
+      <ss-kpi label="Workers Present Today" [value]="spd.labourPresent" icon="badge" iconColor="var(--success)" iconBg="var(--success-subtle)" [subtext]="spd.labourAbsent + ' absent today'" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
       <ss-kpi label="Pending Site Tasks" [value]="spd.pendingTasks" icon="task_alt" iconColor="var(--info)" iconBg="var(--info-subtle)" [subtext]="spd.completedTasksToday + ' completed today'" [clickable]="true" (clicked)="navigateTo('/tasks')"></ss-kpi>
       <ss-kpi label="Open Site Issues" [value]="spd.openIssues" icon="report_problem" iconColor="var(--danger)" iconBg="var(--danger-subtle)" [subtext]="spd.pendingMaterialRequests + ' material requests'" [clickable]="true" (clicked)="navigateTo('/site-issues')"></ss-kpi>
     </div>
@@ -531,14 +531,14 @@
     <!-- Today's Attendance Roll Card -->
     <div class="ss-card">
       <div class="card-header-clean">
-        <h3 class="card-title">Today's Labour Roll</h3>
+        <h3 class="card-title">Today's Crew Attendance</h3>
         <a routerLink="/attendance" class="btn btn-primary btn-sm">
           <span>Full Attendance</span>
         </a>
       </div>
 
       @if (spd.todayAttendance.length === 0) {
-        <ss-empty title="Attendance not marked yet" subtitle="Mark today's roll-call for assigned site workers." actionLabel="Mark Attendance Now" (action)="navigateTo('/attendance')"></ss-empty>
+        <ss-empty title="Attendance not marked yet" subtitle="Log today's attendance for your assigned crew." actionLabel="Log Attendance Now" (action)="navigateTo('/attendance')"></ss-empty>
       } @else {
         <div class="supervisor-labour-grid">
           @for (lab of spd.todayAttendance; track lab.userId) {
@@ -565,7 +565,7 @@
         <div class="labour-task-name">{{ ld.todayTask || 'General Civil Work / Construction' }}</div>
         
         <div class="labour-status-badge-wrap">
-          <ss-badge [status]="ld.attendanceStatus === 'NOT_MARKED' ? 'DRAFT' : (ld.attendanceStatus || 'DRAFT')" [label]="(ld.attendanceStatus === 'NOT_MARKED' ? 'Roll-call Pending' : ld.attendanceStatus) || 'Pending'"></ss-badge>
+          <ss-badge [status]="ld.attendanceStatus === 'NOT_MARKED' ? 'DRAFT' : (ld.attendanceStatus || 'DRAFT')" [label]="(ld.attendanceStatus === 'NOT_MARKED' ? 'Attendance Pending' : ld.attendanceStatus) || 'Pending'"></ss-badge>
           <span class="wage-rate">Daily Rate: {{ ld.todayWage | inrFormat }}</span>
         </div>
       </div>

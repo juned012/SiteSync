@@ -276,7 +276,7 @@ export class MaterialsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.createModalOpen.set(false);
-        this.toast.success("Material added to inventory ✓");
+        this.toast.success("Material added to inventory.");
         this.loadMaterials();
       },
       error: (err) => {
@@ -324,7 +324,7 @@ export class MaterialsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.editModalOpen.set(false);
-        this.toast.success("Material details updated ✓");
+        this.toast.success("Material details updated.");
         this.loadMaterials();
       },
       error: (err) => {
@@ -360,7 +360,7 @@ export class MaterialsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.movementModalOpen.set(false);
-        this.toast.success(`Stock movement (${dto.movementType}) recorded ✓`);
+        this.toast.success(`Stock movement (${dto.movementType}) recorded.`);
         this.loadMaterials();
         this.loadMovements();
       },
@@ -373,9 +373,9 @@ export class MaterialsComponent implements OnInit {
 
   async deleteMaterial(m: MaterialResponseDto) {
     const confirmed = await this.confirm.open({
-      title: "Delete Material from Inventory",
-      message: `Delete ${m.name} (${m.availableQty} ${m.unit} in stock)?`,
-      confirmLabel: "Delete",
+      title: "Delete Material Item",
+      message: `Are you sure you want to remove "${m.name}" (${m.availableQty} ${m.unit} in stock) from inventory?`,
+      confirmLabel: "Delete Material",
       danger: true,
     });
 

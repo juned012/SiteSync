@@ -95,7 +95,7 @@
           </div>
           <h1 class="intro-heading">Welcome, {{ contractorName() }}! Let's set up your first construction site.</h1>
           <p class="intro-desc">
-            Projects organize your daily workforce roll-call, material requests, and budget tracking.
+            Projects organize your daily crew attendance, material requests, and budget tracking.
           </p>
         </div>
 
@@ -129,7 +129,7 @@
                     type="text"
                     class="form-control"
                     formControlName="city"
-                    placeholder="e.g. Mumbai, Bengaluru"
+                    placeholder="e.g. Austin, Denver"
                   />
                 </div>
 
@@ -237,7 +237,7 @@
               <div class="summary-footer-badges">
                 <span class="footer-chip">
                   <span class="material-symbols-outlined chip-icon">engineering</span>
-                  <span>0 Workers on Muster</span>
+                  <span>0 Workers Assigned</span>
                 </span>
                 <span class="footer-chip">
                   <span class="material-symbols-outlined chip-icon">schedule</span>
@@ -249,7 +249,7 @@
             <div class="summary-tip-box">
               <span class="material-symbols-outlined tip-icon">info</span>
               <p class="tip-text">
-                Site supervisors will use this site to check in workers, log attendance roll-calls, and submit material dockets.
+                Site supervisors will use this site to check in workers, log daily attendance, and submit material requests.
               </p>
             </div>
           </div>
@@ -268,7 +268,7 @@
           </div>
           <h1 class="intro-heading">Configure Workforce Wage & Shift Rules</h1>
           <p class="intro-desc">
-            Set default work hours and labour wage benchmarks so 1-click attendance automatically calculates payroll accurately.
+            Set default work hours and labor wage benchmarks so daily attendance automatically calculates payroll accurately.
           </p>
         </div>
 
@@ -304,7 +304,7 @@
             <!-- Daily Wage Benchmark -->
             <div class="setting-section">
               <div class="setting-label-row">
-                <label class="setting-title">Default Daily Labour Wage (General)</label>
+                <label class="setting-title">Default Daily Labor Rate (General)</label>
                 <span class="setting-desc">Base rate per full-day attendance. Skilled rates can be adjusted per worker.</span>
               </div>
               <div class="wage-presets-grid">
@@ -408,11 +408,11 @@
               <div class="sim-benefits-list">
                 <div class="benefit-item">
                   <span class="material-symbols-outlined check-ico">check_circle</span>
-                  <span>1-Click Bulk Attendance Roll-Call</span>
+                  <span>Fast Bulk Crew Attendance</span>
                 </div>
                 <div class="benefit-item">
                   <span class="material-symbols-outlined check-ico">check_circle</span>
-                  <span>Automatic Wage Settlement Slips</span>
+                  <span>Automatic Wage Summary & Pay Stubs</span>
                 </div>
                 <div class="benefit-item">
                   <span class="material-symbols-outlined check-ico">check_circle</span>
@@ -444,7 +444,7 @@
           <div class="hero-badge">Setup Complete</div>
           <h1 class="hero-headline">Your SiteSync Workspace is Operational!</h1>
           <p class="hero-subtext">
-            Welcome to SiteSync. Your organization has been initialized with <strong>14 days of free Pro access</strong>. You can now invite site engineers, add your labour muster, and track live projects.
+            Welcome to SiteSync. Your organization has been initialized with <strong>14 days of free Pro access</strong>. You can now invite project engineers, add field crew, and track live projects.
           </p>
 
           <!-- Status Checklist Pills -->
@@ -472,7 +472,7 @@
             </div>
             <div class="card-body">
               <h2 class="card-title">Open Contractor Dashboard</h2>
-              <p class="card-desc">View real-time financial KPIs, active site status, and daily labour muster.</p>
+              <p class="card-desc">View real-time financial KPIs, active site status, and daily workforce attendance.</p>
             </div>
             <span class="card-action-cue">
               <span>Go to Dashboard</span>
@@ -486,7 +486,7 @@
             </div>
             <div class="card-body">
               <h2 class="card-title">Add Supervisors & Workers</h2>
-              <p class="card-desc">Invite site engineers, register daily wage labour, and issue mobile access.</p>
+              <p class="card-desc">Invite site engineers, register field crew, and issue mobile access.</p>
             </div>
             <span class="card-action-cue">
               <span>Manage Team</span>
@@ -499,8 +499,8 @@
               <span class="material-symbols-outlined">fact_check</span>
             </div>
             <div class="card-body">
-              <h2 class="card-title">Test 1-Click Roll-Call</h2>
-              <p class="card-desc">Experience morning roll-call attendance with automated daily wage calculations.</p>
+              <h2 class="card-title">Try Crew Attendance</h2>
+              <p class="card-desc">Experience daily crew attendance check-in with automated wage calculations.</p>
             </div>
             <span class="card-action-cue">
               <span>Attendance</span>
@@ -526,7 +526,7 @@
         <!-- Primary Launch Button -->
         <div class="completion-cta-row">
           <button type="button" class="btn btn-primary btn-lg launch-primary-btn" (click)="skipToDashboard()">
-            <span>Launch SiteSync Workspace</span>
+            <span>Go to Dashboard</span>
             <span class="material-symbols-outlined">arrow_forward</span>
           </button>
         </div>

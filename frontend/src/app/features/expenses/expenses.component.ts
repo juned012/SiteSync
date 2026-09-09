@@ -213,7 +213,7 @@ export class ExpensesComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.createModalOpen.set(false);
-        this.toast.success("Expense recorded ✓");
+        this.toast.success("Expense recorded successfully.");
         this.loadExpenses();
         this.loadBreakdown();
       },
@@ -256,7 +256,7 @@ export class ExpensesComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.editModalOpen.set(false);
-        this.toast.success("Expense updated ✓");
+        this.toast.success("Expense updated successfully.");
         this.loadExpenses();
         this.loadBreakdown();
       },
@@ -271,7 +271,7 @@ export class ExpensesComponent implements OnInit {
     const confirmed = await this.confirm.open({
       title: "Delete Expense Record",
       message: `Delete expense of ₹${e.amount} (${e.category})?`,
-      confirmLabel: "Delete",
+      confirmLabel: "Delete Expense",
       danger: true,
     });
 

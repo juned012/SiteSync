@@ -131,7 +131,7 @@ export class FinanceComponent implements OnInit {
           this.showModal.set(false);
           this.form.reset();
           this.load();
-          this.toast.success("Invoice created ✓");
+          this.toast.success("Invoice created successfully.");
         },
         error: (e) => this.toast.error(e.message),
       });
@@ -140,7 +140,7 @@ export class FinanceComponent implements OnInit {
     this.invSvc.markPaid(id).subscribe({
       next: () => {
         this.load();
-        this.toast.success("Marked as paid ✓");
+        this.toast.success("Invoice marked as paid.");
       },
       error: (e) => this.toast.error(e.message),
     });

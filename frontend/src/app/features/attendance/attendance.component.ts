@@ -252,7 +252,7 @@ export class AttendanceComponent implements OnInit {
       next: (count) => {
         this.bulkLoading.set(false);
         this.bulkModalOpen.set(false);
-        this.toast.success(`Attendance marked for ${count} workers ✓`);
+        this.toast.success(`Attendance saved for ${count} workers.`);
         this.loadAttendanceData();
       },
       error: (err) => {
@@ -306,7 +306,7 @@ export class AttendanceComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.markModalOpen.set(false);
-        this.toast.success("Attendance updated ✓");
+        this.toast.success("Attendance updated.");
         this.loadAttendanceData();
       },
       error: (err) => {

@@ -1,7 +1,7 @@
 <div class="page-hd">
   <div>
-    <h1 class="page-title">Labour</h1>
-    <p class="page-sub">Workers, attendance & wages</p>
+    <h1 class="page-title">Workforce</h1>
+    <p class="page-sub">Field workers, daily attendance, and wage tracking</p>
   </div>
   <button
     class="btn-primary"
@@ -52,8 +52,8 @@
   } @else if (workers().length === 0) {
     <ss-empty
       emoji="👷"
-      title="No workers"
-      subtitle="Add workers and assign them to sites"
+      title="No workers found"
+      subtitle="Add workers to your team and assign them to active project sites."
       actionLabel="Add Worker"
       (action)="showModal.set(true)"
     />
@@ -68,7 +68,7 @@
             <th>City</th>
             <th>Daily Wage</th>
             <th>Today</th>
-            <th>Action</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -113,7 +113,7 @@
               </td>
               <td>
                 <button class="btn-danger-sm" (click)="del(w.id)" title="Delete Worker">
-                  Delete
+                  Delete Worker
                 </button>
               </td>
             </tr>

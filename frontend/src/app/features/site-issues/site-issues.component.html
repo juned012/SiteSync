@@ -49,6 +49,14 @@
     </div>
   </div>
 
+  <!-- Error State -->
+  @if (error()) {
+    <div class="alert alert-danger d-flex align-center gap-2">
+      <span class="material-symbols-outlined">error</span>
+      <span>{{ error() }}</span>
+    </div>
+  }
+
   <!-- Loading State -->
   @if (loading()) {
     <div class="table-responsive">
@@ -156,7 +164,7 @@
         icon="construction"
       ></ss-custom-select>
       @if (projects().length === 0) {
-        <span class="text-xs text-amber mt-1 d-block">No projects found. Please create a project first.</span>
+        <span class="text-xs text-muted mt-1 d-block">No projects found. Please create a project first.</span>
       }
     </div>
 

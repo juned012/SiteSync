@@ -42,6 +42,14 @@
     </div>
   </div>
 
+  <!-- Error State -->
+  @if (error()) {
+    <div class="alert alert-danger d-flex align-center gap-2">
+      <span class="material-symbols-outlined">error</span>
+      <span>{{ error() }}</span>
+    </div>
+  }
+
   <!-- Loading State -->
   @if (loading()) {
     <div class="table-responsive">
@@ -91,7 +99,7 @@
               </td>
               <td>{{ r.projectName }}</td>
               <td>
-                <span class="fw-800 text-amber">{{ r.requestedQty }}</span>
+                <span class="fw-700 font-mono text-primary">{{ r.requestedQty }}</span>
               </td>
               <td>
                 @if (r.issuedQty != null) {
@@ -147,7 +155,7 @@
         icon="construction"
       ></ss-custom-select>
       @if (projects().length === 0) {
-        <span class="text-xs text-amber mt-1 d-block">No projects found. Please create a project first.</span>
+        <span class="text-xs text-muted mt-1 d-block">No projects found. Please create a project first.</span>
       }
     </div>
 
@@ -164,7 +172,7 @@
           icon="inventory_2"
         ></ss-custom-select>
         @if (materials().length === 0) {
-          <span class="text-xs text-amber mt-1 d-block">No inventory materials found. Add material in Inventory first.</span>
+          <span class="text-xs text-muted mt-1 d-block">No inventory materials found. Add material in Inventory first.</span>
         }
       </div>
 
@@ -186,7 +194,7 @@
           <span class="material-symbols-outlined spin-icon">progress_activity</span>
           <span>Submitting...</span>
         } @else {
-          <span>Submit Requisition</span>
+          <span>Submit Material Request</span>
         }
       </button>
     </div>
@@ -201,7 +209,7 @@
     <div class="req-preview-box mb-4">
       <div class="d-flex justify-between align-center mb-1">
         <span class="fw-700 text-sm">{{ req.projectName }}</span>
-        <span class="badge badge-amber">{{ req.requestedQty }} Required</span>
+        <span class="badge badge-neutral">{{ req.requestedQty }} Required</span>
       </div>
       <div class="text-xs text-muted">Requested by {{ req.requestedByName }} on {{ req.createdAt | ssDate }}</div>
       <div class="text-xs text-secondary mt-2"><strong>Reason:</strong> {{ req.reason }}</div>

@@ -377,7 +377,7 @@ export class SuperAdminSubsComponent implements OnInit {
         next: () => {
           this.actionLoading.set(false);
           this.planModalOpen.set(false);
-          this.toast.success("Subscription plan updated ✓");
+          this.toast.success("Subscription plan updated successfully.");
           this.loadPlans();
         },
         error: (err: any) => {
@@ -404,7 +404,7 @@ export class SuperAdminSubsComponent implements OnInit {
         next: () => {
           this.actionLoading.set(false);
           this.planModalOpen.set(false);
-          this.toast.success("New subscription plan created ✓");
+          this.toast.success("Subscription plan created successfully.");
           this.loadPlans();
         },
         error: (err: any) => {
@@ -477,7 +477,7 @@ export class SuperAdminSubsComponent implements OnInit {
         next: () => {
           this.actionLoading.set(false);
           this.featureModalOpen.set(false);
-          this.toast.success("Platform feature updated ✓");
+          this.toast.success("Platform feature updated successfully.");
           this.loadFeatures();
         },
         error: (err: any) => {
@@ -497,7 +497,7 @@ export class SuperAdminSubsComponent implements OnInit {
         next: () => {
           this.actionLoading.set(false);
           this.featureModalOpen.set(false);
-          this.toast.success("New platform feature registered ✓");
+          this.toast.success("Platform feature registered successfully.");
           this.loadFeatures();
         },
         error: (err: any) => {
@@ -523,7 +523,7 @@ export class SuperAdminSubsComponent implements OnInit {
         this.actionLoading.set(false);
         this.deleteFeatureModalOpen.set(false);
         this.featureToDelete.set(null);
-        this.toast.success(`Feature "${f.name}" deleted successfully ✓`);
+        this.toast.success(`Feature "${f.name}" deleted successfully.`);
         this.loadFeatures();
       },
       error: (err: any) => {
@@ -556,7 +556,7 @@ export class SuperAdminSubsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.deletePlanModalOpen.set(false);
-        this.toast.success(`Subscription plan '${plan.displayName}' deleted ✓`);
+        this.toast.success(`Subscription plan '${plan.displayName}' deleted successfully.`);
         this.loadPlans();
       },
       error: (err: any) => {
@@ -622,7 +622,7 @@ export class SuperAdminSubsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.changePlanModalOpen.set(false);
-        this.toast.success(`Subscription updated for ${target.orgName} ✓`);
+        this.toast.success(`Subscription updated for ${target.orgName}.`);
         this.loadAll();
       },
       error: (err: any) => {
@@ -696,7 +696,7 @@ export class SuperAdminSubsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.reactivateModalOpen.set(false);
-        this.toast.success(`Subscription reactivated for ${target.orgName} ✓`);
+        this.toast.success(`Subscription reactivated for ${target.orgName}.`);
         this.loadAll();
       },
       error: (err: any) => {

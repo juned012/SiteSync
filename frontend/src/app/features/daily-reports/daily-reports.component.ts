@@ -174,7 +174,7 @@ export class DailyReportsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.createModalOpen.set(false);
-        this.toast.success("Daily Progress Report submitted ✓");
+        this.toast.success("Daily report submitted.");
         this.loadReports();
       },
       error: (err) => {
@@ -193,8 +193,8 @@ export class DailyReportsComponent implements OnInit {
     e.stopPropagation();
     const confirmed = await this.confirm.open({
       title: "Delete Daily Report",
-      message: `Are you sure you want to delete report for ${r.projectName}?`,
-      confirmLabel: "Delete",
+      message: `Delete daily report for ${r.projectName} (${r.reportDate})? This record will be removed from project history.`,
+      confirmLabel: "Delete Report",
       danger: true,
     });
 

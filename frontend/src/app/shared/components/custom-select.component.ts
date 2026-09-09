@@ -197,7 +197,7 @@ export interface CustomSelectOption {
       font-weight: 500;
       text-align: left;
       outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
 
       &:hover:not(:disabled) {
         border-color: var(--border-strong);
@@ -206,8 +206,8 @@ export interface CustomSelectOption {
 
       &:focus,
       .ss-custom-select-wrap.open & {
-        border-color: var(--brand-amber);
-        box-shadow: 0 0 0 3px var(--brand-amber-subtle);
+        border-color: var(--input-focus-border);
+        box-shadow: var(--ring-focus);
         background: var(--surface);
       }
 
@@ -226,7 +226,7 @@ export interface CustomSelectOption {
     }
 
     .size-lg .custom-select-trigger {
-      min-height: 44px;
+      min-height: 42px;
       padding: 8px 14px;
       font-size: 14px;
     }
@@ -240,12 +240,12 @@ export interface CustomSelectOption {
 
       .trigger-prefix-icon {
         font-size: 17px;
-        color: var(--brand-amber);
+        color: var(--text-muted);
         flex-shrink: 0;
       }
 
       .selected-value-text {
-        font-weight: 600;
+        font-weight: 500;
         color: var(--text-primary);
         white-space: nowrap;
         overflow: hidden;
@@ -280,7 +280,7 @@ export interface CustomSelectOption {
         cursor: pointer;
         padding: 2px;
         border-radius: 50%;
-        transition: color 0.15s ease;
+        transition: color 0.14s ease;
 
         &:hover {
           color: var(--danger);
@@ -289,8 +289,8 @@ export interface CustomSelectOption {
 
       .chevron-arrow {
         font-size: 18px;
-        color: var(--brand-amber);
-        transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+        color: var(--text-muted);
+        transition: transform 0.16s cubic-bezier(0.4, 0, 0.2, 1);
 
         &.rotated {
           transform: rotate(180deg);
@@ -311,7 +311,7 @@ export interface CustomSelectOption {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--r-md);
-      box-shadow: var(--shadow-lg);
+      box-shadow: var(--shadow-dropdown);
       z-index: 1050;
       display: flex;
       flex-direction: column;
@@ -337,7 +337,7 @@ export interface CustomSelectOption {
     @keyframes popoverSlideIn {
       from {
         opacity: 0;
-        transform: translateY(-6px) scale(0.98);
+        transform: translateY(-4px) scale(0.99);
       }
       to {
         opacity: 1;
@@ -348,7 +348,7 @@ export interface CustomSelectOption {
     @keyframes popoverSlideUp {
       from {
         opacity: 0;
-        transform: translateY(6px) scale(0.98);
+        transform: translateY(4px) scale(0.99);
       }
       to {
         opacity: 1;
@@ -361,7 +361,7 @@ export interface CustomSelectOption {
         max-height: 220px;
       }
       .custom-option-item {
-        padding: 9px 12px;
+        padding: 8px 10px;
       }
     }
 
@@ -369,14 +369,14 @@ export interface CustomSelectOption {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 12px;
+      padding: 8px 10px;
       border-bottom: 1px solid var(--border);
       background: var(--bg-subtle);
       flex-shrink: 0;
 
       .search-icon {
-        font-size: 18px;
-        color: var(--brand-amber);
+        font-size: 16px;
+        color: var(--text-muted);
         flex-shrink: 0;
       }
 
@@ -396,7 +396,7 @@ export interface CustomSelectOption {
       }
 
       .clear-search {
-        font-size: 16px;
+        font-size: 15px;
         color: var(--text-muted);
         cursor: pointer;
 
@@ -409,10 +409,10 @@ export interface CustomSelectOption {
     .popover-options-list {
       flex: 1;
       overflow-y: auto;
-      padding: 6px;
+      padding: 4px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
       max-height: 240px;
     }
 
@@ -420,15 +420,15 @@ export interface CustomSelectOption {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 8px 12px;
-      border-radius: var(--r-sm);
+      padding: 7px 10px;
+      border-radius: var(--r-xs);
       cursor: pointer;
       font-size: 13px;
       color: var(--text-primary);
-      transition: all 0.12s ease;
+      transition: background-color 0.12s ease;
 
       .option-icon {
-        font-size: 18px;
+        font-size: 17px;
         color: var(--text-muted);
         flex-shrink: 0;
       }
@@ -467,36 +467,22 @@ export interface CustomSelectOption {
       }
 
       .option-check {
-        font-size: 18px;
-        color: var(--brand-amber);
+        font-size: 16px;
+        color: var(--text-primary);
         flex-shrink: 0;
         margin-left: auto;
-        animation: checkPop 0.15s ease;
       }
 
       &:hover:not(.disabled) {
-        background: var(--brand-amber-subtle);
-        color: var(--brand-amber);
-
-        .option-icon {
-          color: var(--brand-amber);
-        }
-        .option-label {
-          color: var(--brand-amber);
-          font-weight: 600;
-        }
+        background: var(--surface-hover);
       }
 
       &.selected {
-        background: var(--brand-amber-subtle);
+        background: var(--surface-active);
         font-weight: 600;
 
         .option-label {
-          color: var(--brand-amber);
-          font-weight: 700;
-        }
-        .option-icon {
-          color: var(--brand-amber);
+          font-weight: 600;
         }
       }
 
@@ -504,11 +490,6 @@ export interface CustomSelectOption {
         opacity: 0.5;
         cursor: not-allowed;
       }
-    }
-
-    @keyframes checkPop {
-      0% { transform: scale(0.6); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
     }
 
     .empty-options-state {
@@ -522,7 +503,7 @@ export interface CustomSelectOption {
       font-size: 12px;
 
       .empty-icon {
-        font-size: 24px;
+        font-size: 22px;
         color: var(--text-muted);
       }
     }

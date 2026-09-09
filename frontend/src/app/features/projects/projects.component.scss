@@ -19,8 +19,8 @@
   background: transparent;
   border: none;
   color: var(--text-muted);
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--r-sm);
   display: flex;
   align-items: center;
@@ -28,13 +28,13 @@
   cursor: pointer;
   transition: all 0.12s ease;
 
-  .material-symbols-outlined { font-size: 19px; }
+  .material-symbols-outlined { font-size: 18px; }
 
   &:hover { color: var(--text-primary); }
 
   &.active {
-    background: var(--bg-subtle);
-    color: var(--brand-amber);
+    background: var(--surface-active);
+    color: var(--text-primary);
   }
 }
 
@@ -114,8 +114,8 @@
 
 .project-type-tag {
   font-size: 11px;
-  font-weight: 600;
-  color: var(--brand-amber);
+  font-weight: 500;
+  color: var(--text-secondary);
   text-transform: capitalize;
 }
 
@@ -185,7 +185,7 @@
 
   .progress-icon {
     font-size: 15px;
-    color: var(--brand-amber);
+    color: var(--text-secondary);
   }
 
   .progress-lbl {
@@ -286,8 +286,8 @@
 .team-assigned-batch {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 12px 6px 8px;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
   border-radius: 9999px;
@@ -295,82 +295,57 @@
   cursor: pointer;
   outline: none;
   font-family: inherit;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color 0.14s ease, background 0.14s ease;
 
   .batch-icon-cluster {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
-    background: var(--brand-navy);
-    color: var(--brand-amber);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    transition: transform 0.2s ease;
 
     .batch-icon {
-      font-size: 16px;
+      font-size: 14px;
     }
   }
 
   .batch-text-wrap {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     line-height: 1.2;
   }
 
   .batch-count {
-    font-size: 13px;
-    font-weight: 800;
+    font-size: 12.5px;
+    font-weight: 600;
     color: var(--text-primary);
   }
 
   .batch-label {
-    font-size: 11.5px;
-    font-weight: 600;
+    font-size: 11px;
+    font-weight: 500;
     color: var(--text-secondary);
   }
 
   .batch-chevron {
     font-size: 16px;
     color: var(--text-muted);
-    transition: transform 0.18s ease, color 0.18s ease;
     margin-left: -2px;
   }
 
   &:hover {
-    background: var(--brand-amber-subtle);
-    border-color: var(--brand-amber-border);
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15);
-
-    .batch-icon-cluster {
-      transform: scale(1.05);
-      background: var(--brand-amber);
-      color: var(--accent-text);
-    }
-
-    .batch-count {
-      color: var(--brand-amber);
-    }
-
-    .batch-label {
-      color: var(--text-primary);
-    }
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
 
     .batch-chevron {
-      color: var(--brand-amber);
-      transform: translateX(2px);
+      color: var(--text-primary);
     }
-  }
-}
-
-[data-theme="dark"] .team-assigned-batch {
-  .batch-icon-cluster {
-    background: rgba(245, 158, 11, 0.15);
-    border: 1px solid var(--brand-amber-border);
   }
 }
 
@@ -440,11 +415,11 @@
   gap: 4px;
   padding: 2px 8px;
   border-radius: var(--r-full);
-  background: var(--brand-amber-subtle);
-  border: 1px solid var(--brand-amber-border);
-  color: var(--brand-amber);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
 
@@ -468,12 +443,12 @@
     right: 8px;
     top: 50%;
     transform: translateY(-50%);
-    width: 28px;
-    height: 28px;
-    border-radius: var(--r-sm);
+    width: 26px;
+    height: 26px;
+    border-radius: var(--r-xs);
     background: transparent;
     border: none;
-    color: var(--brand-amber);
+    color: var(--text-muted);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -481,12 +456,12 @@
     transition: all 0.15s ease;
 
     .material-symbols-outlined {
-      font-size: 18px;
+      font-size: 16px;
     }
 
     &:hover:not(:disabled) {
-      background: var(--brand-amber-subtle);
-      transform: translateY(-50%) rotate(45deg);
+      color: var(--text-primary);
+      background: var(--surface-hover);
     }
 
     &:disabled {

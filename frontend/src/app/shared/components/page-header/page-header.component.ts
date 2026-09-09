@@ -33,16 +33,16 @@ import { CommonModule } from '@angular/common';
       min-width: 0;
     }
     .page-title {
-      font-size: 24px;
-      font-weight: 800;
+      font-size: 22px;
+      font-weight: 700;
       color: var(--text-primary);
       letter-spacing: -0.025em;
-      line-height: 1.2;
+      line-height: 1.25;
       margin: 0;
     }
     .page-subtitle {
-      font-size: 13.5px;
-      color: var(--text-secondary);
+      font-size: 13px;
+      color: var(--text-muted);
       margin: 4px 0 0 0;
       line-height: 1.45;
     }

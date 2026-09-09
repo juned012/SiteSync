@@ -51,6 +51,11 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
               [value]="searchTerm()"
               (input)="onSearch($any($event.target).value)"
             />
+            @if (searchTerm()) {
+              <button class="btn-clear-search" (click)="onSearch('')" title="Clear search">
+                <span class="material-symbols-outlined">cancel</span>
+              </button>
+            }
           </div>
 
           <div class="filter-pills-row">
@@ -58,10 +63,18 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
             <button class="filter-pill" [class.active]="selectedRole() === 'ADMIN'" (click)="onFilterRole('ADMIN')">Admins</button>
             <button class="filter-pill" [class.active]="selectedRole() === 'MANAGER'" (click)="onFilterRole('MANAGER')">Managers</button>
             <button class="filter-pill" [class.active]="selectedRole() === 'SUPERVISOR'" (click)="onFilterRole('SUPERVISOR')">Supervisors</button>
-            <button class="filter-pill" [class.active]="selectedRole() === 'LABOUR'" (click)="onFilterRole('LABOUR')">Labourers</button>
+            <button class="filter-pill" [class.active]="selectedRole() === 'LABOUR'" (click)="onFilterRole('LABOUR')">Laborers</button>
           </div>
         </div>
       </div>
+
+      <!-- Error State -->
+      @if (error()) {
+        <div class="alert alert-danger d-flex align-center gap-2">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ error() }}</span>
+        </div>
+      }
 
       <!-- Loading State -->
       @if (loading()) {
@@ -75,7 +88,7 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
 
       <!-- Empty State -->
       @if (!loading() && users().length === 0) {
-        <ss-empty icon="group" title="No platform users found" subtitle="No users matching your filters."></ss-empty>
+        <ss-empty icon="group" title="No platform users found" subtitle="No users matched your search criteria."></ss-empty>
       }
 
       <!-- Platform Users Table -->
@@ -98,10 +111,10 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
                 <tr>
                   <td>
                     <div class="d-flex align-center gap-2">
-                      <ss-avatar [name]="u.fullName" [size]="34"></ss-avatar>
+                      <ss-avatar [name]="u.fullName" [size]="32"></ss-avatar>
                       <div class="d-flex flex-column">
                         <span class="fw-700">{{ u.fullName }}</span>
-                        <span class="text-xs text-muted">&#64;{{ u.username }}</span>
+                        <span class="text-xs text-muted font-mono">&#64;{{ u.username }}</span>
                       </div>
                     </div>
                   </td>
@@ -113,16 +126,17 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
                       <span class="text-xs text-muted">{{ u.email || '—' }}</span>
                     </div>
                   </td>
-                  <td>{{ u.createdAt | ssDate:'short' }}</td>
+                  <td class="text-xs text-muted">{{ u.createdAt | ssDate:'short' }}</td>
                   <td>
                     <span class="badge" [class.badge-success]="u.isActive" [class.badge-danger]="!u.isActive">
+                      <span class="badge-dot"></span>
                       {{ u.isActive ? 'Active' : 'Inactive' }}
                     </span>
                   </td>
                   <td style="text-align: right">
                     <div class="d-flex justify-end gap-1">
                       <button class="btn btn-secondary btn-sm" (click)="openResetPwModal(u)" title="Reset Password">
-                        <span>Reset PW</span>
+                        <span>Reset Password</span>
                       </button>
                       <button class="btn btn-sm" [ngClass]="u.isActive ? 'btn-danger' : 'btn-primary'" (click)="toggleUserStatus(u)">
                         {{ u.isActive ? 'Deactivate' : 'Activate' }}
@@ -142,7 +156,7 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
           <div class="form-group">
             <label>New Password (Auto-Generated) *</label>
             <div class="input-with-action">
-              <input [type]="showResetPassword() ? 'text' : 'password'" class="form-control font-mono font-bold text-amber cursor-default" formControlName="newPassword" readonly placeholder="Generating password..." />
+              <input [type]="showResetPassword() ? 'text' : 'password'" class="form-control font-mono cursor-default" formControlName="newPassword" readonly placeholder="Generating password..." />
               <div class="input-action-buttons">
                 <button
                   type="button"
@@ -162,7 +176,7 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
                 </button>
                 <button
                   type="button"
-                  class="btn-input-action text-amber"
+                  class="btn-input-action"
                   (click)="generateResetPassword()"
                   title="Generate new secure password"
                 >
@@ -197,12 +211,40 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
   styles: [`
     .users-page { display: flex; flex-direction: column; gap: 20px; }
     .page-actions-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .header-filters-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1; }
-    .search-box { width: 280px; }
+    .header-filters-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; }
+    .search-box { width: 280px; position: relative; }
     .filter-pills-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .filter-pill { display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; height: 36px; border-radius: var(--r-full); font-size: 12.5px; font-weight: 600; background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0;
-      &:hover { background: var(--brand-amber-subtle); color: var(--brand-amber); border-color: var(--brand-amber-border); }
-      &.active { background: var(--brand-amber-subtle); border-color: var(--brand-amber-border); color: var(--brand-amber); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      height: 30px;
+      border-radius: var(--r-full);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+      user-select: none;
+
+      &:hover {
+        background: var(--surface-hover);
+        color: var(--text-primary);
+        border-color: var(--border-strong);
+      }
+      &.active {
+        background: var(--primary);
+        border-color: var(--primary-border);
+        color: var(--primary-text);
+        font-weight: 600;
+        box-shadow: var(--shadow-xs);
+      }
     }
     .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .ss-table { min-width: 760px; }
@@ -260,7 +302,7 @@ export class SuperAdminUsersComponent implements OnInit {
   copyToClipboard(text?: string | null, label = "Password") {
     if (!text) return;
     navigator.clipboard?.writeText(text);
-    this.toast.success(`${label} copied to clipboard ✓`);
+    this.toast.success(`${label} copied to clipboard.`);
   }
 
   ngOnInit() {
@@ -301,7 +343,7 @@ export class SuperAdminUsersComponent implements OnInit {
     const newStatus = !u.isActive;
     this.userSvc.toggleStatus(u.id, newStatus).subscribe({
       next: () => {
-        this.toast.success(`User is now ${newStatus ? "Active" : "Inactive"} ✓`);
+        this.toast.success(`User status updated to ${newStatus ? "active" : "inactive"}.`);
         this.loadUsers();
       },
     });
@@ -322,7 +364,7 @@ export class SuperAdminUsersComponent implements OnInit {
     const v = this.resetPwForm.value;
 
     const confirmed = await this.confirm.open({
-      title: "Confirm Password Reset",
+      title: "Reset User Password",
       message: `Are you sure you want to reset the login password for ${u.fullName} (@${u.username})? The temporary password will be set to: "${v.newPassword}".`,
       confirmLabel: "Reset Password",
       cancelLabel: "Cancel",
@@ -342,7 +384,7 @@ export class SuperAdminUsersComponent implements OnInit {
         next: () => {
           this.actionLoading.set(false);
           this.resetPwModalOpen.set(false);
-          this.toast.success("Password reset successfully ✓");
+          this.toast.success("Password reset successfully.");
         },
         error: (err: any) => {
           this.actionLoading.set(false);

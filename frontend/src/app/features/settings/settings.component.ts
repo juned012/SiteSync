@@ -231,7 +231,7 @@ export class SettingsComponent implements OnInit {
     this.orgSvc.updateMyOrganization(dto).subscribe({
       next: () => {
         this.actionLoading.set(false);
-        this.toast.success("Company profile updated ✓");
+        this.toast.success("Company profile updated successfully.");
         this.loadData();
       },
       error: (err: any) => {
@@ -279,7 +279,7 @@ export class SettingsComponent implements OnInit {
         this.userData.update((prev) =>
           prev ? { ...prev, fullName: v.fullName!.trim(), username: resolvedUsername } : prev
         );
-        this.toast.success("Personal profile updated ✓");
+        this.toast.success("Profile updated successfully.");
         this.loadData();
       },
       error: (err: any) => {
@@ -311,7 +311,7 @@ export class SettingsComponent implements OnInit {
         next: () => {
           this.actionLoading.set(false);
           this.passwordForm.reset();
-          this.toast.success("Password changed successfully ✓");
+          this.toast.success("Password changed successfully.");
         },
         error: (err: any) => {
           this.actionLoading.set(false);

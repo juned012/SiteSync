@@ -57,10 +57,10 @@
     <div class="header-actions-right">
       @if (auth.isSupervisorOrAbove()) {
         <button class="btn btn-secondary" (click)="openSingleMarkModal()">
-          <span>Mark Individual</span>
+          <span>Log Attendance</span>
         </button>
         <button class="btn btn-primary" (click)="openBulkModal()">
-          <span>Bulk Attendance Roll</span>
+          <span>Bulk Attendance</span>
         </button>
       }
     </div>
@@ -83,7 +83,7 @@
       icon="fact_check"
       title="No attendance records for this date"
       subtitle="Attendance has not been logged for the selected date and project filter."
-      [actionLabel]="auth.isSupervisorOrAbove() ? 'Mark Bulk Roll-Call' : ''"
+      [actionLabel]="auth.isSupervisorOrAbove() ? 'Log Crew Attendance' : ''"
       (action)="openBulkModal()"
     ></ss-empty>
   }
@@ -145,7 +145,7 @@
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 <!-- BULK ATTENDANCE MODAL WORKFLOW                                             -->
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
-<ss-modal [open]="bulkModalOpen()" title="Bulk Labour Attendance Roll-Call" size="xl" (closed)="bulkModalOpen.set(false)">
+<ss-modal [open]="bulkModalOpen()" title="Bulk Crew Attendance" size="xl" (closed)="bulkModalOpen.set(false)">
   <div class="bulk-modal-header-row mb-4">
     <div class="d-flex gap-3 align-center flex-wrap flex-1">
       <div>
@@ -244,9 +244,9 @@
     <button type="button" class="btn btn-primary btn-lg" (click)="submitBulkAttendance()" [disabled]="bulkLoading() || bulkRows().length === 0">
       @if (bulkLoading()) {
         <span class="material-symbols-outlined spin-icon">progress_activity</span>
-        <span>Saving Roll-Call...</span>
+        <span>Saving Attendance...</span>
       } @else {
-        <span>Submit Roll-Call for {{ bulkRows().length }} Personnel</span>
+        <span>Save Attendance for {{ bulkRows().length }} Workers</span>
       }
     </button>
   </div>
@@ -255,14 +255,14 @@
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 <!-- SINGLE ATTENDANCE MARK MODAL                                              -->
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
-<ss-modal [open]="markModalOpen()" title="Mark Individual Attendance" size="md" (closed)="markModalOpen.set(false)">
+<ss-modal [open]="markModalOpen()" title="Log Attendance" size="md" (closed)="markModalOpen.set(false)">
   <form [formGroup]="markForm" (ngSubmit)="submitSingleMark()">
     <div class="form-group">
-      <label>Employee / Worker *</label>
+      <label>Worker / Team Member *</label>
       <ss-custom-select
         formControlName="userId"
         [options]="workforce()"
-        placeholder="Select Worker / Labourer"
+        placeholder="Select Worker"
         valueKey="id"
         labelKey="fullName"
         subtextKey="role"

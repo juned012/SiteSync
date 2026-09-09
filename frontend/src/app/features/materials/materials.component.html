@@ -59,6 +59,14 @@
     </div>
   </div>
 
+  <!-- Error State -->
+  @if (error()) {
+    <div class="alert alert-danger d-flex align-center gap-2">
+      <span class="material-symbols-outlined">error</span>
+      <span>{{ error() }}</span>
+    </div>
+  }
+
   <!-- Loading State -->
   @if (loading()) {
     <div class="table-responsive">
@@ -103,12 +111,12 @@
                 <td>
                   <div class="d-flex flex-column">
                     <span class="fw-700">{{ m.name }}</span>
-                    <span class="text-xs text-muted">{{ m.materialCode || ('MAT-' + m.id) }}</span>
+                    <span class="text-xs text-muted font-mono">{{ m.materialCode || ('MAT-' + m.id) }}</span>
                   </div>
                 </td>
                 <td><span class="badge badge-neutral">{{ m.category }}</span></td>
                 <td>
-                  <span class="fw-800 text-amber">{{ m.availableQty }}</span>
+                  <span class="fw-700 font-mono text-primary">{{ m.availableQty }}</span>
                   <span class="text-xs text-muted ml-1">{{ m.unit }}</span>
                 </td>
                 <td>{{ m.minStockLevel }} {{ m.unit }}</td>
@@ -224,7 +232,7 @@
         <div class="input-with-action">
           <input
             type="text"
-            class="form-control font-mono font-bold text-amber cursor-default"
+            class="form-control font-mono cursor-default"
             formControlName="materialCode"
             readonly
             [placeholder]="generatingCode() ? 'Generating SKU...' : 'e.g. MAT-2026-001'"
@@ -232,7 +240,7 @@
           <div class="input-action-buttons">
             <button
               type="button"
-              class="btn-input-action text-amber"
+              class="btn-input-action"
               (click)="loadNextMaterialCode()"
               [title]="generatingCode() ? 'Generating SKU...' : 'Generate / Refresh Material Code'"
               [disabled]="generatingCode()"
@@ -417,8 +425,8 @@
     </div>
 
     <div class="form-group">
-      <label>Challan / Bill / Reference #</label>
-      <input type="text" class="form-control" formControlName="referenceNumber" placeholder="e.g. CH-2026-881" />
+      <label>Delivery Ticket / Invoice / Ref #</label>
+      <input type="text" class="form-control" formControlName="referenceNumber" placeholder="e.g. INV-2026-881" />
     </div>
 
     <div class="modal-actions-clean mt-6">

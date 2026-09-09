@@ -47,10 +47,15 @@ import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
             <input
               type="text"
               class="form-control"
-              placeholder="Search companies, GST, city..."
+              placeholder="Search companies, Tax ID, city..."
               [value]="searchTerm()"
               (input)="onSearch($any($event.target).value)"
             />
+            @if (searchTerm()) {
+              <button class="btn-clear-search" (click)="onSearch('')" title="Clear search">
+                <span class="material-symbols-outlined">cancel</span>
+              </button>
+            }
           </div>
 
           <div class="filter-pills-row">
@@ -61,13 +66,21 @@ import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
         </div>
       </div>
 
+      <!-- Error State -->
+      @if (error()) {
+        <div class="alert alert-danger d-flex align-center gap-2">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ error() }}</span>
+        </div>
+      }
+
       <!-- Loading State -->
       @if (loading()) {
         <div class="table-container">
           <table class="ss-table">
             <thead>
               <tr>
-                <th>Company / Tenant</th>
+                <th>Company / Organization</th>
                 <th>Current Plan</th>
                 <th>Limits Usage</th>
                 <th>Status</th>
@@ -123,7 +136,7 @@ import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
         <ss-empty
           icon="domain_disabled"
           title="No organizations found"
-          subtitle="No tenant client organizations matched the query."
+          subtitle="No client organizations matched your search criteria."
         ></ss-empty>
       }
 
@@ -133,7 +146,7 @@ import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
           <table class="ss-table">
             <thead>
               <tr>
-                <th>Company / Tenant</th>
+                <th>Company / Organization</th>
                 <th>Current Plan</th>
                 <th>Limits Usage</th>
                 <th>Status</th>
@@ -146,24 +159,25 @@ import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
                 <tr>
                   <td>
                     <div class="org-name-cell">
-                      <span class="org-title">{{ org.name }}</span>
-                      <span class="org-sub text-xs text-muted">{{ org.city || 'No City' }} • GST: {{ org.gstNumber || 'N/A' }}</span>
+                      <span class="org-title fw-700">{{ org.name }}</span>
+                      <span class="org-sub text-xs text-muted">{{ org.city || 'No City' }} • Tax ID: {{ org.gstNumber || 'N/A' }}</span>
                     </div>
                   </td>
                   <td>
                     <div class="plan-tag">
-                      <span class="fw-700">{{ org.planName || 'FREE_TIER' }}</span>
+                      <span class="badge badge-neutral font-mono">{{ org.planName || 'FREE_TIER' }}</span>
                     </div>
                   </td>
                   <td>
-                    <div class="limits-text text-xs text-secondary">
+                    <div class="limits-text text-xs text-secondary font-mono">
                       <span>{{ org.projectCount }} Projects</span>
-                      <span class="dot">•</span>
+                      <span class="dot mx-1">•</span>
                       <span>{{ org.userCount }} Users</span>
                     </div>
                   </td>
                   <td>
-                    <span class="status-pill" [class.active]="org.status === 'ACTIVE'" [class.suspended]="org.status === 'SUSPENDED'">
+                    <span class="badge" [class.badge-success]="org.status === 'ACTIVE'" [class.badge-danger]="org.status !== 'ACTIVE'">
+                      <span class="badge-dot"></span>
                       {{ org.status }}
                     </span>
                   </td>
@@ -225,13 +239,42 @@ import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
   styles: [`
     .orgs-page { display: flex; flex-direction: column; gap: 20px; }
     .page-actions-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .header-filters-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1; }
-    .search-box { width: 280px; }
+    .header-filters-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; }
+    .search-box { width: 280px; position: relative; }
     .filter-pills-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .filter-pill { display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; height: 36px; border-radius: var(--r-full); font-size: 12.5px; font-weight: 600; background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary); cursor: pointer; transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0;
-      &:hover { background: var(--brand-amber-subtle); color: var(--brand-amber); border-color: var(--brand-amber-border); }
-      &.active { background: var(--brand-amber-subtle); border-color: var(--brand-amber-border); color: var(--brand-amber); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); }
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      height: 30px;
+      border-radius: var(--r-full);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+      user-select: none;
+
+      &:hover {
+        background: var(--surface-hover);
+        color: var(--text-primary);
+        border-color: var(--border-strong);
+      }
+      &.active {
+        background: var(--primary);
+        border-color: var(--primary-border);
+        color: var(--primary-text);
+        font-weight: 600;
+        box-shadow: var(--shadow-xs);
+      }
     }
+    .org-name-cell { display: flex; flex-direction: column; gap: 2px; }
     .table-container { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .ss-table { min-width: 680px; }
     .text-xs { font-size: 11px; }
@@ -312,7 +355,7 @@ export class SuperAdminOrgsComponent implements OnInit {
     const newStatus = org.status === "SUSPENDED" ? "ACTIVE" : "SUSPENDED";
     this.orgSvc.updateStatus(org.id, newStatus).subscribe({
       next: () => {
-        this.toast.success(`Organization ${org.name} is now ${newStatus} ✓`);
+        this.toast.success(`Organization ${org.name} status updated to ${newStatus.toLowerCase()}.`);
         this.loadOrgs();
       },
       error: (err: any) => {
@@ -347,7 +390,7 @@ export class SuperAdminOrgsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.assignModalOpen.set(false);
-        this.toast.success(`Subscription assigned to ${org.name} ✓`);
+        this.toast.success(`Subscription assigned to ${org.name} successfully.`);
         this.loadOrgs();
       },
       error: (err: any) => {

@@ -79,14 +79,14 @@ export class NotificationsComponent implements OnInit {
         { value: "ADMIN", label: "Company Admins Only", icon: "admin_panel_settings" },
         { value: "MANAGER", label: "Project Managers Only", icon: "manage_accounts" },
         { value: "SUPERVISOR", label: "Site Supervisors Only", icon: "badge" },
-        { value: "LABOUR", label: "Labour Workforce Only", icon: "engineering" },
+        { value: "LABOUR", label: "Field Workers Only", icon: "engineering" },
       ];
     }
     return [
       { value: "ALL", label: "All Organization Workforce (Everyone)", icon: "apartment" },
       { value: "MANAGER", label: "Project Managers Only", icon: "manage_accounts" },
       { value: "SUPERVISOR", label: "Site Supervisors Only", icon: "badge" },
-      { value: "LABOUR", label: "Labour Workforce Only", icon: "engineering" },
+      { value: "LABOUR", label: "Field Workers Only", icon: "engineering" },
     ];
   });
 
@@ -169,7 +169,7 @@ export class NotificationsComponent implements OnInit {
         this.notifications.update((list) =>
           list.map((item) => ({ ...item, isRead: true }))
         );
-        this.toast.success("All notifications marked as read ✓");
+        this.toast.success("All notifications marked as read.");
       },
     });
   }
@@ -180,7 +180,7 @@ export class NotificationsComponent implements OnInit {
     this.notifSvc.deleteNotification(n.id).subscribe({
       next: () => {
         this.notifications.update((list) => list.filter((item) => item.id !== n.id));
-        this.toast.success("Notification deleted ✓");
+        this.toast.success("Notification deleted.");
       },
       error: (err) => {
         this.toast.error(err?.error?.message || "Failed to delete notification.");
@@ -193,7 +193,7 @@ export class NotificationsComponent implements OnInit {
 
     const confirmed = await this.confirm.open({
       title: "Clear All Notifications",
-      message: "Are you sure you want to permanently clear all notifications in your inbox?",
+      message: "Are you sure you want to clear all notifications from your inbox? This action cannot be undone.",
       confirmLabel: "Clear All",
       danger: true,
     });
@@ -202,7 +202,7 @@ export class NotificationsComponent implements OnInit {
       this.notifSvc.clearAllNotifications().subscribe({
         next: () => {
           this.notifications.set([]);
-          this.toast.success("All notifications cleared ✓");
+          this.toast.success("All notifications cleared.");
         },
         error: (err) => {
           this.toast.error(err?.error?.message || "Failed to clear notifications.");
@@ -245,7 +245,7 @@ export class NotificationsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.announcementModalOpen.set(false);
-        this.toast.success("📢 Broadcast announcement successfully sent to workforce ✓");
+        this.toast.success("Announcement broadcast successfully.");
         this.loadAllData();
       },
       error: (err) => {
@@ -260,8 +260,8 @@ export class NotificationsComponent implements OnInit {
 
     const confirmed = await this.confirm.open({
       title: "Delete Announcement",
-      message: `Are you sure you want to remove the broadcast announcement "${a.title}"?`,
-      confirmLabel: "Delete",
+      message: `Are you sure you want to remove the broadcast announcement "${a.title}"? Team members will no longer see it.`,
+      confirmLabel: "Delete Announcement",
       danger: true,
     });
 
@@ -269,7 +269,7 @@ export class NotificationsComponent implements OnInit {
       this.notifSvc.deleteAnnouncement(a.id).subscribe({
         next: () => {
           this.announcements.update((list) => list.filter((item) => item.id !== a.id));
-          this.toast.success("Announcement removed ✓");
+          this.toast.success("Announcement deleted successfully.");
           this.loadAllData();
         },
         error: (err) => {

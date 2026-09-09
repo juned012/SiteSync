@@ -48,9 +48,9 @@ import { CommonModule } from '@angular/common';
       }
     }
     .empty-title {
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.35;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
       color: var(--text-primary);
       margin-bottom: 4px;
     }
@@ -58,7 +58,7 @@ import { CommonModule } from '@angular/common';
       font-size: 12.5px;
       line-height: 1.5;
       color: var(--text-muted);
-      max-width: 400px;
+      max-width: 380px;
       margin-bottom: 16px;
     }
   `]

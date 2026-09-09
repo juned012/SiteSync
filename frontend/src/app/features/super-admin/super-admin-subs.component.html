@@ -19,7 +19,7 @@
         iconColor="var(--success)"
         [value]="a.activeSubscriptions"
         label="Active Subscriptions"
-        subtext="Paying tenant accounts">
+        subtext="Paying organizations">
       </ss-kpi-card>
 
       <ss-kpi-card
@@ -42,8 +42,8 @@
 
       <ss-kpi-card
         icon="payments"
-        iconBg="var(--brand-amber-subtle)"
-        iconColor="var(--brand-amber)"
+        iconBg="var(--bg-subtle)"
+        iconColor="var(--text-primary)"
         [value]="a.estimatedMrrInr | inrFormat"
         label="Estimated MRR"
         subtext="Monthly recurring revenue">
@@ -55,7 +55,7 @@
   <div class="tabs-nav-row">
     <div class="tabs-group">
       <button class="tab-btn" [class.active]="activeTab() === 'subscribers'" (click)="activeTab.set('subscribers')">
-        <span class="tab-label">Subscribers & Tenants</span>
+        <span class="tab-label">Subscribers & Organizations</span>
         <span class="tab-counter-badge">{{ subscribers().length }}</span>
       </button>
       <button class="tab-btn" [class.active]="activeTab() === 'plans'" (click)="activeTab.set('plans')">
@@ -124,7 +124,7 @@
 
       <div class="filter-right-info">
         <span class="filter-count-badge">
-          Showing <strong>{{ filteredSubscribers().length }}</strong> of {{ subscribers().length }} tenants
+          Showing <strong>{{ filteredSubscribers().length }}</strong> of {{ subscribers().length }} organizations
         </span>
       </div>
     </div>
@@ -142,7 +142,7 @@
           <table class="ss-table align-middle">
             <thead>
               <tr>
-                <th>Company / Tenant</th>
+                <th>Company / Organization</th>
                 <th>Contractor Admin</th>
                 <th>Assigned Plan</th>
                 <th>Status</th>
@@ -540,7 +540,7 @@
             </div>
             <div class="alert-text-body">
               <div class="alert-heading fw-700 text-sm mb-1">Downgrade Quota Notice</div>
-              <p class="text-xs">The selected tier has lower quotas than the tenant's current usage. Existing projects and users will remain safe, but creating new resources will be locked until usage falls below the plan limits.</p>
+              <p class="text-xs">The selected tier has lower quotas than the organization's current usage. Existing projects and users will remain safe, but creating new resources will be locked until usage falls below the plan limits.</p>
               <div class="mt-2 pt-2 border-top">
                 <label class="d-flex align-center gap-2 cursor-pointer fw-700 text-xs">
                   <input type="checkbox" formControlName="confirmDowngrade" />
@@ -698,7 +698,7 @@
   <!-- ══════════════════════════════════════════════════════════════════════════ -->
   <ss-modal
     [open]="historyModalOpen()"
-    [title]="(targetSubscriber()?.orgName || 'Tenant') + ' — History & Invoices'"
+    [title]="(targetSubscriber()?.orgName || 'Organization') + ' — History & Invoices'"
     size="lg"
     (closed)="historyModalOpen.set(false)">
     
@@ -951,8 +951,8 @@
             <span class="material-symbols-outlined">group</span>
           </div>
           <div class="text-xs">
-            <strong>Active Subscribers Protection:</strong> This plan is currently assigned to <strong>{{ plan.subscriberCount }} active tenant(s)</strong>.
-            You cannot delete this tier plan while companies are actively subscribed to it. Please reassign those tenants to another subscription tier first.
+            <strong>Active Subscribers Protection:</strong> This plan is currently assigned to <strong>{{ plan.subscriberCount }} active organization(s)</strong>.
+            You cannot delete this tier plan while companies are actively subscribed to it. Please reassign those organizations to another subscription tier first.
           </div>
         </div>
       }
@@ -967,8 +967,8 @@
           <span class="text-primary fw-600">Max {{ plan.maxProjects }} Projects • {{ plan.maxEmployees }} Workforce • {{ plan.maxStorageMB }} MB</span>
         </div>
         <div class="d-flex align-center justify-between text-xs pt-2 border-top">
-          <span class="text-muted">Current Active Tenants:</span>
-          <span [class.text-danger]="plan.subscriberCount > 0" class="fw-700">{{ plan.subscriberCount }} active tenant(s)</span>
+          <span class="text-muted">Current Active Organizations:</span>
+          <span [class.text-danger]="plan.subscriberCount > 0" class="fw-700">{{ plan.subscriberCount }} active organization(s)</span>
         </div>
       </div>
 

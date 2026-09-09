@@ -89,7 +89,7 @@ export class ClientsComponent implements OnInit {
           this.showModal.set(false);
           this.form.reset();
           this.load();
-          this.toast.success("Client added ✓");
+          this.toast.success("Client created successfully.");
         },
         error: (e) => this.toast.error(e.message),
       });
@@ -100,7 +100,7 @@ export class ClientsComponent implements OnInit {
       title: "Delete Client?",
       message:
         "This client will be permanently deleted. This action cannot be undone.",
-      confirmLabel: "Yes, Delete",
+      confirmLabel: "Delete Client",
       cancelLabel: "Cancel",
       danger: true,
     });
@@ -110,7 +110,7 @@ export class ClientsComponent implements OnInit {
     this.svc.delete(id).subscribe({
       next: () => {
         this.load();
-        this.toast.success("Deleted");
+        this.toast.success("Client deleted successfully.");
       },
       error: (e) => this.toast.error(e.message),
     });

@@ -160,19 +160,19 @@ export class RegisterComponent implements OnInit {
       password.markAsTouched();
       confirmPassword.markAsTouched();
       if (phone.invalid) {
-        const phoneErr = phone.errors?.["message"] || "Please enter a valid mobile number.";
+        const phoneErr = phone.errors?.["message"] || "Enter a valid mobile phone number.";
         this.error.set(phoneErr);
       } else if (password.invalid) {
         this.error.set(PASSWORD_REQUIREMENTS_MSG);
       } else if (email.invalid) {
-        this.error.set("Please enter a valid business email address.");
+        this.error.set("Enter a valid business email address.");
       } else {
-        this.error.set("Please complete all personal and security fields correctly.");
+        this.error.set("Complete all required personal and security fields to continue.");
       }
       return;
     }
     if (this.form.value.password !== this.form.value.confirmPassword) {
-      this.error.set("Passwords do not match. Please verify your password confirmation.");
+      this.error.set("Passwords do not match. Confirm your new password.");
       return;
     }
     this.error.set("");

@@ -244,7 +244,7 @@
 
   .meter-fill {
     height: 100%;
-    background: var(--brand-amber);
+    background: var(--primary);
     border-radius: var(--r-full);
     transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 
@@ -408,11 +408,11 @@
   }
 
   &.is-popular:not(.is-current) {
-    border: 2px solid var(--brand-amber) !important;
-    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.2), var(--shadow-sm);
+    border: 2px solid var(--primary) !important;
+    box-shadow: 0 0 0 1px var(--primary), var(--shadow-sm);
 
     &:hover {
-      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25), var(--shadow-md);
+      box-shadow: 0 0 0 1px var(--primary), var(--shadow-md);
     }
   }
 }
@@ -443,8 +443,8 @@
   }
 
   &.popular-tag {
-    background: var(--brand-amber);
-    color: var(--accent-text);
+    background: var(--primary);
+    color: var(--primary-fg);
   }
 }
 
@@ -584,13 +584,13 @@
   }
 
   .btn-renew {
-    background: var(--brand-amber);
-    color: var(--accent-text);
-    border-color: var(--brand-amber);
+    background: var(--primary);
+    color: var(--primary-fg);
+    border-color: var(--primary);
 
     &:hover {
-      background: var(--brand-amber-hover);
-      border-color: var(--brand-amber-hover);
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
     }
   }
 
@@ -627,14 +627,13 @@
   }
 
   .btn-switch-cycle {
-    background: var(--brand-amber-subtle);
-    color: var(--brand-amber);
-    border-color: var(--brand-amber-border);
+    background: var(--surface);
+    color: var(--text-primary);
+    border-color: var(--border);
 
     &:hover {
-      background: var(--brand-amber);
-      color: var(--accent-text);
-      border-color: var(--brand-amber);
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
     }
   }
 
@@ -1180,14 +1179,14 @@
   gap: 10px;
 
   .btn-confirm-pay {
-    background: var(--brand-amber);
-    color: var(--accent-text);
-    border-color: var(--brand-amber);
-    font-weight: 700;
+    background: var(--primary);
+    color: var(--primary-fg);
+    border-color: var(--primary);
+    font-weight: 600;
 
     &:hover:not(:disabled) {
-      background: var(--brand-amber-hover);
-      border-color: var(--brand-amber-hover);
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
     }
   }
 }
@@ -1456,8 +1455,8 @@
 .spinner-amber {
   width: 32px;
   height: 32px;
-  border: 3px solid var(--brand-amber-subtle);
-  border-top-color: var(--brand-amber);
+  border: 2.5px solid var(--border);
+  border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   flex-shrink: 0;

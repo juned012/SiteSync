@@ -236,7 +236,7 @@ async function generateSiteReport(sites: Site[]): Promise<void> {
 // ─────────────────────────────────────────────────────────
 async function generateLabourReport(workers: Worker[]): Promise<void> {
   const { doc, autoTable, startY } = await buildDoc(
-    "Labour Attendance Report",
+    "Workforce Attendance Report",
     `Worker status as of ${today()}`,
   );
 
@@ -309,7 +309,7 @@ async function generateLabourReport(workers: Worker[]): Promise<void> {
 
   stampPageNumbers(doc);
   doc.save(
-    `SiteSync_Labour_Report_${new Date().toISOString().split("T")[0]}.pdf`,
+    `SiteSync_Workforce_Report_${new Date().toISOString().split("T")[0]}.pdf`,
   );
 }
 
@@ -510,7 +510,7 @@ async function generatePnLReport(
         value: inr(totalRevenue),
         color: [31, 158, 117],
       },
-      { label: "Labour Cost", value: inr(totalWages), color: [163, 45, 45] },
+      { label: "Labor Cost", value: inr(totalWages), color: [163, 45, 45] },
       {
         label: "Net Profit",
         value: inr(netProfit),

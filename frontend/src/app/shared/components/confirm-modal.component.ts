@@ -92,38 +92,40 @@ export class ConfirmService {
       text-align: center;
     }
     .confirm-icon-wrap {
-      width: 52px;
-      height: 52px;
+      width: 44px;
+      height: 44px;
       border-radius: var(--r-full);
-      background: var(--brand-amber-subtle);
-      color: var(--brand-amber);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
       display: flex;
       align-items: center;
       justify-content: center;
       margin-bottom: 14px;
 
-      .material-symbols-outlined { font-size: 28px; }
+      .material-symbols-outlined { font-size: 22px; }
 
       &.danger {
         background: var(--danger-bg);
+        border-color: var(--danger-border);
         color: var(--danger);
       }
     }
     .confirm-title {
-      font-size: 17px;
-      font-weight: 700;
+      font-size: 16px;
+      font-weight: 600;
       color: var(--text-primary);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .confirm-msg {
-      font-size: 13.5px;
-      color: var(--text-muted);
+      font-size: 13px;
+      color: var(--text-secondary);
       line-height: 1.5;
       margin-bottom: 20px;
     }
     .confirm-actions {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       width: 100%;
     }
   `]

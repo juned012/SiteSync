@@ -229,7 +229,7 @@ export class TasksComponent implements OnInit {
       next: (created) => {
         this.actionLoading.set(false);
         this.createModalOpen.set(false);
-        this.toast.success(`Task "${created.title}" created ✓`);
+        this.toast.success(`Task "${created.title}" created.`);
         this.loadTasks();
       },
       error: (err) => {
@@ -278,7 +278,7 @@ export class TasksComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.editModalOpen.set(false);
-        this.toast.success(`Task updated ✓`);
+        this.toast.success("Task updated.");
         this.loadTasks();
       },
       error: (err) => {
@@ -302,8 +302,8 @@ export class TasksComponent implements OnInit {
     if (e) e.stopPropagation();
     const confirmed = await this.confirm.open({
       title: "Delete Task",
-      message: `Delete task "${t.title}"?`,
-      confirmLabel: "Delete",
+      message: `Are you sure you want to delete "${t.title}"? This task will be permanently removed from the project.`,
+      confirmLabel: "Delete Task",
       danger: true,
     });
 
@@ -352,7 +352,7 @@ export class TasksComponent implements OnInit {
         };
         this.taskComments.update((c) => [populatedComment, ...c.filter((x) => x.id !== comment?.id)]);
         this.newCommentText.set("");
-        this.toast.success("Comment posted ✓");
+        this.toast.success("Comment posted.");
         this.loadComments(task.id);
       },
       error: (err) => {

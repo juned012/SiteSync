@@ -138,7 +138,7 @@ export class LabourComponent implements OnInit {
           this.showModal.set(false);
           this.form.reset({ role: "Supervisor", todayStatus: "present" });
           this.load();
-          this.toast.success("Worker added ✓");
+          this.toast.success("Worker added successfully.");
         },
         error: (e) => this.toast.error(e.message),
       });
@@ -148,7 +148,7 @@ export class LabourComponent implements OnInit {
       title: "Delete Worker?",
       message:
         "This worker will be permanently deleted. This action cannot be undone.",
-      confirmLabel: "Yes, Delete",
+      confirmLabel: "Delete Worker",
       cancelLabel: "Cancel",
       danger: true,
     });
@@ -158,7 +158,7 @@ export class LabourComponent implements OnInit {
     this.workerSvc.delete(id).subscribe({
       next: () => {
         this.load();
-        this.toast.success("Deleted");
+        this.toast.success("Worker deleted successfully.");
       },
       error: (e) => this.toast.error(e.message),
     });

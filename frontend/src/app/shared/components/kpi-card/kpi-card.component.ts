@@ -37,15 +37,14 @@ import { CommonModule } from '@angular/common';
       display: flex;
       flex-direction: column;
       gap: 12px;
-      box-shadow: var(--shadow-xs);
-      transition: all 0.15s ease;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
       position: relative;
 
       &.interactive {
         cursor: pointer;
         &:hover {
           border-color: var(--border-strong);
-          transform: translateY(-1px);
           box-shadow: var(--shadow-sm);
         }
       }
@@ -56,21 +55,22 @@ import { CommonModule } from '@angular/common';
       justify-content: space-between;
     }
     .kpi-icon-box {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border-radius: var(--r-sm);
+      border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      .material-symbols-outlined { font-size: 20px; }
+      .material-symbols-outlined { font-size: 18px; }
     }
     .trend-badge {
       display: inline-flex;
       align-items: center;
       gap: 3px;
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 500;
       line-height: 1.3;
       padding: 2px 7px;
       border-radius: var(--r-full);
@@ -88,16 +88,16 @@ import { CommonModule } from '@angular/common';
     }
     .kpi-value {
       font-family: var(--font-heading);
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 700;
       color: var(--text-primary);
-      line-height: 1.25;
-      letter-spacing: -0.02em;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
       font-variant-numeric: tabular-nums;
     }
     .kpi-label {
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 12.5px;
+      font-weight: 500;
       line-height: 1.4;
       color: var(--text-secondary);
       margin-top: 4px;
@@ -114,8 +114,8 @@ export class KpiCardComponent {
   @Input() value: string | number = '';
   @Input() label = '';
   @Input() icon = 'analytics';
-  @Input() iconColor = 'var(--brand-amber)';
-  @Input() iconBg = 'var(--brand-amber-subtle)';
+  @Input() iconColor = 'var(--text-secondary)';
+  @Input() iconBg = 'var(--bg-subtle)';
   @Input() trend = '';
   @Input() trendUp = true;
   @Input() subtext = '';

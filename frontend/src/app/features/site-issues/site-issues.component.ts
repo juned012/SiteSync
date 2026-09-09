@@ -190,7 +190,7 @@ export class SiteIssuesComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.createModalOpen.set(false);
-        this.toast.success("Site issue / hazard reported ✓");
+        this.toast.success("Incident reported.");
         this.loadIssues();
       },
       error: (err) => {
@@ -224,7 +224,7 @@ export class SiteIssuesComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.resolveModalOpen.set(false);
-        this.toast.success(`Issue updated to ${v.status} ✓`);
+        this.toast.success(`Issue status updated to ${v.status}.`);
         this.loadIssues();
       },
       error: (err) => {
@@ -236,9 +236,9 @@ export class SiteIssuesComponent implements OnInit {
 
   async deleteIssue(issue: SiteIssueResponseDto) {
     const confirmed = await this.confirm.open({
-      title: "Delete Issue",
-      message: `Delete issue "${issue.title}"?`,
-      confirmLabel: "Delete",
+      title: "Delete Incident Report",
+      message: `Are you sure you want to delete "${issue.title}"? This record will be permanently removed.`,
+      confirmLabel: "Delete Incident",
       danger: true,
     });
 

@@ -29,10 +29,10 @@ export class SkeletonComponent {
   `,
   styles: [`
     .ss-spinner {
-      border: 2.5px solid var(--brand-amber-border);
-      border-top-color: var(--brand-amber);
+      border: 2px solid var(--border-strong);
+      border-top-color: var(--text-primary);
       border-radius: var(--r-full);
-      animation: ssSpin 0.75s linear infinite;
+      animation: ssSpin 0.65s linear infinite;
     }
     @keyframes ssSpin {
       to { transform: rotate(360deg); }

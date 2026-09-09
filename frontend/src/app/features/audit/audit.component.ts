@@ -89,7 +89,7 @@ export class AuditComponent implements OnInit {
       { value: "ADMIN", label: "Company Admin", icon: "admin_panel_settings" },
       { value: "MANAGER", label: "Project Manager", icon: "manage_accounts" },
       { value: "SUPERVISOR", label: "Site Supervisor", icon: "engineering" },
-      { value: "LABOUR", label: "Labour / Worker", icon: "handyman" },
+      { value: "LABOUR", label: "Laborer / Field Worker", icon: "handyman" },
       { value: "SYSTEM", label: "System / Automated", icon: "memory" }
     );
     return opts;
@@ -339,7 +339,7 @@ export class AuditComponent implements OnInit {
   copyPayload(text?: string) {
     if (!text) return;
     navigator.clipboard.writeText(text).then(() => {
-      this.toast.success("Payload copied to clipboard ✓");
+      this.toast.success("Payload copied to clipboard.");
     }).catch(() => {
       this.toast.info("Failed to copy payload.");
     });
@@ -369,7 +369,7 @@ export class AuditComponent implements OnInit {
 
     const filename = `sitesync-audit-log-${new Date().toISOString().split("T")[0]}.csv`;
     exportToCsv(filename, headers, rows);
-    this.toast.success("Audit trail report exported to CSV ✓");
+    this.toast.success("Audit log report exported to CSV.");
   }
 
   getActionBadgeClass(action: string, status?: string): string {

@@ -212,32 +212,32 @@ export class ShellComponent implements OnInit, OnDestroy {
       title: "Business Overview",
       items: [
         { path: "/", label: "Dashboard", icon: "dashboard" },
-        { path: "/projects", label: "Projects & Sites", icon: "construction", feature: "projects" },
-        { path: "/employees", label: "Workforce Directory", icon: "badge" },
-        { path: "/attendance", label: "Attendance & Roll", icon: "fact_check", feature: "attendance" },
-        { path: "/tasks", label: "Tasks & Work Orders", icon: "task_alt", feature: "tasks" },
+        { path: "/projects", label: "Projects", icon: "construction", feature: "projects" },
+        { path: "/employees", label: "Workforce", icon: "badge" },
+        { path: "/attendance", label: "Attendance", icon: "fact_check", feature: "attendance" },
+        { path: "/tasks", label: "Tasks", icon: "task_alt", feature: "tasks" },
       ],
     },
     {
       title: "Site Operations",
       items: [
-        { path: "/daily-reports", label: "Daily Progress", icon: "history_edu", feature: "reports" },
-        { path: "/materials", label: "Materials & Inventory", icon: "inventory_2", feature: "materials" },
+        { path: "/daily-reports", label: "Daily Reports", icon: "history_edu", feature: "reports" },
+        { path: "/materials", label: "Materials", icon: "inventory_2", feature: "materials" },
         { path: "/material-requests", label: "Material Requests", icon: "move_to_inbox", feature: "materials" },
-        { path: "/site-issues", label: "Issues & Incidents", icon: "report_problem", feature: "issues" },
-        { path: "/documents", label: "Documents & Drawings", icon: "folder", feature: "documents" },
+        { path: "/site-issues", label: "Site Issues", icon: "report_problem", feature: "issues" },
+        { path: "/documents", label: "Documents", icon: "folder", feature: "documents" },
       ],
     },
     {
       title: "Finance & Reports",
       items: [
-        { path: "/expenses", label: "Expenses & Budgets", icon: "receipt_long", feature: "expenses" },
-        { path: "/payments", label: "Wages & Payments", icon: "payments", feature: "payments" },
-        { path: "/subscription", label: "Plans & Subscription", icon: "card_membership" },
-        { path: "/reports", label: "Reports & Analytics", icon: "analytics", feature: "analytics" },
-        { path: "/audit", label: "Audit Trail & Logs", icon: "history", feature: "audit" },
-        { path: "/notifications", label: "Notification Center", icon: "notifications" },
-        { path: "/settings", label: "Company Settings", icon: "settings" },
+        { path: "/expenses", label: "Expenses", icon: "receipt_long", feature: "expenses" },
+        { path: "/payments", label: "Payments", icon: "payments", feature: "payments" },
+        { path: "/subscription", label: "Subscription", icon: "card_membership" },
+        { path: "/reports", label: "Reports", icon: "analytics", feature: "analytics" },
+        { path: "/audit", label: "Audit Logs", icon: "history", feature: "audit" },
+        { path: "/notifications", label: "Notifications", icon: "notifications" },
+        { path: "/settings", label: "Settings", icon: "settings" },
       ],
     },
   ];
@@ -247,23 +247,23 @@ export class ShellComponent implements OnInit, OnDestroy {
       title: "Management Workspace",
       items: [
         { path: "/", label: "Dashboard", icon: "dashboard" },
-        { path: "/projects", label: "Assigned Projects", icon: "construction", feature: "projects" },
-        { path: "/employees", label: "Team Workforce", icon: "group" },
-        { path: "/attendance", label: "Attendance Review", icon: "fact_check", feature: "attendance" },
-        { path: "/tasks", label: "Tasks & Orders", icon: "task_alt", feature: "tasks" },
+        { path: "/projects", label: "Projects", icon: "construction", feature: "projects" },
+        { path: "/employees", label: "Workforce", icon: "group" },
+        { path: "/attendance", label: "Attendance", icon: "fact_check", feature: "attendance" },
+        { path: "/tasks", label: "Tasks", icon: "task_alt", feature: "tasks" },
       ],
     },
     {
       title: "Site Progress & Ops",
       items: [
-        { path: "/daily-reports", label: "Daily Progress", icon: "history_edu", feature: "reports" },
+        { path: "/daily-reports", label: "Daily Reports", icon: "history_edu", feature: "reports" },
         { path: "/material-requests", label: "Material Requests", icon: "move_to_inbox", feature: "materials" },
-        { path: "/materials", label: "Inventory Stock", icon: "inventory_2", feature: "materials" },
-        { path: "/expenses", label: "Site Expenses", icon: "receipt_long", feature: "expenses" },
+        { path: "/materials", label: "Materials", icon: "inventory_2", feature: "materials" },
+        { path: "/expenses", label: "Expenses", icon: "receipt_long", feature: "expenses" },
         { path: "/site-issues", label: "Site Issues", icon: "report_problem", feature: "issues" },
         { path: "/documents", label: "Documents", icon: "folder", feature: "documents" },
-        { path: "/reports", label: "Progress Reports", icon: "analytics", feature: "analytics" },
-        { path: "/audit", label: "Audit Trail", icon: "history", feature: "audit" },
+        { path: "/reports", label: "Reports", icon: "analytics", feature: "analytics" },
+        { path: "/audit", label: "Audit Logs", icon: "history", feature: "audit" },
         { path: "/notifications", label: "Notifications", icon: "notifications" },
       ],
     },
@@ -273,14 +273,14 @@ export class ShellComponent implements OnInit, OnDestroy {
     {
       title: "Site Supervisor Portal",
       items: [
-        { path: "/", label: "Site Dashboard", icon: "dashboard" },
-        { path: "/projects", label: "My Sites", icon: "construction", feature: "projects" },
-        { path: "/attendance", label: "Mark Attendance", icon: "fact_check", feature: "attendance" },
-        { path: "/tasks", label: "Site Daily Tasks", icon: "task_alt", feature: "tasks" },
-        { path: "/daily-reports", label: "Submit Progress", icon: "history_edu", feature: "reports" },
-        { path: "/material-requests", label: "Request Materials", icon: "move_to_inbox", feature: "materials" },
-        { path: "/site-issues", label: "Report Incident", icon: "report_problem", feature: "issues" },
-        { path: "/documents", label: "Site Drawings", icon: "folder", feature: "documents" },
+        { path: "/", label: "Dashboard", icon: "dashboard" },
+        { path: "/projects", label: "Projects", icon: "construction", feature: "projects" },
+        { path: "/attendance", label: "Attendance", icon: "fact_check", feature: "attendance" },
+        { path: "/tasks", label: "Tasks", icon: "task_alt", feature: "tasks" },
+        { path: "/daily-reports", label: "Daily Reports", icon: "history_edu", feature: "reports" },
+        { path: "/material-requests", label: "Material Requests", icon: "move_to_inbox", feature: "materials" },
+        { path: "/site-issues", label: "Site Issues", icon: "report_problem", feature: "issues" },
+        { path: "/documents", label: "Documents", icon: "folder", feature: "documents" },
         { path: "/notifications", label: "Notifications", icon: "notifications" },
       ],
     },
@@ -303,7 +303,7 @@ export class ShellComponent implements OnInit, OnDestroy {
         { path: "/", label: "My Dashboard", icon: "dashboard" },
         { path: "/tasks", label: "My Tasks", icon: "task_alt", feature: "tasks" },
         { path: "/attendance", label: "My Attendance", icon: "fact_check", feature: "attendance" },
-        { path: "/payments", label: "My Wage & Payments", icon: "payments", feature: "payments" },
+        { path: "/payments", label: "My Payments", icon: "payments", feature: "payments" },
         { path: "/notifications", label: "Announcements", icon: "notifications" },
         { path: "/settings", label: "My Profile", icon: "person" },
       ],
@@ -415,30 +415,30 @@ export class ShellComponent implements OnInit, OnDestroy {
     const metaMap: Record<string, { title: string; subtitle: string }> = {
       "/": { title: "Dashboard", subtitle: "Operational metrics & daily activity" },
       "/super-admin": { title: "Super Admin Platform", subtitle: "Global platform statistics & oversight" },
-      "/super-admin/organizations": { title: "Organizations", subtitle: "Manage all contractor companies & subscriptions" },
+      "/super-admin/organizations": { title: "Organizations", subtitle: "Manage contractor companies & subscription tiers" },
       "/super-admin/users": { title: "Platform Users", subtitle: "Platform-wide user directory & access control" },
       "/super-admin/subscriptions": { title: "Subscription Plans", subtitle: "Pricing plans, limits & assignments" },
       "/super-admin/audit-logs": { title: "Audit Trail", subtitle: "Global security & administrative audit log" },
-      "/super-admin/system-health": { title: "System Health & Diagnostics", subtitle: "Live database connection, table row statistics & runtime telemetry" },
-      "/projects": { title: "Projects & Sites", subtitle: "Manage construction sites, progress & team assignments" },
-      "/employees": { title: "Workforce Directory", subtitle: "Managers, supervisors, and labourers" },
-      "/attendance": { title: "Attendance Management", subtitle: "Daily roll-call, bulk marking & monthly analytics" },
-      "/tasks": { title: "Tasks & Work Orders", subtitle: "Track progress, deadlines, priorities & team comments" },
-      "/daily-reports": { title: "Daily Site Progress Reports", subtitle: "Work completed, workforce count & site conditions" },
-      "/expenses": { title: "Expenses & Budgets", subtitle: "Track expenditures, categories & project budgets" },
-      "/payments": { title: "Labour Wages & Payments", subtitle: "Record payments, track advances & wage summaries" },
-      "/materials": { title: "Materials & Inventory", subtitle: "Stock levels, inward/outward movements & low-stock alerts" },
-      "/material-requests": { title: "Material Requests Workflow", subtitle: "Requisitions, approvals & material issuances" },
-      "/site-issues": { title: "Issues & Incidents", subtitle: "Site hazards, bottlenecks, resolution notes & tracking" },
-      "/documents": { title: "Documents & Drawings", subtitle: "Blueprints, contracts, bills & project attachments" },
-      "/notifications": { title: "Notification Center", subtitle: "System alerts, assignments & broadcast announcements" },
-      "/reports": { title: "Reports & Analytics Center", subtitle: "Generate, inspect & download PDF / CSV summaries" },
+      "/super-admin/system-health": { title: "System Health & Diagnostics", subtitle: "Database metrics, table row statistics & runtime telemetry" },
+      "/projects": { title: "Projects", subtitle: "Manage construction projects, progress & team assignments" },
+      "/employees": { title: "Workforce Directory", subtitle: "Managers, supervisors, and field workers" },
+      "/attendance": { title: "Workforce Attendance", subtitle: "Daily crew attendance, bulk check-in & monthly logs" },
+      "/tasks": { title: "Tasks & Work Orders", subtitle: "Track progress, deadlines, priorities & team notes" },
+      "/daily-reports": { title: "Daily Reports", subtitle: "Work completed, workforce headcount & site conditions" },
+      "/expenses": { title: "Expenses & Budgets", subtitle: "Track project expenditures, categories & budgets" },
+      "/payments": { title: "Payments & Wages", subtitle: "Record payments, track advances & wage summaries" },
+      "/materials": { title: "Materials & Inventory", subtitle: "Stock levels, material movements & low-stock alerts" },
+      "/material-requests": { title: "Material Requests", subtitle: "Requisitions, approvals & material issuances" },
+      "/site-issues": { title: "Issues & Incidents", subtitle: "Site hazards, bottlenecks, resolution tracking & safety logs" },
+      "/documents": { title: "Documents & Drawings", subtitle: "Blueprints, contracts, permits & project attachments" },
+      "/notifications": { title: "Notifications", subtitle: "System alerts, assignments & team announcements" },
+      "/reports": { title: "Reports & Analytics", subtitle: "Inspect, generate & download PDF / CSV summaries" },
       "/audit": { title: "Audit Trail & Activity Log", subtitle: "Immutable record of operational changes, financial records & security events" },
       "/audit-logs": { title: "Audit Trail & Activity Log", subtitle: "Immutable record of operational changes, financial records & security events" },
-      "/subscription": { title: "Plans & Subscription", subtitle: "Compare plan tiers, manage quotas & billing" },
-      "/plans": { title: "Plans & Subscription", subtitle: "Compare plan tiers, manage quotas & billing" },
+      "/subscription": { title: "Subscription & Plans", subtitle: "Compare plan tiers, manage quotas & billing" },
+      "/plans": { title: "Subscription & Plans", subtitle: "Compare plan tiers, manage quotas & billing" },
       "/locked-feature": { title: "Feature Restricted", subtitle: "Subscription upgrade required to unlock module" },
-      "/settings": { title: "Company & Account Settings", subtitle: "Organization profile, subscription status & credentials" },
+      "/settings": { title: "Settings", subtitle: "Company profile, subscription status & security credentials" },
     };
 
     const meta = metaMap[url] || {
@@ -538,7 +538,7 @@ export class ShellComponent implements OnInit, OnDestroy {
         this.notifications.update((list) =>
           list.map((n) => ({ ...n, isRead: true }))
         );
-        this.toastSvc.success("All notifications marked as read");
+        this.toastSvc.success("All notifications marked as read.");
       },
     });
   }
@@ -570,7 +570,7 @@ export class ShellComponent implements OnInit, OnDestroy {
         next: () => {
           this.changePasswordLoading.set(false);
           this.changePasswordModalOpen.set(false);
-          this.toastSvc.success("Password changed successfully ✓");
+          this.toastSvc.success("Password changed successfully.");
         },
         error: (err) => {
           this.changePasswordLoading.set(false);

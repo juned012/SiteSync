@@ -92,7 +92,7 @@ export class EmployeesComponent implements OnInit {
   ];
 
   roleOptions: CustomSelectOption[] = [
-    { value: "LABOUR", label: "LABOUR (Worker / Artisan)", icon: "engineering" },
+    { value: "LABOUR", label: "Field Worker (Labor / Tradesperson)", icon: "engineering" },
     { value: "SUPERVISOR", label: "SUPERVISOR (Site In-charge)", icon: "badge" },
     { value: "MANAGER", label: "MANAGER (Project Manager)", icon: "manage_accounts" },
   ];
@@ -291,7 +291,7 @@ export class EmployeesComponent implements OnInit {
   copyToClipboard(text?: string | null, label = "Password") {
     if (!text) return;
     navigator.clipboard?.writeText(text);
-    this.toast.success(`${label} copied to clipboard ✓`);
+    this.toast.success(`${label} copied to clipboard.`);
   }
 
   openCreateModal() {
@@ -336,7 +336,7 @@ export class EmployeesComponent implements OnInit {
       next: (created) => {
         this.actionLoading.set(false);
         this.createModalOpen.set(false);
-        this.toast.success(`Employee "${created.fullName}" created successfully with assigned sites ✓`);
+        this.toast.success(`Employee "${created.fullName}" created with assigned projects.`);
         this.loadUsers();
       },
       error: (err) => {
@@ -404,7 +404,7 @@ export class EmployeesComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.editModalOpen.set(false);
-        this.toast.success(`Personnel "${u.fullName}" updated successfully ✓`);
+        this.toast.success(`Team member "${u.fullName}" updated successfully.`);
         this.loadUsers();
       },
       error: (err) => {
@@ -418,7 +418,7 @@ export class EmployeesComponent implements OnInit {
     const newStatus = !u.isActive;
     this.userSvc.toggleStatus(u.id, newStatus).subscribe({
       next: () => {
-        this.toast.success(`User ${newStatus ? "activated" : "deactivated"} ✓`);
+        this.toast.success(`User ${newStatus ? "activated" : "deactivated"}.`);
         this.loadUsers();
       },
       error: (err) => {
@@ -445,8 +445,8 @@ export class EmployeesComponent implements OnInit {
     const v = this.resetPwForm.value;
 
     const confirmed = await this.confirm.open({
-      title: "Confirm Password Reset",
-      message: `Are you sure you want to reset the login password for ${u.fullName} (${u.role})? The temporary password will be set to: "${v.newPassword}".`,
+      title: "Reset User Password",
+      message: `Set a temporary password for ${u.fullName} (${u.role}) to "${v.newPassword}". They will be prompted to choose a new password on their next login.`,
       confirmLabel: "Reset Password",
       cancelLabel: "Cancel",
       danger: false,
@@ -465,7 +465,7 @@ export class EmployeesComponent implements OnInit {
         next: () => {
           this.actionLoading.set(false);
           this.resetPwModalOpen.set(false);
-          this.toast.success(`Password for "${u.fullName}" has been reset ✓`);
+          this.toast.success(`Password for "${u.fullName}" has been reset.`);
         },
         error: (err) => {
           this.actionLoading.set(false);
@@ -476,16 +476,16 @@ export class EmployeesComponent implements OnInit {
 
   async deleteUser(u: UserResponseDto) {
     const confirmed = await this.confirm.open({
-      title: "Delete Workforce Record",
-      message: `Are you sure you want to delete ${u.fullName} (${u.role})? This will unassign them from all projects.`,
-      confirmLabel: "Delete User",
+      title: "Remove Team Member",
+      message: `Remove ${u.fullName} (${u.role}) from your organization? They will be unassigned from all active projects.`,
+      confirmLabel: "Remove Member",
       danger: true,
     });
 
     if (confirmed) {
       this.userSvc.delete(u.id).subscribe({
         next: () => {
-          this.toast.success(`${u.fullName} deleted.`);
+          this.toast.success(`${u.fullName} removed.`);
           this.loadUsers();
         },
         error: (err) => {

@@ -230,6 +230,6 @@ export class ReportsComponent implements OnInit {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    this.toast.success("CSV file downloaded ✓");
+    this.toast.success("CSV file downloaded successfully.");
   }
 }

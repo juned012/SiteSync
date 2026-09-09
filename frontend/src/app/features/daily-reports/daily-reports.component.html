@@ -38,27 +38,38 @@
 
     <div class="header-actions-right">
       @if (auth.isSupervisorOrAbove()) {
-        <button class="btn btn-primary" (click)="openCreateModal()">
-          <span>Submit Progress Report</span>
+        <button type="button" class="btn btn-primary" (click)="openCreateModal()">
+          <span class="material-symbols-outlined">add</span>
+          <span>Create Daily Report</span>
         </button>
       }
     </div>
   </div>
+
+  <!-- Error State -->
+  @if (error()) {
+    <div class="alert-box alert-danger mb-4" role="alert">
+      <span class="material-symbols-outlined">error</span>
+      <span>{{ error() }}</span>
+    </div>
+  }
 
   <!-- Loading State -->
   @if (loading()) {
     <div class="reports-grid">
       @for (i of [1, 2, 3, 4]; track i) {
         <div class="ss-card">
-          <ss-skeleton height="24px" width="60%" class="mb-2"></ss-skeleton>
-          <ss-skeleton height="80px" width="100%"></ss-skeleton>
+          <ss-skeleton height="20px" width="55%" class="mb-2"></ss-skeleton>
+          <ss-skeleton height="14px" width="30%" class="mb-3"></ss-skeleton>
+          <ss-skeleton height="70px" width="100%" class="mb-3"></ss-skeleton>
+          <ss-skeleton height="16px" width="40%"></ss-skeleton>
         </div>
       }
     </div>
   }
 
   <!-- Empty State -->
-  @if (!loading() && reports().length === 0) {
+  @if (!loading() && !error() && reports().length === 0) {
     <ss-empty
       icon="history_edu"
       title="No daily reports found"
@@ -72,16 +83,24 @@
   @if (!loading() && reports().length > 0) {
     <div class="reports-grid">
       @for (r of reports(); track r.id) {
-        <div class="ss-card report-card" (click)="openDetailModal(r)">
+        <div
+          class="ss-card report-card"
+          (click)="openDetailModal(r)"
+          role="button"
+          tabindex="0"
+          (keydown.enter)="openDetailModal(r)"
+          (keydown.space)="openDetailModal(r); $event.preventDefault()"
+        >
           <div class="report-card-header">
-            <div>
+            <div class="report-heading-block">
               <h3 class="report-proj-name">{{ r.projectName }}</h3>
               <span class="report-date-tag">
-                {{ r.reportDate | ssDate }}
+                <span class="material-symbols-outlined">calendar_today</span>
+                <span>{{ r.reportDate | ssDate }}</span>
               </span>
             </div>
             <div class="weather-badge">
-              <span class="material-symbols-outlined">
+              <span class="material-symbols-outlined weather-icon">
                 {{ r.weather === 'Rainy' ? 'rainy' : r.weather === 'Cloudy' ? 'cloud' : 'sunny' }}
               </span>
               <span>{{ r.weather || 'Normal' }}</span>
@@ -89,20 +108,28 @@
           </div>
 
           <div class="report-body-preview">
-            <div class="section-label">Work Completed:</div>
+            <div class="section-label">Work Completed</div>
             <p class="section-text ellipsis-3">{{ r.workCompleted }}</p>
           </div>
 
           <!-- Stats Row: Labour Count & Submitter -->
           <div class="report-card-footer">
             <div class="stat-pill">
-              <span>{{ r.labourCount }} Labourers On Site</span>
+              <span class="material-symbols-outlined stat-icon">engineering</span>
+              <span class="stat-val">{{ r.labourCount }}</span>
+              <span class="stat-label">Laborers on site</span>
             </div>
 
             <div class="d-flex align-center gap-2" (click)="$event.stopPropagation()">
-              <span class="submitted-by text-xs text-muted">By: {{ r.submittedByName || 'Supervisor' }}</span>
+              <span class="submitted-by text-xs text-muted">By {{ r.submittedByName || 'Supervisor' }}</span>
               @if (auth.isAdmin()) {
-                <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteReport(r, $event)">
+                <button
+                  type="button"
+                  class="btn-ghost btn-icon-sm text-danger btn-delete-report"
+                  (click)="deleteReport(r, $event)"
+                  title="Delete Report"
+                  aria-label="Delete Report"
+                >
                   <span class="material-symbols-outlined">delete</span>
                 </button>
               }
@@ -132,7 +159,7 @@
           icon="construction"
         ></ss-custom-select>
         @if (projects().length === 0) {
-          <span class="text-xs text-amber mt-1 d-block">No projects found. Please create a project first.</span>
+          <span class="text-xs text-muted mt-1 d-block">No projects found. Please create a project first.</span>
         }
       </div>
 
@@ -153,8 +180,8 @@
 
     <div class="form-grid-2">
       <div class="form-group">
-        <label>Total Labour On-Site (Headcount) *</label>
-        <input type="number" class="form-control" formControlName="labourCount" />
+        <label>Total Workers On-Site (Headcount) *</label>
+        <input type="number" class="form-control" formControlName="labourCount" placeholder="e.g. 15" />
       </div>
 
       <div class="form-group">
@@ -165,29 +192,29 @@
 
     <div class="form-group">
       <label>Work Completed Today *</label>
-      <textarea class="form-textarea" rows="3" formControlName="workCompleted" placeholder="List all major milestones and work completed today..."></textarea>
+      <textarea class="form-control form-textarea" rows="3" formControlName="workCompleted" placeholder="List all major milestones and work completed today..."></textarea>
     </div>
 
     <div class="form-group">
       <label>Work In Progress</label>
-      <textarea class="form-textarea" rows="2" formControlName="workInProgress" placeholder="Ongoing structural or finishing work..."></textarea>
+      <textarea class="form-control form-textarea" rows="2" formControlName="workInProgress" placeholder="Ongoing structural or finishing work..."></textarea>
     </div>
 
     <div class="form-grid-2">
       <div class="form-group">
         <label>Materials Used / Received Today</label>
-        <textarea class="form-textarea" rows="2" formControlName="materialsUsed" placeholder="e.g. 120 bags Portland Cement, 4 MT Structural Rebar"></textarea>
+        <textarea class="form-control form-textarea" rows="2" formControlName="materialsUsed" placeholder="e.g. 120 bags Portland Cement, 4 MT Structural Rebar"></textarea>
       </div>
 
       <div class="form-group">
         <label>Delays, Bottlenecks, or Hazards</label>
-        <textarea class="form-textarea" rows="2" formControlName="delaysOrIssues" placeholder="e.g. 45 min crane maintenance check, high wind safety hold"></textarea>
+        <textarea class="form-control form-textarea" rows="2" formControlName="delaysOrIssues" placeholder="e.g. 45 min crane maintenance check, high wind safety hold"></textarea>
       </div>
     </div>
 
     <div class="form-group">
       <label>Planned Work for Tomorrow</label>
-      <textarea class="form-textarea" rows="2" formControlName="plannedTomorrow" placeholder="Next day work schedule and resource needs..."></textarea>
+      <textarea class="form-control form-textarea" rows="2" formControlName="plannedTomorrow" placeholder="Next day work schedule and resource needs..."></textarea>
     </div>
 
     <div class="modal-actions-clean mt-6">
@@ -216,8 +243,8 @@
           <span class="val">{{ r.reportDate | ssDate }}</span>
         </div>
         <div class="meta-item">
-          <span class="lbl">Labour Count</span>
-          <span class="val fw-700 text-amber">{{ r.labourCount }} Personnel</span>
+          <span class="lbl">Worker Count</span>
+          <span class="val font-mono fw-600">{{ r.labourCount }} Personnel</span>
         </div>
         <div class="meta-item">
           <span class="lbl">Weather</span>

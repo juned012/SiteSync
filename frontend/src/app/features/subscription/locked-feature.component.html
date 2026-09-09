@@ -5,7 +5,7 @@
     <!-- Top Restriction Pill -->
     <div class="locked-pill-header">
       <span class="material-symbols-outlined lock-pill-icon">lock</span>
-      <span>SUBSCRIPTION ACCESS RESTRICTED</span>
+      <span>Subscription Access Restricted</span>
     </div>
 
     <!-- Feature Hero Block -->
@@ -75,7 +75,7 @@
     <!-- Action Buttons Footer -->
     <div class="action-footer">
       @if (auth.isAdmin()) {
-        <button type="button" class="btn btn-primary btn-lg btn-upgrade" (click)="goToUpgrade()">
+        <button type="button" class="btn btn-primary btn-upgrade" (click)="goToUpgrade()">
           <span class="material-symbols-outlined">rocket_launch</span>
           <span>Upgrade to {{ featureInfo().minPlan }} Plan</span>
           <span class="material-symbols-outlined">arrow_forward</span>
@@ -84,7 +84,7 @@
         <div class="subordinate-notice">
           <span class="material-symbols-outlined info-icon">admin_panel_settings</span>
           <div class="notice-text">
-            <strong>Administrator Action Required:</strong> Subordinate team accounts inherit company-wide subscription access. Contact your <strong>Company Administrator</strong> to request access or upgrade your organization's subscription plan.
+            <strong>Administrator Action Required:</strong> Team member accounts inherit company-wide subscription access. Contact your <strong>Company Administrator</strong> to request access or upgrade your organization's subscription plan.
           </div>
         </div>
       }
@@ -96,7 +96,7 @@
             <span>View All Plans & Features</span>
           </button>
         }
-        <button type="button" class="btn btn-outline btn-back-action" (click)="goBack()">
+        <button type="button" class="btn btn-secondary btn-back-action" (click)="goBack()">
           <span class="material-symbols-outlined">arrow_back</span>
           <span>Back to Dashboard</span>
         </button>

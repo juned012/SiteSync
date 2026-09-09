@@ -245,7 +245,7 @@ export class ProjectsComponent implements OnInit {
       next: (created) => {
         this.actionLoading.set(false);
         this.createModalOpen.set(false);
-        this.toast.success(`Project "${created.name}" (${created.projectCode || "Created"}) created successfully ✓`);
+        this.toast.success(`Project "${created.name}" (${created.projectCode || "Created"}) created successfully.`);
         this.loadProjects();
       },
       error: (err) => {
@@ -328,8 +328,8 @@ export class ProjectsComponent implements OnInit {
         this.actionLoading.set(false);
         this.editModalOpen.set(false);
         const msg = this.auth.isSupervisor()
-          ? `Site "${p.name}" progress & status updated ✓`
-          : `Project "${p.name}" updated ✓`;
+          ? `Site "${p.name}" progress and status updated.`
+          : `Project "${p.name}" updated successfully.`;
         this.toast.success(msg);
         this.loadProjects();
       },
@@ -401,7 +401,7 @@ export class ProjectsComponent implements OnInit {
 
     this.projectSvc.assignUser(project.id, userId).subscribe({
       next: () => {
-        this.toast.success("User assigned to project team ✓");
+        this.toast.success("Team member assigned to project.");
         this.selectedUserIdToAssign.set(null);
         this.loadTeamData(project.id);
         this.loadProjects();

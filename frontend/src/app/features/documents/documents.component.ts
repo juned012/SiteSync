@@ -260,7 +260,7 @@ export class DocumentsComponent implements OnInit {
         this.actionLoading.set(false);
         this.uploadModalOpen.set(false);
         this.selectedFile.set(null);
-        this.toast.success("Document stored in SiteSync Vault successfully ✓");
+        this.toast.success("Document uploaded successfully.");
         this.loadDocuments();
       },
       error: (err) => {
@@ -352,7 +352,7 @@ export class DocumentsComponent implements OnInit {
     if (!d || !d.id) return;
     const shareUrl = this.docSvc.getFileUrl(d.id);
     navigator.clipboard.writeText(shareUrl).then(() => {
-      this.toast.success("SiteSync Vault link copied to clipboard ✓");
+      this.toast.success("Document link copied to clipboard.");
     }).catch(() => {
       this.toast.error("Could not copy link to clipboard");
     });
@@ -385,8 +385,8 @@ export class DocumentsComponent implements OnInit {
     if (e) e.stopPropagation();
     const confirmed = await this.confirm.open({
       title: "Delete Document",
-      message: `Are you sure you want to permanently delete "${d.fileName}"?`,
-      confirmLabel: "Delete",
+      message: `Delete "${d.fileName}"? This file will be removed from your project document vault.`,
+      confirmLabel: "Delete Document",
       danger: true,
     });
 

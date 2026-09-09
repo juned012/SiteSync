@@ -125,13 +125,13 @@ export class SubscriptionPlansComponent implements OnInit {
   private readonly defaultFeatureMatrix: FeatureMatrixItem[] = [
     { key: 'projects', name: 'Site & Project Management', description: 'Real-time project tracking, site codes, milestones & timelines', category: 'core' },
     { key: 'tasks', name: 'Tasks & Work Orders', description: 'Supervisor task dispatch, priorities, due dates & checklist tracking', category: 'operations' },
-    { key: 'attendance', name: 'Workforce Attendance & Roll', description: 'Daily muster roll, present/absent logs, half-days & supervisor check-in', category: 'operations' },
-    { key: 'reports', name: 'Daily Progress Reports (DPR)', description: 'Weather logs, site photos, daily execution logs & supervisor submissions', category: 'operations' },
+    { key: 'attendance', name: 'Workforce Attendance', description: 'Daily crew check-in, present/absent logs, half-days & supervisor logs', category: 'operations' },
+    { key: 'reports', name: 'Daily Progress Reports', description: 'Weather logs, site photos, daily execution logs & supervisor submissions', category: 'operations' },
     { key: 'issues', name: 'Site Hazards & Issue Logs', description: 'Safety incident logging, severity triage, photo proofs & resolution tracking', category: 'operations' },
-    { key: 'materials', name: 'Materials & Indent Requests', description: 'Material inventory, reorder alerts, site requisitions & issue slips', category: 'operations' },
+    { key: 'materials', name: 'Materials & Requisitions', description: 'Material inventory, reorder alerts, jobsite requisitions & issue slips', category: 'operations' },
     { key: 'documents', name: 'Drawings & Cloud Documents', description: 'Architectural blueprints, contracts, compliance PDFs & CAD storage', category: 'core' },
     { key: 'expenses', name: 'Petty Cash & Project Expenses', description: 'Site petty cash, fuel/vendor receipts, categorized budget allocations', category: 'finance' },
-    { key: 'payments', name: 'Wage Disbursals & Labour Payroll', description: 'Daily/weekly wage calculations, payment history & cash payout records', category: 'finance' },
+    { key: 'payments', name: 'Labor Wages & Payroll', description: 'Daily/weekly wage calculations, payment history & payout records', category: 'finance' },
     { key: 'analytics', name: 'Analytics & Executive Reports', description: 'Cross-project KPI dashboards and exportable financial summaries', category: 'governance' },
     { key: 'audit', name: 'Audit Trail & Activity Log', description: 'Immutable record of security, quota, and operational updates', category: 'governance' },
   ];
@@ -249,20 +249,20 @@ export class SubscriptionPlansComponent implements OnInit {
       return [
         'Site & Project Management',
         'Tasks & Work Orders',
-        'Workforce Attendance & Roll',
-        'Daily Progress Reports (DPR)',
+        'Workforce Attendance',
+        'Daily Progress Reports',
       ];
     } else if (pName === 'BASIC') {
       return [
         'Up to 5 Active Sites',
-        'Workforce Muster Roll',
+        'Crew Attendance Tracking',
         'Petty Cash & Expenses',
         'Site Requisitions & Materials',
       ];
     } else if (pName === 'PROFESSIONAL') {
       return [
         'Up to 15 Active Sites',
-        'Wage Disbursals & Payroll',
+        'Labor Wages & Payroll',
         'Safety Incident & Hazard Logs',
         'CAD & Drawing SiteSync Vault',
       ];

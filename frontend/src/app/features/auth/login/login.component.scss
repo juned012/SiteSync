@@ -227,8 +227,8 @@
   }
 
   &:focus {
-    border-color: var(--brand-amber);
-    box-shadow: 0 0 0 3px var(--brand-amber-subtle);
+    border-color: var(--input-focus-border);
+    box-shadow: var(--ring-focus);
   }
 
   &:disabled {
@@ -272,7 +272,7 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--brand-amber);
+      outline: 2px solid var(--input-focus-border);
     }
   }
 }
@@ -395,7 +395,7 @@
     &:hover {
       background: var(--surface-hover);
       border-color: var(--border-strong);
-      color: var(--brand-amber);
+      color: var(--text-primary);
 
       .material-symbols-outlined {
         transform: translateX(3px);

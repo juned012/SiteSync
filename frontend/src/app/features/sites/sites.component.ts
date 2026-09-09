@@ -143,7 +143,7 @@ export class SitesComponent implements OnInit {
             status: "active",
           });
           this.load();
-          this.toast.success("Site added ✓");
+          this.toast.success("Site created successfully.");
         },
         error: (e) => {
           this.saving.set(false);
@@ -157,7 +157,7 @@ export class SitesComponent implements OnInit {
       title: "Delete Site?",
       message:
         "This site will be permanently deleted. This action cannot be undone.",
-      confirmLabel: "Yes, Delete",
+      confirmLabel: "Delete Site",
       cancelLabel: "Cancel",
       danger: true,
     });
@@ -167,7 +167,7 @@ export class SitesComponent implements OnInit {
     this.siteSvc.delete(id).subscribe({
       next: () => {
         this.load();
-        this.toast.success("Site deleted");
+        this.toast.success("Site deleted successfully.");
       },
       error: (e) => this.toast.error(e.message),
     });

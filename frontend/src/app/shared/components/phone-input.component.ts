@@ -581,8 +581,8 @@ export const COUNTRIES: CountryInfo[] = [
       }
 
       &.focused {
-        border-color: var(--brand-amber) !important;
-        box-shadow: 0 0 0 3px var(--brand-amber-subtle) !important;
+        border-color: var(--input-focus-border) !important;
+        box-shadow: var(--ring-focus) !important;
       }
 
       &.is-invalid {
@@ -611,7 +611,7 @@ export const COUNTRIES: CountryInfo[] = [
       border-radius: var(--r-sm) 0 0 var(--r-sm);
       color: var(--text-primary);
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
       flex-shrink: 0;
       height: 100%;
@@ -632,7 +632,7 @@ export const COUNTRIES: CountryInfo[] = [
       .dial-code-text {
         color: var(--text-secondary);
         font-size: 13px;
-        font-weight: 600;
+        font-weight: 500;
         letter-spacing: -0.01em;
         white-space: nowrap;
       }
@@ -677,7 +677,7 @@ export const COUNTRIES: CountryInfo[] = [
 
       .digit-count-badge {
         font-size: 11px;
-        font-weight: 600;
+        font-weight: 500;
         color: var(--text-muted);
         font-variant-numeric: tabular-nums;
         padding: 2px 6px;
@@ -688,14 +688,14 @@ export const COUNTRIES: CountryInfo[] = [
 
         &.valid {
           color: var(--success);
-          background: var(--success-bg, rgba(34, 197, 94, 0.1));
-          border-color: var(--success-border, rgba(34, 197, 94, 0.25));
+          background: var(--success-bg);
+          border-color: var(--success-border);
         }
 
         &.invalid {
           color: var(--danger);
-          background: var(--danger-bg, rgba(239, 68, 68, 0.1));
-          border-color: var(--danger-border, rgba(239, 68, 68, 0.25));
+          background: var(--danger-bg);
+          border-color: var(--danger-border);
         }
       }
 
@@ -720,7 +720,7 @@ export const COUNTRIES: CountryInfo[] = [
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--r-md);
-      box-shadow: var(--shadow-dropdown, 0 10px 25px -5px rgba(0, 0, 0, 0.25));
+      box-shadow: var(--shadow-dropdown);
       z-index: 1050;
       display: flex;
       flex-direction: column;
@@ -805,8 +805,8 @@ export const COUNTRIES: CountryInfo[] = [
 
       .c-code {
         font-size: 12px;
-        font-weight: 700;
-        color: var(--brand-amber);
+        font-weight: 600;
+        color: var(--text-muted);
       }
 
       &:hover {
@@ -815,8 +815,9 @@ export const COUNTRIES: CountryInfo[] = [
       }
 
       &.active {
-        background: var(--brand-amber-subtle);
-        color: var(--brand-amber);
+        background: var(--surface-active);
+        color: var(--text-primary);
+        font-weight: 600;
       }
     }
 

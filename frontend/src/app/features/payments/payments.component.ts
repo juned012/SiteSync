@@ -207,7 +207,7 @@ export class PaymentsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.createModalOpen.set(false);
-        this.toast.success("Payment recorded ✓");
+        this.toast.success("Payment recorded.");
         this.loadPayments();
         this.loadWageSummaries();
       },
@@ -221,8 +221,8 @@ export class PaymentsComponent implements OnInit {
   async deletePayment(p: PaymentResponseDto) {
     const confirmed = await this.confirm.open({
       title: "Delete Payment Record",
-      message: `Delete payment of ₹${p.amount} to ${p.userName}?`,
-      confirmLabel: "Delete",
+      message: `Delete payment of ₹${p.amount} recorded for ${p.userName}? This transaction will be removed from payment history.`,
+      confirmLabel: "Delete Payment",
       danger: true,
     });
 

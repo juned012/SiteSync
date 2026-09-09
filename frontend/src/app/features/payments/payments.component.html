@@ -3,7 +3,7 @@
 
   <!-- KPI Overview -->
   <div class="kpi-grid">
-    <ss-kpi label="Total Disbursed (Receipts)" [value]="totalDisbursed() | inrFormat" icon="payments" iconColor="var(--success)" iconBg="var(--success-subtle)"></ss-kpi>
+    <ss-kpi label="Total Paid Out" [value]="totalDisbursed() | inrFormat" icon="payments" iconColor="var(--success)" iconBg="var(--success-subtle)"></ss-kpi>
     <ss-kpi label="Pending Wage Balances" [value]="totalPendingWages() | inrFormat" icon="hourglass_top" iconColor="var(--danger)" iconBg="var(--danger-subtle)"></ss-kpi>
     <ss-kpi label="Enrolled Workforce" [value]="wageSummaries().length" icon="badge" iconColor="var(--warning)" iconBg="var(--warning-subtle)"></ss-kpi>
     <ss-kpi label="Payment Transactions" [value]="payments().length" icon="receipt_long" iconColor="var(--info)" iconBg="var(--info-subtle)"></ss-kpi>
@@ -18,7 +18,7 @@
           <span>Payment History ({{ payments().length }})</span>
         </button>
         <button class="tab-btn" [class.active]="activeTab() === 'wages'" (click)="activeTab.set('wages')">
-          <span>Labour Wage Summaries ({{ wageSummaries().length }})</span>
+          <span>Wage Summaries ({{ wageSummaries().length }})</span>
         </button>
       </div>
 
@@ -145,13 +145,13 @@
         <table class="ss-table">
           <thead>
             <tr>
-              <th>Labourer / Worker</th>
+              <th>Worker</th>
               <th>Trade / Role</th>
               <th>Daily Rate</th>
               <th>Present / Half Days</th>
               <th>Total Earned (Gross)</th>
               <th>Total Paid</th>
-              <th>Advance Disbursed</th>
+              <th>Advance Paid</th>
               <th>Pending Wage Balance</th>
               <th style="text-align: right">Pay Action</th>
             </tr>
@@ -169,7 +169,7 @@
                   </div>
                 </td>
                 <td>
-                  <span class="text-xs fw-600">Active Labour</span>
+                  <span class="text-xs fw-600">Active Worker</span>
                 </td>
                 <td>
                   <span class="fw-700">{{ w.dailyWage | inrFormat }}</span>
@@ -212,14 +212,14 @@
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 <!-- RECORD PAYMENT MODAL                                                      -->
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
-<ss-modal [open]="createModalOpen()" title="Record Wage Payment / Advance" size="md" (closed)="createModalOpen.set(false)">
+<ss-modal [open]="createModalOpen()" title="Record Payment" size="md" (closed)="createModalOpen.set(false)">
   <form [formGroup]="createForm" (ngSubmit)="submitPayment()">
     <div class="form-group">
-      <label>Labourer / Worker *</label>
+      <label>Worker *</label>
       <ss-custom-select
         formControlName="userId"
         [options]="workforce()"
-        placeholder="Select Worker / Labourer"
+        placeholder="Select Worker"
         valueKey="id"
         labelKey="fullName"
         subtextKey="role"
@@ -282,7 +282,7 @@
 
       <div class="form-group">
         <label>Payment Notes</label>
-        <input type="text" class="form-control" formControlName="notes" placeholder="e.g. Bi-weekly wage disbursement (10 shifts)" />
+        <input type="text" class="form-control" formControlName="notes" placeholder="e.g. Bi-weekly payroll payout (10 shifts)" />
       </div>
     </div>
 
@@ -293,7 +293,7 @@
           <span class="material-symbols-outlined spin-icon">progress_activity</span>
           <span>Recording...</span>
         } @else {
-          <span>Disburse & Record</span>
+          <span>Record Payment</span>
         }
       </button>
     </div>
