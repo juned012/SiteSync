@@ -182,7 +182,12 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
           <div class="modal-actions-clean mt-6">
             <button type="button" class="btn btn-secondary" (click)="resetPwModalOpen.set(false)">Cancel</button>
             <button type="submit" class="btn btn-primary" [disabled]="resetPwForm.invalid || actionLoading()">
-              <span>Reset Password</span>
+              @if (actionLoading()) {
+                <span class="material-symbols-outlined spin-icon">progress_activity</span>
+                <span>Resetting...</span>
+              } @else {
+                <span>Reset Password</span>
+              }
             </button>
           </div>
         </form>

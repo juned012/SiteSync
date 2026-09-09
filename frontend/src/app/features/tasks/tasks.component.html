@@ -287,7 +287,12 @@
     <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
-        <span>Create Task</span>
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Creating...</span>
+        } @else {
+          <span>Create Task</span>
+        }
       </button>
     </div>
   </form>
@@ -358,7 +363,12 @@
     <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="editModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid || actionLoading()">
-        <span>Update Task</span>
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Saving...</span>
+        } @else {
+          <span>Update Task</span>
+        }
       </button>
     </div>
   </form>
@@ -400,7 +410,12 @@
         (input)="newCommentText.set($any($event.target).value)"
       ></textarea>
       <button class="btn btn-primary btn-sm mt-2" [disabled]="!newCommentText().trim() || commentLoading()" (click)="submitComment()">
-        <span>Post Update</span>
+        @if (commentLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Posting...</span>
+        } @else {
+          <span>Post Update</span>
+        }
       </button>
     </div>
   </div>

@@ -110,9 +110,9 @@
             </div>
 
             <div class="doc-badges-wrap">
-              <span class="cloud-badge" title="Stored on Cloudinary CDN">
-                <span class="material-symbols-outlined cloud-icon">cloud_done</span>
-                <span>CDN</span>
+              <span class="vault-badge" title="Stored securely in SiteSync Vault">
+                <span class="material-symbols-outlined vault-icon">verified_user</span>
+                <span>Vault</span>
               </span>
               <ss-badge [status]="d.category || 'INFO'" [label]="d.category || 'OTHER'"></ss-badge>
             </div>
@@ -145,7 +145,7 @@
               <button class="btn-ghost btn-icon-sm" (click)="openInNewTab(d, $event)" title="Open in New Tab">
                 <span class="material-symbols-outlined">open_in_new</span>
               </button>
-              <button class="btn-ghost btn-icon-sm" (click)="copyCdnLink(d.fileUrl, $event)" title="Copy Cloudinary CDN URL">
+              <button class="btn-ghost btn-icon-sm" (click)="copyVaultLink(d, $event)" title="Copy Vault Link">
                 <span class="material-symbols-outlined">link</span>
               </button>
               <button class="btn-ghost btn-icon-sm btn-download-action" (click)="downloadAsset(d, $event)" title="Download File Directly">
@@ -188,7 +188,7 @@
           <button class="btn btn-secondary btn-sm" (click)="openInNewTab(doc, $event)" title="Open Full Document in New Tab">
             <span>Open in Tab</span>
           </button>
-          <button class="btn btn-secondary btn-sm" (click)="copyCdnLink(doc.fileUrl)">
+          <button class="btn btn-secondary btn-sm" (click)="copyVaultLink(doc)">
             <span>Copy Link</span>
           </button>
           <button class="btn btn-primary btn-sm" (click)="downloadAsset(doc)">
@@ -217,7 +217,7 @@
           <div class="file-preview-fallback">
             <span class="material-symbols-outlined fallback-icon">draft</span>
             <h3>{{ doc.fileName }}</h3>
-            <p class="text-sm text-muted">This document format can be downloaded or inspected directly via the Cloudinary CDN link.</p>
+            <p class="text-sm text-muted">This document format can be previewed, opened, or downloaded securely from SiteSync Vault.</p>
             <div class="fallback-actions mt-3">
               <button class="btn btn-secondary" (click)="openInNewTab(doc, $event)">
                 <span>Open Link</span>
@@ -236,10 +236,10 @@
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 <!-- UPLOAD DOCUMENT MODAL                                                     -->
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
-<ss-modal [open]="uploadModalOpen()" title="Upload to Cloudinary CDN" size="md" (closed)="uploadModalOpen.set(false)">
-  <form [formGroup]="uploadForm" (ngSubmit)="submitUpload()">
-    
-    <!-- Drag & Drop Zone -->
+<ss-modal [open]="uploadModalOpen()" title="Upload Document" size="md" (closed)="uploadModalOpen.set(false)">
+  <form [formGroup]="uploadForm" (ngSubmit)="submitUpload()" class="upload-modal-form">
+
+    <!-- Clean Drag & Drop File Zone -->
     <div
       class="upload-dropzone"
       [class.drag-over]="isDragOver()"
@@ -250,31 +250,40 @@
       (click)="fileInput.click()"
     >
       <input #fileInput type="file" class="hidden-file-input" (change)="onFileSelected($event)" />
-      
+
       @if (selectedFile(); as file) {
-        <div class="selected-file-info">
-          <span class="material-symbols-outlined file-ready-icon">task_alt</span>
-          <div class="file-details">
-            <div class="file-name">{{ file.name }}</div>
-            <div class="file-size text-xs text-muted">{{ file.size | fileSize }} • Ready for Cloudinary Upload</div>
+        <div class="selected-file-row" (click)="$event.stopPropagation()">
+          <div class="file-icon-badge" [ngClass]="getFileExt(file.name).toLowerCase()">
+            <span class="material-symbols-outlined">description</span>
           </div>
-          <button type="button" class="btn-remove-file" (click)="$event.stopPropagation(); selectedFile.set(null)" title="Change file">
+          <div class="file-info">
+            <span class="file-name" [title]="file.name">{{ file.name }}</span>
+            <span class="file-meta">{{ file.size | fileSize }} • {{ getFileExt(file.name) }}</span>
+          </div>
+          <button
+            type="button"
+            class="btn-remove-file"
+            (click)="selectedFile.set(null); fileInput.value = ''"
+            title="Remove selected file"
+          >
             <span class="material-symbols-outlined">close</span>
           </button>
         </div>
       } @else {
-        <div class="dropzone-content">
-          <div class="cloud-upload-icon-wrap">
-            <span class="material-symbols-outlined">cloud_upload</span>
+        <div class="dropzone-inner">
+          <div class="dropzone-icon-box">
+            <span class="material-symbols-outlined dropzone-icon">upload_file</span>
           </div>
-          <div class="dropzone-title">Click to upload or drag and drop</div>
-          <div class="dropzone-subtitle">Blueprints (PDF, DWG, CAD), Contracts, Spreadsheets, or Photos (Max 50 MB)</div>
+          <div class="dropzone-text">
+            <span class="dropzone-primary-text">Choose a file or drag & drop it here</span>
+            <span class="dropzone-hint">PDF, CAD, Images, DOCX, or ZIP (up to 50 MB)</span>
+          </div>
         </div>
       }
     </div>
 
-    <!-- Form Inputs -->
-    <div class="mt-4 form-grid-2">
+    <!-- Form Inputs: Project & Category -->
+    <div class="form-grid-2 mt-4">
       <div class="form-group">
         <label class="form-label">Project / Site <span class="required-star">*</span></label>
         <ss-custom-select
@@ -290,22 +299,24 @@
 
       <div class="form-group">
         <label class="form-label">Category <span class="required-star">*</span></label>
-        <select class="form-select" formControlName="category">
-          @for (c of categories; track c) {
-            <option [value]="c">{{ c }}</option>
-          }
-        </select>
+        <ss-custom-select
+          [options]="categories"
+          formControlName="category"
+          placeholder="Select Category"
+          icon="category"
+        ></ss-custom-select>
       </div>
     </div>
 
-    <div class="modal-actions-footer mt-4">
+    <!-- Modal Actions Footer (Standard SiteSync Size and Alignment) -->
+    <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="uploadModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="!selectedFile() || uploadForm.invalid || actionLoading()">
         @if (actionLoading()) {
-          <span class="spinner-sm"></span>
-          <span>Uploading to Cloud...</span>
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Uploading...</span>
         } @else {
-          <span>Upload Asset</span>
+          <span>Upload Document</span>
         }
       </button>
     </div>

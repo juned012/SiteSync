@@ -260,7 +260,7 @@ export class DocumentsComponent implements OnInit {
         this.actionLoading.set(false);
         this.uploadModalOpen.set(false);
         this.selectedFile.set(null);
-        this.toast.success("Document uploaded successfully ✓");
+        this.toast.success("Document stored in SiteSync Vault successfully ✓");
         this.loadDocuments();
       },
       error: (err) => {
@@ -302,7 +302,6 @@ export class DocumentsComponent implements OnInit {
 
   getAssetViewUrl(d: DocumentResponseDto | null | undefined): string {
     if (!d) return '';
-    // For images, serve directly from high-speed Cloudinary CDN URL
     if (this.isImage(d) && d.fileUrl && (d.fileUrl.startsWith('http://') || d.fileUrl.startsWith('https://'))) {
       return d.fileUrl;
     }
@@ -323,24 +322,39 @@ export class DocumentsComponent implements OnInit {
       e.stopPropagation();
       e.preventDefault();
     }
-    if (!d) return;
-    // For images, open direct secure Cloudinary CDN asset
-    if (this.isImage(d) && d.fileUrl && (d.fileUrl.startsWith('http://') || d.fileUrl.startsWith('https://'))) {
-      window.open(d.fileUrl, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    // For PDFs, CAD drawings, blueprints & raw documents, open via environment-aware backend streaming proxy
+    if (!d || !d.id) return;
+    // Open via native SiteSync Vault streaming endpoint to keep URLs branded as SiteSync
     const url = this.docSvc.getFileUrl(d.id);
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
-  copyCdnLink(url: string, e?: Event) {
+  getCategoryIcon(cat: string): string {
+    switch ((cat || '').toUpperCase()) {
+      case 'DRAWING': return 'architecture';
+      case 'CONTRACT': return 'contract';
+      case 'BILL': return 'receipt_long';
+      case 'INVOICE': return 'request_quote';
+      case 'RECEIPT': return 'payments';
+      case 'PHOTO': return 'photo_camera';
+      case 'REPORT': return 'summarize';
+      default: return 'description';
+    }
+  }
+
+  getFileExt(name?: string): string {
+    if (!name) return 'FILE';
+    const parts = name.split('.');
+    return parts.length > 1 ? parts.pop()!.toUpperCase() : 'FILE';
+  }
+
+  copyVaultLink(d: DocumentResponseDto | null | undefined, e?: Event) {
     if (e) e.stopPropagation();
-    if (!url) return;
-    navigator.clipboard.writeText(url).then(() => {
-      this.toast.success("Document link copied to clipboard ✓");
+    if (!d || !d.id) return;
+    const shareUrl = this.docSvc.getFileUrl(d.id);
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      this.toast.success("SiteSync Vault link copied to clipboard ✓");
     }).catch(() => {
-      this.toast.error("Could not copy URL to clipboard");
+      this.toast.error("Could not copy link to clipboard");
     });
   }
 

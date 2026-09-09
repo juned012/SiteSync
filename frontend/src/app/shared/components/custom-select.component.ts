@@ -56,10 +56,10 @@ export interface CustomSelectOption {
         [title]="selectedLabel() || placeholder"
       >
         <div class="trigger-left-content ellipsis">
-          @if (icon) {
-            <span class="material-symbols-outlined trigger-prefix-icon">{{ icon }}</span>
-          } @else if (selectedOption()?.icon) {
+          @if (selectedOption()?.icon) {
             <span class="material-symbols-outlined trigger-prefix-icon">{{ selectedOption()?.icon }}</span>
+          } @else if (icon) {
+            <span class="material-symbols-outlined trigger-prefix-icon">{{ icon }}</span>
           }
           
           @if (selectedOption()) {
@@ -88,7 +88,7 @@ export interface CustomSelectOption {
 
       <!-- Dropdown Floating Popover -->
       @if (isOpen()) {
-        <div class="custom-select-popover animate-popover" (click)="$event.stopPropagation()">
+        <div class="custom-select-popover animate-popover" [class.open-up]="openUpwards()" (click)="$event.stopPropagation()">
           
           <!-- Search Header if Searchable -->
           @if (searchable && normalizedOptions().length > 4) {
@@ -247,11 +247,19 @@ export interface CustomSelectOption {
       .selected-value-text {
         font-weight: 600;
         color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
       }
 
       .placeholder-text {
         color: var(--text-muted);
         font-weight: 400;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
       }
 
       .trigger-badge {
@@ -296,8 +304,10 @@ export interface CustomSelectOption {
       top: calc(100% + 4px);
       left: 0;
       width: 100%;
-      min-width: 220px;
-      max-height: 300px;
+      min-width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      max-height: 280px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--r-md);
@@ -306,6 +316,12 @@ export interface CustomSelectOption {
       display: flex;
       flex-direction: column;
       overflow: hidden;
+
+      &.open-up {
+        top: auto;
+        bottom: calc(100% + 4px);
+        animation: popoverSlideUp 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+      }
     }
 
     [data-theme="dark"] .custom-select-popover {
@@ -326,6 +342,26 @@ export interface CustomSelectOption {
       to {
         opacity: 1;
         transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes popoverSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .custom-select-popover {
+        max-height: 220px;
+      }
+      .custom-option-item {
+        padding: 9px 12px;
       }
     }
 
@@ -415,11 +451,19 @@ export interface CustomSelectOption {
       .option-label {
         font-weight: 500;
         color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
       }
 
       .option-subtext {
         font-size: 11px;
         color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
       }
 
       .option-check {
@@ -524,9 +568,21 @@ export class CustomSelectComponent implements ControlValueAccessor {
 
     return this.options.map((opt) => {
       if (typeof opt === "string" || typeof opt === "number") {
+        const strVal = String(opt);
+        let defaultIcon: string | undefined = undefined;
+        const upper = strVal.toUpperCase();
+        if (upper === "DRAWING") defaultIcon = "architecture";
+        else if (upper === "CONTRACT") defaultIcon = "contract";
+        else if (upper === "BILL" || upper === "INVOICE") defaultIcon = "receipt_long";
+        else if (upper === "RECEIPT") defaultIcon = "receipt";
+        else if (upper === "PHOTO") defaultIcon = "photo_camera";
+        else if (upper === "REPORT") defaultIcon = "description";
+        else if (upper === "OTHER") defaultIcon = "folder";
+
         return {
           value: opt,
-          label: String(opt),
+          label: strVal,
+          icon: defaultIcon,
         };
       }
 
@@ -593,12 +649,24 @@ export class CustomSelectComponent implements ControlValueAccessor {
     this.disabled.set(isDisabled);
   }
 
+  openUpwards = signal(false);
+
   // ── Interaction Methods ─────────────────────────────
   toggleOpen(event?: Event) {
     if (event) event.stopPropagation();
     if (this.disabled()) return;
 
     const nextState = !this.isOpen();
+    if (nextState) {
+      try {
+        const hostEl = this.elementRef.nativeElement as HTMLElement;
+        const rect = hostEl.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        this.openUpwards.set(spaceBelow < 250 && rect.top > spaceBelow);
+      } catch {
+        this.openUpwards.set(false);
+      }
+    }
     this.isOpen.set(nextState);
 
     if (nextState) {

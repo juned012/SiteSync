@@ -154,7 +154,7 @@ public class DocumentService : IDocumentService
             Entity = "Documents",
             EntityId = id,
             Details = AuditPayloadBuilder.Build(
-                summary: $"Uploaded {document.Category.ToLower()} asset '{file.FileName}' ({(file.Length / 1024.0):F1} KB) to Cloudinary CDN",
+                summary: $"Uploaded {document.Category.ToLower()} asset '{file.FileName}' ({(file.Length / 1024.0):F1} KB) to SiteSync Vault",
                 payload: new
                 {
                     document.Id,
@@ -247,7 +247,7 @@ public class DocumentService : IDocumentService
                 Entity = "Documents",
                 EntityId = id,
                 Details = AuditPayloadBuilder.Build(
-                    summary: $"Deleted document asset '{doc.FileName}' from Cloudinary CDN",
+                    summary: $"Deleted document asset '{doc.FileName}' from SiteSync Vault",
                     previousState: doc
                 )
             });

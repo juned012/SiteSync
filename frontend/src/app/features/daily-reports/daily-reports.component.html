@@ -193,7 +193,12 @@
     <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
-        <span>Submit Daily Report</span>
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Submitting...</span>
+        } @else {
+          <span>Submit Daily Report</span>
+        }
       </button>
     </div>
   </form>

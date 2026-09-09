@@ -298,7 +298,12 @@
     <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
-        <span>Add Material</span>
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Adding...</span>
+        } @else {
+          <span>Add Material</span>
+        }
       </button>
     </div>
   </form>
@@ -351,7 +356,12 @@
     <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="editModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid || actionLoading()">
-        <span>Save Changes</span>
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Saving...</span>
+        } @else {
+          <span>Save Changes</span>
+        }
       </button>
     </div>
   </form>
@@ -414,7 +424,12 @@
     <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="movementModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="movementForm.invalid || actionLoading()">
-        <span>Record Movement</span>
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Recording...</span>
+        } @else {
+          <span>Record Movement</span>
+        }
       </button>
     </div>
   </form>

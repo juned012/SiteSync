@@ -210,7 +210,12 @@ import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
           <div class="modal-actions-clean mt-6">
             <button type="button" class="btn btn-secondary" (click)="assignModalOpen.set(false)">Cancel</button>
             <button type="submit" class="btn btn-primary" [disabled]="assignForm.invalid || actionLoading()">
-              <span>Assign Subscription</span>
+              @if (actionLoading()) {
+                <span class="material-symbols-outlined spin-icon">progress_activity</span>
+                <span>Assigning...</span>
+              } @else {
+                <span>Assign Subscription</span>
+              }
             </button>
           </div>
         </form>

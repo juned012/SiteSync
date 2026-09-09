@@ -179,7 +179,12 @@
         class="btn-primary"
         [disabled]="form.invalid || saving()"
       >
-        {{ saving() ? "Adding…" : "Add Site" }}
+        @if (saving()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Adding...</span>
+        } @else {
+          <span>Add Site</span>
+        }
       </button>
     </div>
   </form>

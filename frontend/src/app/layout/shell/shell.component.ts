@@ -355,14 +355,6 @@ export class ShellComponent implements OnInit, OnDestroy {
       this.changePasswordModalOpen.set(true);
     }
 
-    // Subscribe to toasts
-    this.subs.push(
-      this.toastSvc.toast$.subscribe((t) => {
-        this.toast.set(t);
-        setTimeout(() => this.toast.set(null), 3500);
-      })
-    );
-
     // Update page title and refresh notifications on route change
     this.subs.push(
       this.router.events

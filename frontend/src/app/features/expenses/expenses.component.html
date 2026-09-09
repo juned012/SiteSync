@@ -221,7 +221,12 @@
     <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
-        <span>Record Expense</span>
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Recording...</span>
+        } @else {
+          <span>Record Expense</span>
+        }
       </button>
     </div>
   </form>
@@ -278,7 +283,12 @@
     <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="editModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid || actionLoading()">
-        <span>Update Expense</span>
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Updating...</span>
+        } @else {
+          <span>Update Expense</span>
+        }
       </button>
     </div>
   </form>

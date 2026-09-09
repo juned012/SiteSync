@@ -121,7 +121,7 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Professional & Enterprise",
       minPlan: "Professional",
       description:
-        "Centralized, version-controlled cloud storage for architectural blueprints, structural drawings, contracts, and permits.",
+        "Centralized, version-controlled SiteSync Vault for architectural blueprints, structural drawings, contracts, and permits.",
       benefits: [
         "Instant site access to CAD files, structural revisions, and drawings",
         "Granular folder organization per project and phase",

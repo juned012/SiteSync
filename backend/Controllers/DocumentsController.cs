@@ -84,7 +84,7 @@ public class DocumentsController : ControllerBase
 
         var doc = await _documentService.UploadAsync(file, projectId, category, relatedEntity,
             relatedEntityId, _currentUser);
-        return StatusCode(201, ApiResponse<DocumentResponseDto>.Ok(doc, "Document uploaded to Cloudinary successfully"));
+        return StatusCode(201, ApiResponse<DocumentResponseDto>.Ok(doc, "Document uploaded to SiteSync Vault successfully"));
     }
 
     [HttpDelete("{id:int}")]
@@ -92,6 +92,6 @@ public class DocumentsController : ControllerBase
     public async Task<IActionResult> Delete(int id)
     {
         await _documentService.DeleteAsync(id);
-        return Ok(ApiResponse<string>.Ok("", "Document deleted from Cloudinary"));
+        return Ok(ApiResponse<string>.Ok("", "Document deleted successfully"));
     }
 }

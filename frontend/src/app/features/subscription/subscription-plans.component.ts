@@ -264,7 +264,7 @@ export class SubscriptionPlansComponent implements OnInit {
         'Up to 15 Active Sites',
         'Wage Disbursals & Payroll',
         'Safety Incident & Hazard Logs',
-        'CAD & Drawing Cloud Storage',
+        'CAD & Drawing SiteSync Vault',
       ];
     } else {
       return [

@@ -314,15 +314,6 @@
   </div>
 </div>
 
-<!-- ══════════════════════════════════════════════════════════════════════════ -->
-<!-- 4. GLOBAL TOAST ALERT                                                     -->
-<!-- ══════════════════════════════════════════════════════════════════════════ -->
-@if (toast(); as t) {
-  <div class="global-toast-banner" [ngClass]="'toast-' + t.type">
-    <span class="material-symbols-outlined toast-icon">{{ t.icon }}</span>
-    <span class="toast-message">{{ t.message }}</span>
-  </div>
-}
 
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 <!-- 5. GLOBAL QUICK SEARCH MODAL                                              -->

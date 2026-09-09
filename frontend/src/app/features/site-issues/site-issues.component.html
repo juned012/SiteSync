@@ -199,7 +199,12 @@
     <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="createModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
-        <span>Report Issue</span>
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Reporting...</span>
+        } @else {
+          <span>Report Issue</span>
+        }
       </button>
     </div>
   </form>
@@ -227,7 +232,12 @@
     <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="resolveModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="resolveForm.invalid || actionLoading()">
-        <span>Save Resolution</span>
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Saving...</span>
+        } @else {
+          <span>Save Resolution</span>
+        }
       </button>
     </div>
   </form>

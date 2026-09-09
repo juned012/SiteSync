@@ -1,0 +1,45 @@
+<!-- src/app/shared/components/toast/toast.component.html -->
+@if (activeToasts().length > 0) {
+  <aside
+    class="ss-toast-container"
+    role="region"
+    aria-live="polite"
+    aria-label="Notifications"
+  >
+    @for (item of activeToasts(); track item.id) {
+      <div
+        class="ss-toast-card"
+        [class.is-exiting]="item.isExiting"
+        [class.toast-success]="item.toast.type === 'success'"
+        [class.toast-error]="item.toast.type === 'error'"
+        [class.toast-warning]="item.toast.type === 'warning'"
+        [class.toast-info]="item.toast.type === 'info'"
+        role="alert"
+      >
+        <!-- Subtle Semantic Indicator Accent Bar -->
+        <div class="toast-accent-bar" aria-hidden="true"></div>
+
+        <!-- Semantic Icon Badge -->
+        <div class="toast-icon-wrap" aria-hidden="true">
+          <span class="material-symbols-outlined toast-icon">{{ item.toast.icon }}</span>
+        </div>
+
+        <!-- Toast Message Body -->
+        <div class="toast-content">
+          <p class="toast-message">{{ item.toast.message }}</p>
+        </div>
+
+        <!-- Minimal, Subtle Close Action -->
+        <button
+          type="button"
+          class="toast-close-btn"
+          (click)="dismiss(item.id)"
+          title="Dismiss notification"
+          aria-label="Dismiss notification"
+        >
+          <span class="material-symbols-outlined close-icon">close</span>
+        </button>
+      </div>
+    }
+  </aside>
+}

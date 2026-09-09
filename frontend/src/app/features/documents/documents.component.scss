@@ -241,20 +241,20 @@
   justify-content: flex-end;
 }
 
-.cloud-badge {
+.vault-badge {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 3px 8px;
+  gap: 4px;
+  padding: 3px 9px;
   border-radius: var(--r-full);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  background: var(--info-bg);
-  color: var(--info);
-  border: 1px solid var(--info-border);
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--brand-amber, #f59e0b);
+  border: 1px solid rgba(245, 158, 11, 0.3);
 
-  .cloud-icon {
+  .vault-icon {
     font-size: 13px;
   }
 }
@@ -511,87 +511,241 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   DRAG & DROP UPLOAD DROPZONE
+   DOCUMENT UPLOAD MODAL & DROPZONE (Clean, Compact, Responsive SaaS)
    ══════════════════════════════════════════════════════════════════════════ */
+.upload-modal-form {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+
+  .form-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+
+    @media (max-width: 580px) {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    width: 100%;
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+
+      .required-star {
+        color: var(--danger, #ef4444);
+      }
+    }
+
+    ss-custom-select {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+  }
+
+  .modal-actions-clean {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+
+    @media (max-width: 480px) {
+      flex-direction: column-reverse;
+      gap: 8px;
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  }
+}
+
 .upload-dropzone {
-  border: 2px dashed var(--border);
-  border-radius: var(--r-lg);
-  padding: 24px 16px;
+  border: 1.5px dashed var(--border-strong, rgba(255, 255, 255, 0.16));
+  border-radius: var(--r-md, 8px);
+  padding: 22px 16px;
   text-align: center;
   cursor: pointer;
-  background: var(--bg-subtle);
-  transition: all 0.2s ease;
-  position: relative;
+  background: var(--surface-subtle, rgba(255, 255, 255, 0.02));
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  user-select: none;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
 
-  &:hover, &.drag-over {
-    border-color: var(--brand-amber);
-    background: var(--brand-amber-subtle);
+  @media (max-width: 480px) {
+    padding: 16px 12px;
+  }
+
+  &:hover,
+  &.drag-over {
+    border-color: var(--brand-amber, #f59e0b);
+    background: var(--brand-amber-subtle, rgba(245, 158, 11, 0.04));
   }
 
   &.has-file {
-    border-color: rgba(16, 185, 129, 0.4);
-    background: rgba(16, 185, 129, 0.05);
+    border-style: solid;
+    border-color: var(--border, rgba(255, 255, 255, 0.12));
+    background: var(--surface, #121215);
+    padding: 10px 14px;
+
+    @media (max-width: 480px) {
+      padding: 8px 10px;
+    }
   }
 
   .hidden-file-input {
     display: none;
   }
 
-  .dropzone-content {
+  .dropzone-inner {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8px;
-  }
 
-  .cloud-upload-icon-wrap {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--brand-amber-subtle);
-    color: var(--brand-amber);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 4px;
+    .dropzone-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--r-full, 9999px);
+      background: var(--brand-amber-subtle, rgba(245, 158, 11, 0.08));
+      color: var(--brand-amber, #f59e0b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
 
-    .material-symbols-outlined {
-      font-size: 26px;
+      @media (max-width: 480px) {
+        width: 36px;
+        height: 36px;
+      }
+
+      .dropzone-icon {
+        font-size: 22px;
+
+        @media (max-width: 480px) {
+          font-size: 20px;
+        }
+      }
+    }
+
+    .dropzone-text {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+
+      .dropzone-primary-text {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--text-primary);
+        word-break: break-word;
+
+        @media (max-width: 480px) {
+          font-size: 12.5px;
+        }
+      }
+
+      .dropzone-hint {
+        font-size: 12px;
+        color: var(--text-muted);
+        word-break: break-word;
+
+        @media (max-width: 480px) {
+          font-size: 11px;
+        }
+      }
     }
   }
 
-  .dropzone-title {
-    font-size: 14.5px;
-    font-weight: 700;
-    color: var(--text-primary);
-  }
-
-  .dropzone-subtitle {
-    font-size: 12px;
-    color: var(--text-muted);
-    max-width: 320px;
-  }
-
-  .selected-file-info {
+  /* Compact Selected File Row */
+  .selected-file-row {
     display: flex;
     align-items: center;
     gap: 12px;
+    width: 100%;
     text-align: left;
-    padding: 8px;
+    box-sizing: border-box;
 
-    .file-ready-icon {
-      font-size: 28px;
-      color: var(--success);
+    @media (max-width: 480px) {
+      gap: 8px;
     }
 
-    .file-details {
+    .file-icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--r-sm, 6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--brand-amber-subtle, rgba(245, 158, 11, 0.12));
+      color: var(--brand-amber, #f59e0b);
+      border: 1px solid var(--brand-amber-border, rgba(245, 158, 11, 0.25));
+
+      .material-symbols-outlined {
+        font-size: 19px;
+      }
+
+      &.pdf {
+        background: rgba(239, 68, 68, 0.12);
+        color: #ef4444;
+        border-color: rgba(239, 68, 68, 0.25);
+      }
+      &.dwg, &.cad, &.dxf, &.rvt {
+        background: rgba(59, 130, 246, 0.12);
+        color: #3b82f6;
+        border-color: rgba(59, 130, 246, 0.25);
+      }
+      &.png, &.jpg, &.jpeg, &.webp {
+        background: rgba(16, 185, 129, 0.12);
+        color: #10b981;
+        border-color: rgba(16, 185, 129, 0.25);
+      }
+      &.zip, &.rar, &[class*="7z"] {
+        background: rgba(168, 85, 247, 0.12);
+        color: #a855f7;
+        border-color: rgba(168, 85, 247, 0.25);
+      }
+    }
+
+    .file-info {
       flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
       overflow: hidden;
 
       .file-name {
-        font-size: 13.5px;
-        font-weight: 700;
+        font-size: 13px;
+        font-weight: 600;
         color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .file-meta {
+        font-size: 11.5px;
+        color: var(--text-muted);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -599,21 +753,30 @@
     }
 
     .btn-remove-file {
-      background: transparent;
+      width: 28px;
+      height: 28px;
       border: none;
+      background: transparent;
       color: var(--text-muted);
-      cursor: pointer;
+      border-radius: var(--r-xs, 4px);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 4px;
-      border-radius: 50%;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transition: color 0.15s ease, background-color 0.15s ease;
 
       &:hover {
-        color: var(--danger);
-        background: var(--danger-subtle);
+        color: var(--danger, #ef4444);
+        background: var(--danger-subtle, rgba(239, 68, 68, 0.1));
+      }
+
+      .material-symbols-outlined {
+        font-size: 17px;
       }
     }
   }
 }
+
 
