@@ -29,6 +29,7 @@ import {
 import { SsDatePipe } from "../../shared/pipes/format.pipe";
 import { exportToCsv, getRoleBadgeClass, getEntityIcon } from "../../core/utils";
 import { getDateRangeFilter } from "../../core/utils/date.utils";
+import { BRAND_CONFIG } from "../../core/constants/brand.constants";
 
 @Component({
   selector: "ss-audit",
@@ -48,6 +49,7 @@ import { getDateRangeFilter } from "../../core/utils/date.utils";
   styleUrl: "./audit.component.scss",
 })
 export class AuditComponent implements OnInit {
+  readonly brand = BRAND_CONFIG;
   private auditSvc = inject(AuditLogService);
   private orgSvc = inject(OrganizationService);
   auth = inject(AuthService);
@@ -367,7 +369,7 @@ export class AuditComponent implements OnInit {
       l.details || "",
     ]);
 
-    const filename = `sitesync-audit-log-${new Date().toISOString().split("T")[0]}.csv`;
+    const filename = `${this.brand.reportsPrefix.toLowerCase()}-audit-log-${new Date().toISOString().split("T")[0]}.csv`;
     exportToCsv(filename, headers, rows);
     this.toast.success("Audit log report exported to CSV.");
   }

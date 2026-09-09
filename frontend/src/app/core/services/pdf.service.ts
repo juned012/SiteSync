@@ -1,6 +1,7 @@
 // src/app/core/services/pdf.service.ts
 import { Injectable } from "@angular/core";
 import { Site, Client, Worker, Invoice } from "../../data/models/models";
+import { BRAND_CONFIG } from "../constants/brand.constants";
 
 // ─────────────────────────────────────────────────────────
 //  Tiny helpers
@@ -46,38 +47,42 @@ async function buildDoc(title: string, subtitle: string): Promise<any> {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
   // ── Header bar ───────────────────────────────────────
-  doc.setFillColor(108, 99, 255); // accent purple
+  doc.setFillColor(15, 23, 42); // Deep carbon / executive slate
   doc.rect(0, 0, 210, 22, "F");
+
+  // Subtle brand amber accent bar beneath header
+  doc.setFillColor(245, 158, 11);
+  doc.rect(0, 22, 210, 1.2, "F");
 
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
-  doc.text("SiteSync", 14, 9);
+  doc.text(BRAND_CONFIG.name, 14, 9.5);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.text("Interior Contractor Management Platform", 14, 14.5);
+  doc.text(BRAND_CONFIG.tagline, 14, 15);
 
   // Report title on the right
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.text(title, 196, 9, { align: "right" });
+  doc.text(title, 196, 9.5, { align: "right" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.text(`Generated: ${today()}`, 196, 14.5, { align: "right" });
+  doc.text(`Generated: ${today()}`, 196, 15, { align: "right" });
 
   // ── Subtitle ─────────────────────────────────────────
   doc.setTextColor(80, 80, 100);
   doc.setFontSize(9);
   doc.setFont("helvetica", "italic");
-  doc.text(subtitle, 14, 29);
+  doc.text(subtitle, 14, 30);
 
   // ── Thin separator ───────────────────────────────────
-  doc.setDrawColor(220, 218, 255);
+  doc.setDrawColor(228, 228, 231);
   doc.setLineWidth(0.3);
-  doc.line(14, 31, 196, 31);
+  doc.line(14, 32, 196, 32);
 
-  return { doc, autoTable, startY: 35 };
+  return { doc, autoTable, startY: 36 };
 }
 
 // Stamp page numbers on every page
@@ -89,7 +94,7 @@ function stampPageNumbers(doc: any): void {
     doc.setFontSize(7.5);
     doc.setFont("helvetica", "normal");
     doc.text(`Page ${i} of ${total}`, 196, 289, { align: "right" });
-    doc.text("SiteSync — Confidential", 14, 289);
+    doc.text(`${BRAND_CONFIG.name} — Confidential Official Statement`, 14, 289);
   }
 }
 
@@ -98,7 +103,7 @@ function stampPageNumbers(doc: any): void {
 // ─────────────────────────────────────────────────────────
 const TABLE_STYLES = {
   headStyles: {
-    fillColor: [108, 99, 255] as [number, number, number],
+    fillColor: [15, 23, 42] as [number, number, number],
     textColor: [255, 255, 255] as [number, number, number],
     fontStyle: "bold" as const,
     fontSize: 8.5,
@@ -227,7 +232,7 @@ async function generateSiteReport(sites: Site[]): Promise<void> {
 
   stampPageNumbers(doc);
   doc.save(
-    `SiteSync_Sites_Report_${new Date().toISOString().split("T")[0]}.pdf`,
+    `${BRAND_CONFIG.reportsPrefix}_Sites_Report_${new Date().toISOString().split("T")[0]}.pdf`,
   );
 }
 
@@ -309,7 +314,7 @@ async function generateLabourReport(workers: Worker[]): Promise<void> {
 
   stampPageNumbers(doc);
   doc.save(
-    `SiteSync_Workforce_Report_${new Date().toISOString().split("T")[0]}.pdf`,
+    `${BRAND_CONFIG.reportsPrefix}_Workforce_Report_${new Date().toISOString().split("T")[0]}.pdf`,
   );
 }
 
@@ -397,7 +402,7 @@ async function generateFinanceReport(invoices: Invoice[]): Promise<void> {
 
   stampPageNumbers(doc);
   doc.save(
-    `SiteSync_Finance_Report_${new Date().toISOString().split("T")[0]}.pdf`,
+    `${BRAND_CONFIG.reportsPrefix}_Finance_Report_${new Date().toISOString().split("T")[0]}.pdf`,
   );
 }
 
@@ -475,7 +480,7 @@ async function generateClientReport(clients: Client[]): Promise<void> {
 
   stampPageNumbers(doc);
   doc.save(
-    `SiteSync_Clients_Report_${new Date().toISOString().split("T")[0]}.pdf`,
+    `${BRAND_CONFIG.reportsPrefix}_Clients_Report_${new Date().toISOString().split("T")[0]}.pdf`,
   );
 }
 
@@ -582,7 +587,7 @@ async function generatePnLReport(
   });
 
   stampPageNumbers(doc);
-  doc.save(`SiteSync_PnL_Report_${new Date().toISOString().split("T")[0]}.pdf`);
+  doc.save(`${BRAND_CONFIG.reportsPrefix}_PnL_Report_${new Date().toISOString().split("T")[0]}.pdf`);
 }
 
 // ─────────────────────────────────────────────────────────
@@ -664,7 +669,7 @@ async function generateMaterialReport(
 
   stampPageNumbers(doc);
   doc.save(
-    `SiteSync_Material_Report_${new Date().toISOString().split("T")[0]}.pdf`,
+    `${BRAND_CONFIG.reportsPrefix}_Material_Report_${new Date().toISOString().split("T")[0]}.pdf`,
   );
 }
 

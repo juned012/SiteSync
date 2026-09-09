@@ -17,4 +17,4 @@ export const environment = {
 `;
 
 fs.writeFileSync(prodEnvPath, content, 'utf8');
-console.log(`[SiteSync Build] Production apiUrl set to: ${apiUrl}`);
+console.log(`[Camber Build] Production apiUrl set to: ${apiUrl}`);

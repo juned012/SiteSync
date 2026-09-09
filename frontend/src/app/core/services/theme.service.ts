@@ -5,7 +5,8 @@ export type AppTheme = 'light' | 'dark';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private readonly STORAGE_KEY = 'sitesync_theme';
+  private readonly STORAGE_KEY = 'camber_theme';
+  private readonly LEGACY_KEY = 'sitesync_theme';
 
   readonly currentTheme = signal<AppTheme>(this.getInitialTheme());
 
@@ -16,6 +17,7 @@ export class ThemeService {
       document.documentElement.setAttribute('data-theme', theme);
       document.documentElement.style.colorScheme = theme;
       localStorage.setItem(this.STORAGE_KEY, theme);
+      localStorage.setItem(this.LEGACY_KEY, theme);
     });
   }
 
@@ -33,7 +35,7 @@ export class ThemeService {
 
   private getInitialTheme(): AppTheme {
     try {
-      const saved = localStorage.getItem(this.STORAGE_KEY);
+      const saved = localStorage.getItem(this.STORAGE_KEY) || localStorage.getItem(this.LEGACY_KEY);
       if (saved === 'light' || saved === 'dark') {
         return saved;
       }

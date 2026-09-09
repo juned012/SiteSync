@@ -11,6 +11,7 @@ import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router } from "@angular/router";
 import { AuthService } from "../../core/services/auth.service";
 import { SubscriptionService } from "../../core/services/api/subscription.service";
+import { BRAND_CONFIG } from "../../core/constants/brand.constants";
 
 interface FeatureDetail {
   key: string;
@@ -31,6 +32,7 @@ interface FeatureDetail {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LockedFeatureComponent implements OnInit {
+  readonly brand = BRAND_CONFIG;
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   auth = inject(AuthService);
@@ -121,7 +123,7 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Professional & Enterprise",
       minPlan: "Professional",
       description:
-        "Centralized, version-controlled SiteSync Vault for architectural blueprints, structural drawings, contracts, and permits.",
+        "Centralized, version-controlled " + BRAND_CONFIG.vaultName + " for architectural blueprints, structural drawings, contracts, and permits.",
       benefits: [
         "Instant site access to CAD files, structural revisions, and drawings",
         "Granular folder organization per project and phase",

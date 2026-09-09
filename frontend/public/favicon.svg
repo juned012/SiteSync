@@ -1,28 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
   <defs>
-    <linearGradient id="ss-fav-amber" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fde68a"/>
-      <stop offset="30%" stop-color="#fbbf24"/>
-      <stop offset="70%" stop-color="#f59e0b"/>
-      <stop offset="100%" stop-color="#d97706"/>
+    <linearGradient id="camber-fav-amber" x1="7" y1="18" x2="33" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
     </linearGradient>
-    <linearGradient id="ss-fav-tile" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#182235"/>
-      <stop offset="100%" stop-color="#090d16"/>
-    </linearGradient>
-    <linearGradient id="ss-fav-border" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="rgba(255, 255, 255, 0.25)"/>
-      <stop offset="100%" stop-color="rgba(245, 158, 11, 0.2)"/>
+    <linearGradient id="camber-fav-tile" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18181b"/>
+      <stop offset="100%" stop-color="#09090b"/>
     </linearGradient>
   </defs>
 
-  <!-- Precision Base Tile with 1px Stroke -->
-  <rect x="0.5" y="0.5" width="39" height="39" rx="9.5" fill="url(#ss-fav-tile)" stroke="url(#ss-fav-border)" stroke-width="1"/>
+  <!-- Precision Matte Base Tile with 1px Stroke -->
+  <rect x="0.5" y="0.5" width="39" height="39" rx="9" fill="url(#camber-fav-tile)" stroke="rgba(255, 255, 255, 0.14)" stroke-width="1"/>
 
-  <!-- SiteSync 'S' Monogram -->
-  <path d="M11 16.5V13C11 10.2386 13.2386 8 16 8H26C27.6569 8 29 9.34315 29 11C29 12.6569 27.6569 14 26 14H18.5C16.567 14 15 15.567 15 17.5C15 19.433 16.567 21 18.5 21H23.5C26.5376 21 29 23.4624 29 26.5C29 29.5376 26.5376 32 23.5 32H14C12.3431 32 11 30.6569 11 29C11 27.3431 12.3431 26 14 26H21.5C23.433 26 25 24.433 25 22.5C25 20.567 23.433 19 21.5 19H16.5C13.4624 19 11 16.5376 11 16.5Z" fill="url(#ss-fav-amber)"/>
+  <!-- Upper Structural Span (Cantilever) -->
+  <path d="M31.5 7H15C10.5817 7 7 10.5817 7 15V15.5L13 21.5V13C13 11.8954 13.8954 11 15 11H31.5C32.3284 11 33 10.1046 33 9C33 7.89543 32.3284 7 31.5 7Z" fill="#ffffff"/>
 
-  <!-- Synchronized Node Points -->
-  <circle cx="28.5" cy="11" r="1.5" fill="#fde68a" opacity="0.9"/>
-  <circle cx="11.5" cy="29" r="1.5" fill="#f59e0b" opacity="0.75"/>
+  <!-- Lower Grounding Foundation (Keystone) -->
+  <path d="M7 19.5V25C7 29.4183 10.5817 33 15 33H31.5C32.3284 33 33 32.1046 33 31C33 29.8954 32.3284 29 31.5 29H15C13.8954 29 13 28.1046 13 27V25.5L7 19.5Z" fill="url(#camber-fav-amber)"/>
+
+  <!-- Precision Coordinate Node -->
+  <circle cx="31.5" cy="9" r="1.25" fill="#fde68a"/>
 </svg>

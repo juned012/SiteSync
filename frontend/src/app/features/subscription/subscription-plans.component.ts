@@ -24,6 +24,7 @@ import {
   BadgeComponent,
 } from "../../shared/components/ui.components";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
+import { BRAND_CONFIG } from "../../core/constants/brand.constants";
 
 export type PlanActionType =
   | 'CURRENT'
@@ -66,6 +67,7 @@ export interface FeatureMatrixItem {
   styleUrl: "./subscription-plans.component.scss",
 })
 export class SubscriptionPlansComponent implements OnInit {
+  readonly brand = BRAND_CONFIG;
   private subService = inject(SubscriptionService);
   auth = inject(AuthService);
   private toast = inject(ToastService);
@@ -264,7 +266,7 @@ export class SubscriptionPlansComponent implements OnInit {
         'Up to 15 Active Sites',
         'Labor Wages & Payroll',
         'Safety Incident & Hazard Logs',
-        'CAD & Drawing SiteSync Vault',
+        'CAD & Drawing ' + BRAND_CONFIG.vaultName,
       ];
     } else {
       return [

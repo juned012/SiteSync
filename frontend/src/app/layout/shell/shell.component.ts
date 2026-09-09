@@ -22,6 +22,7 @@ import { NotificationService, SubscriptionService } from "../../core/services/ap
 import { NotificationResponseDto, SubscriptionUsageDto } from "../../core/models/domain.models";
 import { UserRole } from "../../core/models/auth.models";
 import { strongPasswordValidator, PASSWORD_REQUIREMENTS_MSG } from "../../core/utils/password.validator";
+import { BRAND_CONFIG } from "../../core/constants/brand.constants";
 
 export interface NavGroup {
   title: string;
@@ -56,6 +57,7 @@ export interface NavItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShellComponent implements OnInit, OnDestroy {
+  readonly brand = BRAND_CONFIG;
   auth = inject(AuthService);
   theme = inject(ThemeService);
   private toastSvc = inject(ToastService);
@@ -442,8 +444,8 @@ export class ShellComponent implements OnInit, OnDestroy {
     };
 
     const meta = metaMap[url] || {
-      title: "SiteSync Platform",
-      subtitle: "Construction SaaS Management",
+      title: `${this.brand.name} Platform`,
+      subtitle: this.brand.descriptor,
     };
     this.pageTitle.set(meta.title);
     this.pageSubtitle.set(meta.subtitle);

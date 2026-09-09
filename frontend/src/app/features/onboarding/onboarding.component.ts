@@ -14,6 +14,7 @@ import { AuthService } from "../../core/services/auth.service";
 import { ThemeService } from "../../core/services/theme.service";
 import { ProjectService } from "../../core/services/api/project.service";
 import { ToastService, LogoComponent } from "../../shared/components/ui.components";
+import { BRAND_CONFIG } from "../../core/constants/brand.constants";
 
 export interface WagePreset {
   amount: number;
@@ -29,6 +30,7 @@ export interface WagePreset {
   styleUrl: "./onboarding.component.scss",
 })
 export class OnboardingComponent implements OnInit {
+  readonly brand = BRAND_CONFIG;
   private auth = inject(AuthService);
   private router = inject(Router);
   theme = inject(ThemeService);
@@ -160,6 +162,7 @@ export class OnboardingComponent implements OnInit {
         overtime: this.overtimeRate(),
         workDays: this.workDaysPerWeek(),
       };
+      localStorage.setItem("camber_workforce_defaults", JSON.stringify(defaults));
       localStorage.setItem("sitesync_workforce_defaults", JSON.stringify(defaults));
     } catch {}
 

@@ -25,6 +25,7 @@ import {
 } from "../../shared/components/ui.components";
 import { FormsModule } from "@angular/forms";
 import { SsDatePipe, FileSizePipe, SafeUrlPipe } from "../../shared/pipes/format.pipe";
+import { BRAND_CONFIG } from "../../core/constants/brand.constants";
 
 @Component({
   selector: "ss-documents",
@@ -47,6 +48,7 @@ import { SsDatePipe, FileSizePipe, SafeUrlPipe } from "../../shared/pipes/format
   styleUrl: "./documents.component.scss",
 })
 export class DocumentsComponent implements OnInit {
+  readonly brand = BRAND_CONFIG;
   private docSvc = inject(DocumentService);
   private projectSvc = inject(ProjectService);
   auth = inject(AuthService);
@@ -323,7 +325,7 @@ export class DocumentsComponent implements OnInit {
       e.preventDefault();
     }
     if (!d || !d.id) return;
-    // Open via native SiteSync Vault streaming endpoint to keep URLs branded as SiteSync
+    // Open via native Camber Vault streaming endpoint
     const url = this.docSvc.getFileUrl(d.id);
     window.open(url, '_blank', 'noopener,noreferrer');
   }

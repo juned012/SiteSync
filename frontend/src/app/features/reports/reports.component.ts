@@ -35,6 +35,7 @@ import {
 } from "../../shared/components/ui.components";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
 import { toIsoDateString } from "../../core/utils/date.utils";
+import { BRAND_CONFIG } from "../../core/constants/brand.constants";
 
 type ReportType = "attendance" | "wages" | "expenses" | "materials" | "projects";
 
@@ -57,6 +58,7 @@ type ReportType = "attendance" | "wages" | "expenses" | "materials" | "projects"
   styleUrl: "./reports.component.scss",
 })
 export class ReportsComponent implements OnInit {
+  readonly brand = BRAND_CONFIG;
   private projectSvc = inject(ProjectService);
   private expenseSvc = inject(ExpenseService);
   private paymentSvc = inject(PaymentService);
@@ -194,7 +196,7 @@ export class ReportsComponent implements OnInit {
 
     const type = this.selectedReportType();
     let csvContent = "data:text/csv;charset=utf-8,";
-    let filename = `sitesync_${type}_report_${Date.now()}.csv`;
+    let filename = `${this.brand.reportsPrefix.toLowerCase()}_${type}_report_${Date.now()}.csv`;
 
     if (type === "projects") {
       csvContent += "ID,Project Name,Client,City,Budget,Total Spent,Progress,Status\n";

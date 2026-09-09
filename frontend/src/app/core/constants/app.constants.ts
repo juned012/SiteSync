@@ -172,5 +172,6 @@ export const AuditActions = {
  */
 export const StorageKeys = {
   AuthUser: 'ss_auth_user',
-  Theme: 'sitesync_theme',
+  Theme: 'camber_theme',
+  LegacyTheme: 'sitesync_theme',
 } as const;

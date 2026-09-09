@@ -14,6 +14,7 @@ import { AuthService } from "../../../core/services/auth.service";
 import { ThemeService } from "../../../core/services/theme.service";
 import { ToastService, SsPhoneInputComponent, LogoComponent } from "../../../shared/components/ui.components";
 import { strongPasswordValidator, PASSWORD_REQUIREMENTS_MSG } from "../../../core/utils/password.validator";
+import { BRAND_CONFIG } from "../../../core/constants/brand.constants";
 
 export interface SpecializationOption {
   id: string;
@@ -31,6 +32,7 @@ export interface SpecializationOption {
   styleUrl: "./register.component.scss",
 })
 export class RegisterComponent implements OnInit {
+  readonly brand = BRAND_CONFIG;
   private auth = inject(AuthService);
   private router = inject(Router);
   theme = inject(ThemeService);
@@ -214,7 +216,7 @@ export class RegisterComponent implements OnInit {
       .subscribe({
         next: () => {
           this.loading.set(false);
-          this.toast.success("Welcome to SiteSync! Your 14-day Pro trial is active.");
+          this.toast.success(`Welcome to ${this.brand.name}! Your ${this.brand.defaultTrialDays}-day Pro trial is active.`);
           this.router.navigate(["/onboarding"], { replaceUrl: true });
         },
         error: (e) => {

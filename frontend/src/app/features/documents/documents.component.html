@@ -118,7 +118,7 @@
             </div>
 
             <div class="doc-badges-wrap">
-              <span class="vault-badge" title="Stored securely in SiteSync Vault">
+              <span class="vault-badge" [title]="'Stored securely in ' + brand.vaultName">
                 <span class="material-symbols-outlined vault-icon">verified_user</span>
                 <span>Vault</span>
               </span>
@@ -225,7 +225,7 @@
           <div class="file-preview-fallback">
             <span class="material-symbols-outlined fallback-icon">draft</span>
             <h3>{{ doc.fileName }}</h3>
-            <p class="text-sm text-muted">This document format can be previewed, opened, or downloaded securely from SiteSync Vault.</p>
+            <p class="text-sm text-muted">This document format can be previewed, opened, or downloaded securely from {{ brand.vaultName }}.</p>
             <div class="fallback-actions mt-3">
               <button class="btn btn-secondary" (click)="openInNewTab(doc, $event)">
                 <span>Open Link</span>
@@ -316,7 +316,7 @@
       </div>
     </div>
 
-    <!-- Modal Actions Footer (Standard SiteSync Size and Alignment) -->
+    <!-- Modal Actions Footer (Standard Size and Alignment) -->
     <div class="modal-actions-clean mt-6">
       <button type="button" class="btn btn-secondary" (click)="uploadModalOpen.set(false)">Cancel</button>
       <button type="submit" class="btn btn-primary" [disabled]="!selectedFile() || uploadForm.invalid || actionLoading()">

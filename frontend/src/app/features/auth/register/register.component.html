@@ -4,7 +4,7 @@
   <header class="auth-top-bar">
     <div class="auth-brand-mini">
       <ss-logo [size]="28"></ss-logo>
-      <span class="auth-brand-name">SiteSync</span>
+      <span class="auth-brand-name">{{ brand.name }}</span>
     </div>
     <div class="top-bar-right">
       <button type="button" class="theme-toggle-btn" (click)="theme.toggleTheme()"
@@ -321,7 +321,7 @@
 
     <!-- Page Footnote -->
     <footer class="auth-page-footer">
-      <p class="copyright-text">© 2026 SiteSync SaaS Inc. All rights reserved.</p>
+      <p class="copyright-text">{{ brand.copyright }}</p>
     </footer>
   </main>
 </div>

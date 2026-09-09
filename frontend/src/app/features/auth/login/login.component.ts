@@ -11,6 +11,7 @@ import { Router, RouterLink } from "@angular/router";
 import { AuthService } from "../../../core/services/auth.service";
 import { ThemeService } from "../../../core/services/theme.service";
 import { LogoComponent } from "../../../shared/components/ui.components";
+import { BRAND_CONFIG } from "../../../core/constants/brand.constants";
 
 @Component({
   selector: "ss-login",
@@ -21,6 +22,7 @@ import { LogoComponent } from "../../../shared/components/ui.components";
   styleUrl: "./login.component.scss",
 })
 export class Login implements OnInit {
+  readonly brand = BRAND_CONFIG;
   private auth = inject(AuthService);
   private router = inject(Router);
   theme = inject(ThemeService);

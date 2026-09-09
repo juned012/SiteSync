@@ -12,7 +12,7 @@
           <ss-logo [size]="34"></ss-logo>
         </div>
         @if (!sidebarCollapsed()) {
-          <span class="brand-name">SiteSync</span>
+          <span class="brand-name">{{ brand.name }}</span>
         }
       </div>
       <button class="btn-icon-sm sidebar-collapse-btn" (click)="toggleSidebar()" [title]="sidebarCollapsed() ? 'Expand Sidebar' : 'Collapse Sidebar'">
@@ -86,7 +86,7 @@
             <div class="brand-logo-wrap">
               <ss-logo [size]="34"></ss-logo>
             </div>
-            <span class="brand-name">SiteSync</span>
+            <span class="brand-name">{{ brand.name }}</span>
           </div>
           <button class="btn-ghost btn-icon-sm close-drawer-btn" (click)="closeMobileDrawer()" aria-label="Close navigation">
             <span class="material-symbols-outlined">close</span>
@@ -422,7 +422,7 @@
       <span class="material-symbols-outlined expired-icon">lock_clock</span>
       <div class="expired-title">Operational Access Restricted</div>
       <p class="expired-subtitle">
-        Your company's subscription to <strong>{{ subUsage()?.planDisplayName || subUsage()?.planName || 'SiteSync Plan' }}</strong> has expired.
+        Your company's subscription to <strong>{{ subUsage()?.planDisplayName || subUsage()?.planName || (brand.name + ' Plan') }}</strong> has expired.
       </p>
     </div>
 

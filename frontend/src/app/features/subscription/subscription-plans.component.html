@@ -90,7 +90,7 @@
         </div>
       </div>
 
-      <!-- Lifecycle State Banners (SiteSync Standard Alerts) -->
+      <!-- Lifecycle State Banners (Camber Standard Alerts) -->
       @if (isExpired()) {
         <div class="alert-banner alert-danger mb-4">
           <span class="material-symbols-outlined">lock</span>
@@ -124,7 +124,7 @@
           <div class="flex-1">
             <div class="font-bold">Free Evaluation Trial Active ({{ daysRemaining() }} Day{{ daysRemaining() === 1 ? '' : 's' }} Left)</div>
             <div>
-              You are exploring SiteSync in sandbox evaluation mode with starter limits. Upgrade to a production tier anytime to scale active construction sites and unlock team collaboration tools.
+              You are exploring {{ brand.name }} in sandbox evaluation mode with starter limits. Upgrade to a production tier anytime to scale active construction sites and unlock team collaboration tools.
             </div>
           </div>
           <button type="button" class="btn btn-sm btn-primary" (click)="scrollToPlans()">

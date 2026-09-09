@@ -7,7 +7,7 @@
     <div class="bar-left">
       <div class="brand-group">
         <ss-logo [size]="32"></ss-logo>
-        <span class="brand-title">SiteSync</span>
+        <span class="brand-title">{{ brand.name }}</span>
         <span class="wizard-badge">Contractor Onboarding</span>
       </div>
     </div>
@@ -442,9 +442,9 @@
           </div>
 
           <div class="hero-badge">Setup Complete</div>
-          <h1 class="hero-headline">Your SiteSync Workspace is Operational!</h1>
+          <h1 class="hero-headline">Your {{ brand.name }} Workspace is Operational!</h1>
           <p class="hero-subtext">
-            Welcome to SiteSync. Your organization has been initialized with <strong>14 days of free Pro access</strong>. You can now invite project engineers, add field crew, and track live projects.
+            Welcome to {{ brand.name }}. Your organization has been initialized with <strong>{{ brand.defaultTrialDays }} days of free Pro access</strong>. You can now invite project engineers, add field crew, and track live projects.
           </p>
 
           <!-- Status Checklist Pills -->
