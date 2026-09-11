@@ -1,6 +1,7 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
 using SiteSync.API.Common.Caching;
+using SiteSync.API.Common.Formatters;
 using SiteSync.API.DTOs.Subscriptions;
 using SiteSync.API.Mappers;
 using SiteSync.API.Models;
@@ -32,6 +33,7 @@ public interface ISubscriptionService
 
     // Admin's own subscription details
     Task<SubscriptionUsageDto> GetOrgUsageWithLimitsAsync(int orgId);
+    Task<SubscriptionUsageDto> RecalculateStorageUsageAsync(int orgId, ICurrentUserService actor);
     Task<IEnumerable<BillingInvoiceDto>> GetBillingHistoryAsync(int orgId);
     Task<IEnumerable<SubscriptionResponseDto>> GetSubscriptionHistoryAsync(int orgId);
     Task<SubscriptionResponseDto> SubscribeToPlanAsync(SubscribePlanDto dto, ICurrentUserService actor);
@@ -521,15 +523,19 @@ public class SubscriptionService : ISubscriptionService
         // Check if tenant is downgrading and current usage exceeds target limits
         var currentProjects = await _subs.GetProjectCountByOrgAsync(orgId);
         var currentEmployees = await _subs.GetActiveUserCountByOrgAsync(orgId);
+        var currentStorageBytes = await _subs.GetTotalStorageBytesByOrgAsync(orgId);
+        long planMaxStorageBytes = (long)plan.MaxStorageMB * 1024 * 1024;
 
         bool isExcessUsage = (plan.MaxProjects > 0 && currentProjects > plan.MaxProjects) ||
-                             (plan.MaxEmployees > 0 && currentEmployees > plan.MaxEmployees);
+                             (plan.MaxEmployees > 0 && currentEmployees > plan.MaxEmployees) ||
+                             (plan.MaxStorageMB > 0 && currentStorageBytes > planMaxStorageBytes);
 
         if (isExcessUsage && !dto.ConfirmDowngrade)
         {
             throw new BadRequestException(
-                $"Target plan limits ({plan.MaxProjects} projects, {plan.MaxEmployees} workforce seats) are lower than your company's current usage ({currentProjects} projects, {currentEmployees} workforce seats). " +
-                $"All existing projects, workers, and documents will remain safe in read-only mode, but adding new resources will be locked until usage aligns. Please confirm downgrade to proceed.");
+                $"Target plan limits ({plan.MaxProjects} projects, {plan.MaxEmployees} workforce seats, {StorageFormatter.FormatStorage(plan.MaxStorageMB)} storage) " +
+                $"are lower than your company's current usage ({currentProjects} projects, {currentEmployees} workforce seats, {StorageFormatter.FormatBytes(currentStorageBytes)} storage). " +
+                $"All existing projects, workers, and documents will remain safe in read-only mode, but adding new resources/uploads will be locked until usage aligns. Please confirm downgrade to proceed.");
         }
 
         var existing = await _subs.GetActiveByOrgIdAsync(orgId);
@@ -681,14 +687,19 @@ public class SubscriptionService : ISubscriptionService
 
         var currentProjects = await _subs.GetProjectCountByOrgAsync(orgId);
         var currentEmployees = await _subs.GetActiveUserCountByOrgAsync(orgId);
+        var currentStorageBytes = await _subs.GetTotalStorageBytesByOrgAsync(orgId);
+        long planMaxStorageBytes = (long)targetPlan.MaxStorageMB * 1024 * 1024;
+
         bool isExcessUsage = (targetPlan.MaxProjects > 0 && currentProjects > targetPlan.MaxProjects) ||
-                             (targetPlan.MaxEmployees > 0 && currentEmployees > targetPlan.MaxEmployees);
+                             (targetPlan.MaxEmployees > 0 && currentEmployees > targetPlan.MaxEmployees) ||
+                             (targetPlan.MaxStorageMB > 0 && currentStorageBytes > planMaxStorageBytes);
 
         if (isExcessUsage && !dto.ConfirmQuotaExcess)
         {
             throw new BadRequestException(
-                $"Target plan limits ({targetPlan.MaxProjects} projects, {targetPlan.MaxEmployees} workforce seats) are lower than your company's current usage ({currentProjects} projects, {currentEmployees} workforce seats). " +
-                $"All existing data will remain safe in read-only mode, but adding new resources will be locked until usage aligns. Please confirm to schedule downgrade.");
+                $"Target plan limits ({targetPlan.MaxProjects} projects, {targetPlan.MaxEmployees} workforce seats, {StorageFormatter.FormatStorage(targetPlan.MaxStorageMB)} storage) " +
+                $"are lower than your company's current usage ({currentProjects} projects, {currentEmployees} workforce seats, {StorageFormatter.FormatBytes(currentStorageBytes)} storage). " +
+                $"All existing data will remain safe in read-only mode, but adding new resources/uploads will be locked until usage aligns. Please confirm to schedule downgrade.");
         }
 
         await _subs.ScheduleDowngradeAsync(activeSub.Id, targetPlan.Id, activeSub.EndDate.Value);
@@ -826,14 +837,19 @@ public class SubscriptionService : ISubscriptionService
         // Downgrade safety check: verify current usage against new plan limits
         var currentProjects = await _subs.GetProjectCountByOrgAsync(dto.OrgId);
         var currentEmployees = await _subs.GetActiveUserCountByOrgAsync(dto.OrgId);
+        var currentStorageBytes = await _subs.GetTotalStorageBytesByOrgAsync(dto.OrgId);
+        long planMaxStorageBytes = (long)plan.MaxStorageMB * 1024 * 1024;
+
         bool isExcessUsage = (plan.MaxProjects > 0 && currentProjects > plan.MaxProjects) ||
-                             (plan.MaxEmployees > 0 && currentEmployees > plan.MaxEmployees);
+                             (plan.MaxEmployees > 0 && currentEmployees > plan.MaxEmployees) ||
+                             (plan.MaxStorageMB > 0 && currentStorageBytes > planMaxStorageBytes);
 
         if (isExcessUsage && !dto.ConfirmDowngrade)
         {
             throw new BadRequestException(
-                $"Target plan limits ({plan.MaxProjects} projects, {plan.MaxEmployees} workforce seats) are lower than organization's current usage ({currentProjects} projects, {currentEmployees} workforce seats). " +
-                $"All existing data will be preserved, but adding new resources will be locked. Set confirmDowngrade to true to apply.");
+                $"Target plan limits ({plan.MaxProjects} projects, {plan.MaxEmployees} workforce seats, {StorageFormatter.FormatStorage(plan.MaxStorageMB)} storage) " +
+                $"are lower than organization's current usage ({currentProjects} projects, {currentEmployees} workforce seats, {StorageFormatter.FormatBytes(currentStorageBytes)} storage). " +
+                $"All existing data will be preserved, but adding new resources/uploads will be locked. Set confirmDowngrade to true to apply.");
         }
 
         var existing = await _subs.GetActiveByOrgIdAsync(dto.OrgId);
@@ -1019,5 +1035,21 @@ public class SubscriptionService : ISubscriptionService
         _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(dto.OrgId));
         _cache.Remove(CacheKeys.Organizations.ById(dto.OrgId));
         _cache.Remove(CacheKeys.Dashboard.Admin(dto.OrgId));
+    }
+
+    public async Task<SubscriptionUsageDto> RecalculateStorageUsageAsync(int orgId, ICurrentUserService actor)
+    {
+        if (!actor.IsSuperAdmin && (actor.OrgId == null || actor.OrgId.Value != orgId))
+            throw new ForbiddenException("Cannot recalculate storage quota for another organization.");
+
+        // 1. Purge expired storage reservations
+        await _subs.PurgeExpiredReservationsAsync(orgId);
+
+        // 2. Invalidate cached subscription usage & dashboard metrics
+        _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
+
+        // 3. Return fresh recalculation from database source of truth
+        return await GetOrgUsageWithLimitsAsync(orgId);
     }
 }

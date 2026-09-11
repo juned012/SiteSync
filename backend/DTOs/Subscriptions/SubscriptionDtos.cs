@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SiteSync.API.Common.Formatters;
 
 namespace SiteSync.API.DTOs.Subscriptions;
 
@@ -40,6 +41,7 @@ public class SubscriptionPlanResponseDto
     public int MaxProjects { get; set; }
     public int MaxEmployees { get; set; }
     public int MaxStorageMB { get; set; }
+    public string StorageFormatted => StorageFormatter.FormatStorage(MaxStorageMB);
     public string? Features { get; set; }
     public decimal PriceMonthly { get; set; }
     public decimal PriceYearly { get; set; }
@@ -121,6 +123,7 @@ public class SubscriptionResponseDto
     public int? PlanMaxProjects { get; set; }
     public int? PlanMaxEmployees { get; set; }
     public int? PlanMaxStorageMB { get; set; }
+    public string? PlanMaxStorageFormatted => PlanMaxStorageMB.HasValue ? StorageFormatter.FormatStorage(PlanMaxStorageMB.Value) : null;
     public string? PlanFeatures { get; set; }
     public string Status { get; set; } = string.Empty;
     public DateTime StartDate { get; set; }
@@ -231,6 +234,12 @@ public class SubscriptionUsageDto
     public bool IsExpiringSoon => DaysRemaining >= 0 && DaysRemaining <= 14;
     public double ProjectsUsagePercent => MaxProjects > 0 ? Math.Round((double)CurrentProjects / MaxProjects * 100, 1) : 0;
     public double EmployeesUsagePercent => MaxEmployees > 0 ? Math.Round((double)CurrentEmployees / MaxEmployees * 100, 1) : 0;
+    public long MaxStorageBytes => (long)MaxStorageMB * 1024 * 1024;
+    public long RemainingStorageBytes => Math.Max(0, MaxStorageBytes - CurrentStorageBytes);
+    public double StorageUsagePercent => MaxStorageMB > 0 ? Math.Round((double)CurrentStorageBytes / ((long)MaxStorageMB * 1024 * 1024) * 100, 2) : 0;
+    public string MaxStorageFormatted => StorageFormatter.FormatStorage(MaxStorageMB);
+    public string CurrentStorageFormatted => StorageFormatter.FormatBytes(CurrentStorageBytes);
+    public string RemainingStorageFormatted => StorageFormatter.FormatBytes(RemainingStorageBytes);
 
     // Scheduled Downgrade & Trial Status
     public int? ScheduledDowngradePlanId { get; set; }

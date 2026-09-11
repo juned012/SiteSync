@@ -1,5 +1,5 @@
 -- ============================================================
---  SiteSync â€” Complete PostgreSQL Database Schema
+--  SiteSync — Complete PostgreSQL Database Schema
 --  Multi-tenant SaaS for Construction Management
 -- ============================================================
 
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS SubscriptionPlans (
     UpdatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 3. SUBSCRIPTIONS (Org â†” Plan)
+-- 3. SUBSCRIPTIONS (Org ↔ Plan)
 CREATE TABLE IF NOT EXISTS Subscriptions (
     Id              SERIAL PRIMARY KEY,
     OrgId           INT            NOT NULL REFERENCES Organizations(Id) ON DELETE CASCADE,
@@ -325,6 +325,15 @@ CREATE TABLE IF NOT EXISTS Documents (
     CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 17b. STORAGE RESERVATIONS (Concurrency-Safe Quota Enforcement)
+CREATE TABLE IF NOT EXISTS StorageReservations (
+    Id            UUID PRIMARY KEY,
+    OrgId         INT NOT NULL REFERENCES Organizations(Id) ON DELETE CASCADE,
+    ReservedBytes BIGINT NOT NULL,
+    ExpiresAt     TIMESTAMPTZ NOT NULL,
+    CreatedAt     TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- 18. NOTIFICATIONS
 CREATE TABLE IF NOT EXISTS Notifications (
     Id              SERIAL PRIMARY KEY,
@@ -365,9 +374,9 @@ CREATE TABLE IF NOT EXISTS AuditLogs (
     CreatedAt       TIMESTAMPTZ      NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- ============================================================
 --  INDEXES
--- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- ============================================================
 
 CREATE INDEX IF NOT EXISTS IX_Organizations_Status ON Organizations(Status);
 
@@ -422,6 +431,9 @@ CREATE INDEX IF NOT EXISTS IX_SiteIssues_OrgId_Status ON SiteIssues(OrgId, Statu
 CREATE INDEX IF NOT EXISTS IX_Documents_OrgId ON Documents(OrgId);
 CREATE INDEX IF NOT EXISTS IX_Documents_ProjectId ON Documents(ProjectId);
 
+CREATE INDEX IF NOT EXISTS IX_StorageReservations_OrgId ON StorageReservations(OrgId);
+CREATE INDEX IF NOT EXISTS IX_StorageReservations_ExpiresAt ON StorageReservations(ExpiresAt);
+
 CREATE INDEX IF NOT EXISTS IX_Notifications_UserId ON Notifications(UserId);
 CREATE INDEX IF NOT EXISTS IX_Notifications_IsRead ON Notifications(IsRead);
 
@@ -438,9 +450,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS UQ_Subscriptions_ActiveOrg ON Subscriptions(Or
 CREATE INDEX IF NOT EXISTS IX_BillingInvoices_OrgId ON BillingInvoices(OrgId);
 CREATE INDEX IF NOT EXISTS IX_BillingInvoices_SubscriptionId ON BillingInvoices(SubscriptionId);
 
--- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- ============================================================
 --  DEFAULT SUBSCRIPTION PLANS
--- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- ============================================================
 INSERT INTO SubscriptionPlans (Name, DisplayName, MaxProjects, MaxEmployees, MaxStorageMB, PriceMonthly, PriceYearly, TrialDays, Features)
 VALUES
 ('FREE_TRIAL',    'Free Trial',    3,    10,   100,   0,       0,       14, '["projects","attendance","tasks"]'),

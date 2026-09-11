@@ -363,7 +363,7 @@
                 </div>
                 <div class="text-right">
                   <span class="text-xs fw-800 text-primary">
-                    {{ storageUsedMB() }} MB / {{ usageData()?.maxStorageMB || 500 }} MB
+                    {{ storageUsedFormatted() }} / {{ storageMaxFormatted() }}
                   </span>
                   <span class="quota-percent-pill" [class.pill-danger]="storageUsagePercent() >= 100" [class.pill-warn]="storageUsagePercent() >= 80 && storageUsagePercent() < 100">
                     {{ storageUsagePercent() }}%
@@ -518,7 +518,7 @@
                           <div class="d-flex align-center gap-2 text-xs">
                             <span class="badge badge-subtle">{{ h.planMaxProjects }} Projects</span>
                             <span class="badge badge-subtle">{{ h.planMaxEmployees }} Seats</span>
-                            <span class="badge badge-subtle">{{ (h.planMaxStorageMB || 500) >= 1024 ? ((h.planMaxStorageMB || 500) / 1024) + ' GB' : (h.planMaxStorageMB || 500) + ' MB' }} Vault</span>
+                            <span class="badge badge-subtle">{{ formatStorage(h.planMaxStorageMB || 500) }} Vault</span>
                           </div>
                         </td>
                         <td class="text-xs">{{ h.startDate | ssDate }}</td>

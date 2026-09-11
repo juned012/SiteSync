@@ -1,4 +1,5 @@
 using Dapper;
+using SiteSync.API.Common.Formatters;
 using SiteSync.API.Data;
 using SiteSync.API.DTOs.Subscriptions;
 using SiteSync.API.Models;
@@ -545,5 +546,103 @@ public class SubscriptionRepository : ISubscriptionRepository
         return await conn.ExecuteScalarAsync<long>(
             "SELECT COALESCE(SUM(FileSizeBytes), 0) FROM Documents WHERE OrgId = @OrgId",
             new { OrgId = orgId });
+    }
+
+    public async Task<(bool Allowed, Guid? ReservationId, long CurrentBytes, long MaxBytes, string Message)> EnforceAndReserveStorageQuotaAsync(int orgId, long additionalBytes, TimeSpan? duration = null)
+    {
+        using var conn = _db.Create();
+        if (conn.State != System.Data.ConnectionState.Open)
+            conn.Open();
+
+        using var tx = conn.BeginTransaction();
+
+        try
+        {
+            // 1. Transaction-scoped PostgreSQL advisory lock keyed to this specific org ID
+            // Prevents concurrent uploads for the same org from racing
+            long lockKey = 1492000000L + orgId;
+            await conn.ExecuteAsync("SELECT pg_advisory_xact_lock(@LockKey);", new { LockKey = lockKey }, tx);
+
+            // 2. Clear out any expired reservations for this org
+            await conn.ExecuteAsync(@"
+                DELETE FROM StorageReservations 
+                WHERE OrgId = @OrgId AND ExpiresAt < CURRENT_TIMESTAMP;",
+                new { OrgId = orgId }, tx);
+
+            // 3. Fetch active subscription & storage limit
+            var sub = await conn.QueryFirstOrDefaultAsync<Subscription>(
+                SubJoinSql + @" WHERE s.OrgId = @OrgId 
+                                AND s.Status IN ('ACTIVE','TRIAL')
+                                AND (
+                                    (s.Status = 'TRIAL' AND (s.TrialEndsAt IS NULL OR s.TrialEndsAt >= CURRENT_DATE))
+                                    OR
+                                    (s.Status = 'ACTIVE' AND (s.EndDate IS NULL OR s.EndDate >= CURRENT_TIMESTAMP))
+                                )
+                                ORDER BY s.CreatedAt DESC LIMIT 1",
+                new { OrgId = orgId }, tx);
+
+            int maxStorageMB = sub?.PlanMaxStorageMB ?? 0;
+            long maxBytes = (long)maxStorageMB * 1024 * 1024;
+
+            // 4. Committed bytes stored in Documents
+            long committedBytes = await conn.ExecuteScalarAsync<long>(
+                "SELECT COALESCE(SUM(FileSizeBytes), 0) FROM Documents WHERE OrgId = @OrgId;",
+                new { OrgId = orgId }, tx);
+
+            // 5. Active unexpired reserved bytes
+            long reservedBytes = await conn.ExecuteScalarAsync<long>(
+                "SELECT COALESCE(SUM(ReservedBytes), 0) FROM StorageReservations WHERE OrgId = @OrgId AND ExpiresAt >= CURRENT_TIMESTAMP;",
+                new { OrgId = orgId }, tx);
+
+            long totalInUse = committedBytes + reservedBytes;
+
+            // Unlimited storage if maxStorageMB <= 0
+            if (maxStorageMB > 0 && totalInUse + additionalBytes > maxBytes)
+            {
+                tx.Rollback();
+                string err = $"Storage quota exceeded. Using {StorageFormatter.FormatBytes(totalInUse)} of {StorageFormatter.FormatStorage(maxStorageMB)} limit.";
+                return (false, null, totalInUse, maxBytes, err);
+            }
+
+            // 6. Record reservation with TTL (default 10 minutes)
+            var resId = Guid.NewGuid();
+            var expiresAt = DateTime.UtcNow.Add(duration ?? TimeSpan.FromMinutes(10));
+
+            await conn.ExecuteAsync(@"
+                INSERT INTO StorageReservations (Id, OrgId, ReservedBytes, ExpiresAt, CreatedAt)
+                VALUES (@Id, @OrgId, @ReservedBytes, @ExpiresAt, CURRENT_TIMESTAMP);",
+                new { Id = resId, OrgId = orgId, ReservedBytes = additionalBytes, ExpiresAt = expiresAt }, tx);
+
+            tx.Commit();
+            return (true, resId, totalInUse, maxBytes, string.Empty);
+        }
+        catch
+        {
+            tx.Rollback();
+            throw;
+        }
+    }
+
+    public async Task ReleaseStorageReservationAsync(Guid reservationId)
+    {
+        using var conn = _db.Create();
+        await conn.ExecuteAsync(
+            "DELETE FROM StorageReservations WHERE Id = @Id;",
+            new { Id = reservationId });
+    }
+
+    public async Task PurgeExpiredReservationsAsync(int? orgId = null)
+    {
+        using var conn = _db.Create();
+        if (orgId.HasValue)
+        {
+            await conn.ExecuteAsync(
+                "DELETE FROM StorageReservations WHERE OrgId = @OrgId AND ExpiresAt < CURRENT_TIMESTAMP;",
+                new { OrgId = orgId.Value });
+        }
+        else
+        {
+            await conn.ExecuteAsync("DELETE FROM StorageReservations WHERE ExpiresAt < CURRENT_TIMESTAMP;");
+        }
     }
 }

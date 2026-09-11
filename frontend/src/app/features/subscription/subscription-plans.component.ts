@@ -25,6 +25,7 @@ import {
 } from "../../shared/components/ui.components";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
 import { BRAND_CONFIG } from "../../core/constants/brand.constants";
+import { formatStorage, formatBytesToStorage } from "../../core/utils/storage.utils";
 
 export type PlanActionType =
   | 'CURRENT'
@@ -79,6 +80,9 @@ export class SubscriptionPlansComponent implements OnInit {
   plans = signal<SubscriptionPlanResponseDto[]>([]);
   subUsage = signal<SubscriptionUsageDto | null>(null);
   currentSub = signal<SubscriptionResponseDto | null>(null);
+
+  readonly formatStorage = formatStorage;
+  readonly formatBytesToStorage = formatBytesToStorage;
 
   // Billing Cycle Toggle: MONTHLY or YEARLY
   billingCycle = signal<'MONTHLY' | 'YEARLY'>('MONTHLY');
@@ -220,18 +224,20 @@ export class SubscriptionPlansComponent implements OnInit {
 
   storageUsagePercent = computed<number>(() => {
     const u = this.subUsage();
+    if (u?.storageUsagePercent !== undefined && u?.storageUsagePercent !== null) {
+      return u.storageUsagePercent;
+    }
     if (!u || !u.maxStorageMB || u.maxStorageMB <= 0) return 0;
-    const mb = this.currentStorageMB();
-    return Math.min(100, Math.round((mb / u.maxStorageMB) * 100));
+    const currentBytes = u.currentStorageBytes || 0;
+    const maxBytes = u.maxStorageMB * 1024 * 1024;
+    return Number(((currentBytes / maxBytes) * 100).toFixed(2));
   });
 
   storageUsageFormatted = computed<string>(() => {
     const u = this.subUsage();
-    if (!u) return '0 MB / 0 MB';
-    const currentMB = this.currentStorageMB();
-    const maxMB = u.maxStorageMB || 0;
-    const currentStr = currentMB >= 1024 ? `${(currentMB / 1024).toFixed(1)} GB` : `${currentMB} MB`;
-    const maxStr = maxMB >= 1024 ? `${(maxMB / 1024).toFixed(0)} GB` : `${maxMB} MB`;
+    if (!u) return '0 B / 0 MB';
+    const currentStr = u.currentStorageFormatted || formatBytesToStorage(u.currentStorageBytes || 0);
+    const maxStr = u.maxStorageFormatted || formatStorage(u.maxStorageMB || 0);
     return `${currentStr} / ${maxStr}`;
   });
 

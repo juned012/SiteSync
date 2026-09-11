@@ -39,6 +39,7 @@ import {
   CustomSelectOption,
 } from "../../shared/components/ui.components";
 import { InrFormatPipe, SsDatePipe, getLocalDateString } from "../../shared/pipes/format.pipe";
+import { formatStorage } from "../../core/utils/storage.utils";
 
 @Component({
   selector: "ss-super-admin-subs",
@@ -79,6 +80,8 @@ export class SuperAdminSubsComponent implements OnInit {
   registeredFeatures = signal<SubscriptionFeatureDto[]>([]);
   selectedPlanFeatures = signal<string[]>([]);
   analytics = signal<PlatformAnalyticsDto | null>(null);
+
+  readonly formatStorage = formatStorage;
 
   // ── Filters ─────────────────────────────────────────
   searchTerm = signal("");
@@ -205,7 +208,7 @@ export class SuperAdminSubsComponent implements OnInit {
     return this.plans().map((p) => ({
       value: p.id,
       label: p.displayName || p.name,
-      subtext: `₹${p.priceMonthly.toLocaleString("en-IN")}/mo • Max ${p.maxProjects} Proj, ${p.maxEmployees} Users, ${p.maxStorageMB} MB`,
+      subtext: `₹${p.priceMonthly.toLocaleString("en-IN")}/mo • Max ${p.maxProjects} Proj, ${p.maxEmployees} Users, ${formatStorage(p.maxStorageMB)}`,
       icon: "card_membership",
       badge: p.isActive ? "Active" : "Archived",
       badgeStatus: p.isActive ? "ACTIVE" : "EXPIRED",

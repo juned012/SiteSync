@@ -9,5 +9,6 @@ public interface IDocumentRepository
     Task<IEnumerable<Document>> GetByFilterAsync(int orgId, DocumentFilterDto filter);
     Task<int> GetCountAsync(int orgId, DocumentFilterDto filter);
     Task<int> CreateAsync(Document document);
+    Task<bool> UpdateAsync(Document document);
     Task<bool> DeleteAsync(int id);
 }

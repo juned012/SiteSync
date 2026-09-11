@@ -393,7 +393,7 @@
               </div>
               <div class="quota-item">
                 <span class="material-symbols-outlined q-icon">cloud</span>
-                <span class="q-val"><strong>{{ plan.maxStorageMB >= 1024 ? (plan.maxStorageMB / 1024) + ' GB' : plan.maxStorageMB + ' MB' }}</strong> Document Vault</span>
+                <span class="q-val"><strong>{{ formatStorage(plan.maxStorageMB) }}</strong> Document Vault</span>
               </div>
             </div>
 
@@ -504,7 +504,7 @@
                 </td>
                 @for (p of plans(); track p.id) {
                   <td class="feature-val-cell font-bold tabular-nums">
-                    {{ p.maxStorageMB >= 1024 ? (p.maxStorageMB / 1024) + ' GB' : p.maxStorageMB + ' MB' }}
+                    {{ formatStorage(p.maxStorageMB) }}
                   </td>
                 }
               </tr>
@@ -643,7 +643,7 @@
           <div class="summary-quotas-row">
             <span>{{ plan.maxProjects }} Projects</span> •
             <span>{{ plan.maxEmployees }} Workforce Seats</span> •
-            <span>{{ plan.maxStorageMB >= 1024 ? (plan.maxStorageMB / 1024) + ' GB' : plan.maxStorageMB + ' MB' }} Vault</span>
+            <span>{{ formatStorage(plan.maxStorageMB) }} Vault</span>
           </div>
 
           <div class="summary-divider"></div>

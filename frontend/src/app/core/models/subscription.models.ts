@@ -7,6 +7,7 @@ export interface SubscriptionPlanResponseDto {
   maxProjects: number;
   maxEmployees: number;
   maxStorageMB: number;
+  storageFormatted?: string;
   features?: string;
   priceMonthly: number;
   priceYearly: number;
@@ -50,6 +51,7 @@ export interface SubscriptionResponseDto {
   planMaxProjects?: number;
   planMaxEmployees?: number;
   planMaxStorageMB?: number;
+  planMaxStorageFormatted?: string;
   planFeatures?: string;
   status: SubscriptionStatus;
   billingCycle?: string;
@@ -129,6 +131,12 @@ export interface SubscriptionUsageDto {
   currentProjects: number;
   currentEmployees: number;
   currentStorageBytes: number;
+  maxStorageBytes?: number;
+  remainingStorageBytes?: number;
+  storageUsagePercent?: number;
+  maxStorageFormatted?: string;
+  currentStorageFormatted?: string;
+  remainingStorageFormatted?: string;
   daysRemaining: number;
   isExpiringSoon: boolean;
   projectsUsagePercent: number;

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using SiteSync.API.Common;
 using SiteSync.API.Common.Caching;
+using SiteSync.API.Common.Formatters;
 using SiteSync.API.DTOs.Subscriptions;
 using SiteSync.API.Models;
 using SiteSync.API.Repositories.Interfaces;
@@ -28,6 +29,12 @@ public interface ISubscriptionEnforcementService
 
     /// <summary>Enforces that the organization does not exceed its storage quota.</summary>
     Task EnforceStorageQuotaAsync(int orgId, long additionalBytes);
+
+    /// <summary>Enforces storage quota atomically with an ephemeral reservation for concurrent safety.</summary>
+    Task<Guid?> EnforceAndReserveStorageQuotaAsync(int orgId, long additionalBytes, TimeSpan? duration = null);
+
+    /// <summary>Releases an active storage reservation.</summary>
+    Task ReleaseStorageReservationAsync(Guid reservationId);
 
     /// <summary>Checks whether a subscription includes a given feature key without throwing.</summary>
     bool PlanHasFeature(Subscription sub, string featureKey);
@@ -173,8 +180,30 @@ public class SubscriptionEnforcementService : ISubscriptionEnforcementService
         {
             int currentMB = (int)(currentBytes / (1024 * 1024));
             throw new QuotaExceededException("Storage", currentMB, maxStorageMB,
-                $"Storage quota exceeded. Using {currentMB} MB of {maxStorageMB} MB limit.");
+                $"Storage quota exceeded. Using {StorageFormatter.FormatBytes(currentBytes)} of {StorageFormatter.FormatStorage(maxStorageMB)} limit.");
         }
+    }
+
+    public async Task<Guid?> EnforceAndReserveStorageQuotaAsync(int orgId, long additionalBytes, TimeSpan? duration = null)
+    {
+        var sub = await EnforceActiveSubscriptionAsync(orgId);
+
+        var maxStorageMB = sub.PlanMaxStorageMB ?? 0;
+        if (maxStorageMB <= 0) return null; // Unlimited
+
+        var (allowed, resId, inUse, limit, error) = await _subs.EnforceAndReserveStorageQuotaAsync(orgId, additionalBytes, duration);
+        if (!allowed)
+        {
+            int currentMB = (int)(inUse / (1024 * 1024));
+            throw new QuotaExceededException("Storage", currentMB, maxStorageMB, error);
+        }
+
+        return resId;
+    }
+
+    public async Task ReleaseStorageReservationAsync(Guid reservationId)
+    {
+        await _subs.ReleaseStorageReservationAsync(reservationId);
     }
 
     public async Task<SubscriptionUsageDto> GetUsageWithLimitsAsync(int orgId)

@@ -31,6 +31,7 @@ import {
 import { RouterLink } from "@angular/router";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
 import { strongPasswordValidator } from "../../core/utils/password.validator";
+import { formatStorage, formatBytesToStorage } from "../../core/utils/storage.utils";
 
 @Component({
   selector: "ss-settings",
@@ -73,17 +74,34 @@ export class SettingsComponent implements OnInit {
   historySubTab = signal<"invoices" | "timeline">("invoices");
   userData = signal<UserResponseDto | null>(null);
 
+  readonly formatStorage = formatStorage;
+  readonly formatBytesToStorage = formatBytesToStorage;
+
   storageUsagePercent = computed(() => {
     const u = this.usageData();
-    if (!u || !u.maxStorageMB) return 0;
-    const usedMB = (u.currentStorageBytes || 0) / (1024 * 1024);
-    return Math.min(100, Math.round((usedMB / u.maxStorageMB) * 100));
+    if (u?.storageUsagePercent !== undefined && u?.storageUsagePercent !== null) {
+      return u.storageUsagePercent;
+    }
+    if (!u || !u.maxStorageMB || u.maxStorageMB <= 0) return 0;
+    const currentBytes = u.currentStorageBytes || 0;
+    const maxBytes = u.maxStorageMB * 1024 * 1024;
+    return Number(((currentBytes / maxBytes) * 100).toFixed(2));
   });
 
   storageUsedMB = computed(() => {
     const u = this.usageData();
     if (!u) return 0;
     return Number(((u.currentStorageBytes || 0) / (1024 * 1024)).toFixed(1));
+  });
+
+  storageUsedFormatted = computed(() => {
+    const u = this.usageData();
+    return u?.currentStorageFormatted || formatBytesToStorage(u?.currentStorageBytes || 0);
+  });
+
+  storageMaxFormatted = computed(() => {
+    const u = this.usageData();
+    return u?.maxStorageFormatted || formatStorage(u?.maxStorageMB || 500);
   });
 
   parsedFeatures = computed<string[]>(() => {

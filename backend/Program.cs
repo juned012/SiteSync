@@ -91,6 +91,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(opts =>
     {
         opts.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+        opts.JsonSerializerOptions.Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
         opts.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
         opts.JsonSerializerOptions.Converters.Add(new SiteSync.API.Common.JsonConverters.UtcDateTimeConverter());
         opts.JsonSerializerOptions.Converters.Add(new SiteSync.API.Common.JsonConverters.NullableUtcDateTimeConverter());
@@ -300,7 +301,20 @@ else
     app.UseHsts();
 }
 
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var name = ctx.File.Name.ToLowerInvariant();
+        if (name.EndsWith(".js") || name.EndsWith(".css") || name.EndsWith(".html") || name.EndsWith(".json"))
+        {
+            if (ctx.Context.Response.ContentType != null && !ctx.Context.Response.ContentType.Contains("charset", StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.Context.Response.ContentType += "; charset=utf-8";
+            }
+        }
+    }
+});
 app.UseAuthentication();
 app.UseAuthorization();
 

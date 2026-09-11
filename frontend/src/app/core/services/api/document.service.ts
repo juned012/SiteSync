@@ -77,6 +77,14 @@ export class DocumentService {
     return `${base}/documents/${id}/download`;
   }
 
+  replace(id: number, file: File): Observable<DocumentResponseDto> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<ApiResponse<DocumentResponseDto>>(`${BASE}/documents/${id}/replace`, formData).pipe(
+      map((res: any) => (res && res.data !== undefined ? res.data : res))
+    );
+  }
+
   delete(id: number): Observable<string> {
     return this.http.delete<ApiResponse<string>>(`${BASE}/documents/${id}`).pipe(
       map((res: any) => (res && res.data !== undefined ? res.data : res))

@@ -347,7 +347,7 @@
               </div>
               <div class="feat-item">
                 <span class="material-symbols-outlined check-icon">cloud_upload</span>
-                <span>Storage Quota: <strong>{{ p.maxStorageMB }} MB</strong></span>
+                <span>Storage Quota: <strong>{{ formatStorage(p.maxStorageMB) }}</strong></span>
               </div>
               <div class="feat-item">
                 <span class="material-symbols-outlined check-icon">hourglass_top</span>
@@ -859,6 +859,15 @@
         <div class="form-group">
           <label class="form-label fw-700 text-xs text-muted mb-1">STORAGE QUOTA (MB) *</label>
           <input type="number" class="form-control" formControlName="maxStorageMB" />
+          @if (planForm.get('maxStorageMB')?.value; as val) {
+            <span class="text-xs text-muted mt-1 d-block">
+              @if (val > 1024) {
+                Equivalent: <strong class="text-primary">{{ formatStorage(val) }}</strong> (1 GB = 1024 MB)
+              } @else if (val > 0) {
+                Storage: <strong class="text-primary">{{ val }} MB</strong>
+              }
+            </span>
+          }
         </div>
 
         <div class="form-group">
@@ -964,7 +973,7 @@
         </div>
         <div class="d-flex align-center justify-between text-xs mb-2">
           <span class="text-muted">Resource Quotas:</span>
-          <span class="text-primary fw-600">Max {{ plan.maxProjects }} Projects • {{ plan.maxEmployees }} Workforce • {{ plan.maxStorageMB }} MB</span>
+          <span class="text-primary fw-600">Max {{ plan.maxProjects }} Projects • {{ plan.maxEmployees }} Workforce • {{ formatStorage(plan.maxStorageMB) }}</span>
         </div>
         <div class="d-flex align-center justify-between text-xs pt-2 border-top">
           <span class="text-muted">Current Active Organizations:</span>

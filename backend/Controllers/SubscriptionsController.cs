@@ -137,6 +137,16 @@ public class SubscriptionsController : ControllerBase
         return Ok(ApiResponse<SubscriptionUsageDto>.Ok(usage));
     }
 
+    [HttpPost("storage/recalculate")]
+    [Authorize(Policy = Policies.ManagerOrAbove)]
+    public async Task<IActionResult> RecalculateStorage([FromQuery] int? orgId)
+    {
+        var targetOrgId = _currentUser.IsSuperAdmin && orgId.HasValue ? orgId.Value : (_currentUser.OrgId ?? 0);
+        if (targetOrgId == 0) throw new BadRequestException("Organization context is missing.");
+        var usage = await _subscriptionService.RecalculateStorageUsageAsync(targetOrgId, _currentUser);
+        return Ok(ApiResponse<SubscriptionUsageDto>.Ok(usage, "Storage quota usage recalculated successfully"));
+    }
+
     [HttpGet("mine/history")]
     [Authorize(Policy = Policies.AdminOrAbove)]
     public async Task<IActionResult> GetMyBillingHistory()

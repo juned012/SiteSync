@@ -1,6 +1,7 @@
 using SiteSync.API.Auth;
 using SiteSync.API.Common;
 using SiteSync.API.Common.Caching;
+using SiteSync.API.Common.Formatters;
 using SiteSync.API.DTOs.Documents;
 using SiteSync.API.Mappers;
 using SiteSync.API.Models;
@@ -13,7 +14,8 @@ public interface IDocumentService
 {
     Task<(IEnumerable<DocumentResponseDto> Items, int Total)> GetAllAsync(DocumentFilterDto filter, ICurrentUserService currentUser);
     Task<DocumentResponseDto> GetByIdAsync(int id);
-    Task<DocumentResponseDto> UploadAsync(IFormFile file, int? projectId, string? category, string? relatedEntity, int? relatedEntityId, ICurrentUserService currentUser);
+    Task<DocumentResponseDto> UploadAsync(IFormFile file, int? projectId, string? category, string? relatedEntity, int? relatedEntityId, ICurrentUserService currentUser, int? targetOrgId = null);
+    Task<DocumentResponseDto> ReplaceAsync(int id, IFormFile file, ICurrentUserService currentUser);
     Task DeleteAsync(int id);
     Task<(Stream Stream, string ContentType, string FileName)> GetFileStreamAsync(int id);
 }
@@ -87,7 +89,7 @@ public class DocumentService : IDocumentService
     }
 
     public async Task<DocumentResponseDto> UploadAsync(IFormFile file, int? projectId, string? category,
-        string? relatedEntity, int? relatedEntityId, ICurrentUserService currentUser)
+        string? relatedEntity, int? relatedEntityId, ICurrentUserService currentUser, int? targetOrgId = null)
     {
         if (file == null || file.Length == 0)
             throw new BadRequestException("Please select a file to upload.");
@@ -98,10 +100,20 @@ public class DocumentService : IDocumentService
 
         // Resolve Organization Context
         int orgId = currentUser.OrgId ?? 0;
-        if (orgId == 0 && projectId.HasValue)
+        if (currentUser.IsSuperAdmin && targetOrgId.HasValue && targetOrgId.Value > 0)
         {
-            var proj = await _projects.GetByIdAsync(projectId.Value);
-            if (proj != null) orgId = proj.OrgId;
+            orgId = targetOrgId.Value;
+        }
+
+        if (projectId.HasValue)
+        {
+            var proj = await _projects.GetByIdAsync(projectId.Value)
+                ?? throw new NotFoundException("Project", projectId.Value);
+
+            if (orgId != 0 && proj.OrgId != orgId && !currentUser.IsSuperAdmin)
+                throw new ForbiddenException("You do not have access to the specified project.");
+
+            if (orgId == 0) orgId = proj.OrgId;
         }
 
         if (orgId == 0 && currentUser.IsSuperAdmin)
@@ -113,65 +125,88 @@ public class DocumentService : IDocumentService
         if (orgId == 0)
             throw new BadRequestException("Organization context is missing. Please select a valid Project / Site.");
 
-        // Enforce subscription document feature & storage quota before CDN upload
+        // 1. Enforce subscription document feature & atomically reserve storage quota before CDN upload
         if (!currentUser.IsSuperAdmin)
         {
             await _enforcement.EnforceFeatureAccessAsync(orgId, "documents");
-            await _enforcement.EnforceStorageQuotaAsync(orgId, file.Length);
         }
+
+        // Storage quota is an organization-wide limit that strictly applies to all uploads into that org
+        Guid? reservationId = await _enforcement.EnforceAndReserveStorageQuotaAsync(orgId, file.Length);
 
         var cleanCat = string.IsNullOrWhiteSpace(category) ? "documents" : category.ToLowerInvariant();
         var folder = $"sitesync/org_{orgId}/{cleanCat}";
 
-        // Upload exclusively to Cloudinary CDN
-        var cloudResult = await _cloudinary.UploadAsync(file, folder);
-
-        var document = new Document
+        CloudinaryUploadResult? cloudResult = null;
+        try
         {
-            OrgId = orgId,
-            ProjectId = projectId,
-            RelatedEntity = relatedEntity,
-            RelatedEntityId = relatedEntityId,
-            FileName = file.FileName,
-            FileUrl = cloudResult.SecureUrl,
-            FileType = cloudResult.FileType,
-            FileSizeBytes = cloudResult.FileSizeBytes > 0 ? cloudResult.FileSizeBytes : file.Length,
-            Category = string.IsNullOrWhiteSpace(category) ? "DRAWING" : category,
-            UploadedBy = currentUser.UserId > 0 ? currentUser.UserId : 1
-        };
+            // 2. Upload exclusively to Cloudinary CDN
+            cloudResult = await _cloudinary.UploadAsync(file, folder);
 
-        var id = await _documents.CreateAsync(document);
+            var document = new Document
+            {
+                OrgId = orgId,
+                ProjectId = projectId,
+                RelatedEntity = relatedEntity,
+                RelatedEntityId = relatedEntityId,
+                FileName = file.FileName,
+                FileUrl = cloudResult.SecureUrl,
+                FileType = cloudResult.FileType,
+                FileSizeBytes = cloudResult.FileSizeBytes > 0 ? cloudResult.FileSizeBytes : file.Length,
+                Category = string.IsNullOrWhiteSpace(category) ? "DRAWING" : category,
+                UploadedBy = currentUser.UserId > 0 ? currentUser.UserId : 1
+            };
 
-        // Invalidate document metadata lists and subscription storage quota usage cache
-        _cache.RemoveByPrefix(CacheKeys.Documents.OrgPrefix(orgId));
-        _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(orgId));
+            var id = await _documents.CreateAsync(document);
 
-        await _audit.CreateAsync(new AuditLog
+            // 3. Confirm successful storage & commit: release reservation now that document is in database
+            if (reservationId.HasValue)
+            {
+                await _enforcement.ReleaseStorageReservationAsync(reservationId.Value);
+                reservationId = null;
+            }
+
+            // Invalidate document metadata lists and subscription storage quota usage cache
+            _cache.RemoveByPrefix(CacheKeys.Documents.OrgPrefix(orgId));
+            _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(orgId));
+            _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
+
+            await _audit.CreateAsync(new AuditLog
+            {
+                OrgId = orgId,
+                UserId = currentUser.UserId > 0 ? currentUser.UserId : null,
+                Action = AppConstants.AuditAction.Created,
+                Entity = "Documents",
+                EntityId = id,
+                Details = AuditPayloadBuilder.Build(
+                    summary: $"Uploaded {document.Category.ToLower()} asset '{file.FileName}' ({StorageFormatter.FormatBytes(document.FileSizeBytes)}) to SiteSync Vault",
+                    payload: new
+                    {
+                        document.Id,
+                        document.FileName,
+                        document.FileUrl,
+                        document.FileType,
+                        document.FileSizeBytes,
+                        document.Category,
+                        document.ProjectId,
+                        document.RelatedEntity,
+                        document.RelatedEntityId
+                    }
+                )
+            });
+
+            var created = await _documents.GetByIdAsync(id);
+            return DocumentMapper.ToResponse(created!);
+        }
+        catch
         {
-            OrgId = orgId,
-            UserId = currentUser.UserId > 0 ? currentUser.UserId : null,
-            Action = AppConstants.AuditAction.Created,
-            Entity = "Documents",
-            EntityId = id,
-            Details = AuditPayloadBuilder.Build(
-                summary: $"Uploaded {document.Category.ToLower()} asset '{file.FileName}' ({(file.Length / 1024.0):F1} KB) to SiteSync Vault",
-                payload: new
-                {
-                    document.Id,
-                    document.FileName,
-                    document.FileUrl,
-                    document.FileType,
-                    document.FileSizeBytes,
-                    document.Category,
-                    document.ProjectId,
-                    document.RelatedEntity,
-                    document.RelatedEntityId
-                }
-            )
-        });
-
-        var created = await _documents.GetByIdAsync(id);
-        return DocumentMapper.ToResponse(created!);
+            // Upload failure safety: immediately release reservation so 0 bytes are charged
+            if (reservationId.HasValue)
+            {
+                try { await _enforcement.ReleaseStorageReservationAsync(reservationId.Value); } catch { }
+            }
+            throw;
+        }
     }
 
     public async Task<(Stream Stream, string ContentType, string FileName)> GetFileStreamAsync(int id)
@@ -210,6 +245,117 @@ public class DocumentService : IDocumentService
 
         var stream = await _cloudinary.DownloadStreamAsync(doc.FileUrl);
         return (stream, contentType, doc.FileName);
+    }
+
+    public async Task<DocumentResponseDto> ReplaceAsync(int id, IFormFile file, ICurrentUserService currentUser)
+    {
+        if (file == null || file.Length == 0)
+            throw new BadRequestException("Please select a valid replacement file.");
+
+        if (file.Length > 50 * 1024 * 1024)
+            throw new BadRequestException("File size cannot exceed 50 MB");
+
+        var doc = await _documents.GetByIdAsync(id) ?? throw new NotFoundException("Document", id);
+
+        // Security / Tenant Isolation
+        if (!currentUser.IsSuperAdmin && (currentUser.OrgId == null || doc.OrgId != currentUser.OrgId.Value))
+            throw new ForbiddenException("You do not have access to replace this document.");
+
+        int orgId = doc.OrgId;
+
+        // Quota check: validate difference (netDelta)
+        long netDelta = file.Length - doc.FileSizeBytes;
+        Guid? reservationId = null;
+
+        if (!currentUser.IsSuperAdmin)
+        {
+            await _enforcement.EnforceFeatureAccessAsync(orgId, "documents");
+        }
+
+        if (netDelta > 0)
+        {
+            reservationId = await _enforcement.EnforceAndReserveStorageQuotaAsync(orgId, netDelta);
+        }
+
+        var cleanCat = string.IsNullOrWhiteSpace(doc.Category) ? "documents" : doc.Category.ToLowerInvariant();
+        var folder = $"sitesync/org_{orgId}/{cleanCat}";
+
+        CloudinaryUploadResult? cloudResult = null;
+        string oldFileUrl = doc.FileUrl;
+        long oldSize = doc.FileSizeBytes;
+
+        try
+        {
+            cloudResult = await _cloudinary.UploadAsync(file, folder);
+
+            doc.FileName = file.FileName;
+            doc.FileUrl = cloudResult.SecureUrl;
+            doc.FileType = cloudResult.FileType;
+            doc.FileSizeBytes = cloudResult.FileSizeBytes > 0 ? cloudResult.FileSizeBytes : file.Length;
+
+            await _documents.UpdateAsync(doc);
+
+            if (reservationId.HasValue)
+            {
+                await _enforcement.ReleaseStorageReservationAsync(reservationId.Value);
+                reservationId = null;
+            }
+
+            // Cleanup old external file asynchronously
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    if (!string.IsNullOrWhiteSpace(oldFileUrl))
+                    {
+                        var uri = new Uri(oldFileUrl);
+                        if (uri.Host.Contains("cloudinary.com", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var segments = uri.AbsolutePath.Split('/');
+                            var uploadIdx = Array.FindIndex(segments, s => s.Equals("upload", StringComparison.OrdinalIgnoreCase));
+                            if (uploadIdx >= 0 && segments.Length > uploadIdx + 2)
+                            {
+                                var relevantSegments = segments.Skip(uploadIdx + 2);
+                                var pathWithExt = string.Join("/", relevantSegments);
+                                var publicId = Path.ChangeExtension(pathWithExt, null);
+                                var isRaw = uri.AbsolutePath.Contains("/raw/", StringComparison.OrdinalIgnoreCase);
+                                await _cloudinary.DeleteAsync(publicId, isRaw ? "raw" : "image");
+                            }
+                        }
+                    }
+                }
+                catch { }
+            });
+
+            _cache.Remove(CacheKeys.Documents.ById(id));
+            _cache.RemoveByPrefix(CacheKeys.Documents.OrgPrefix(orgId));
+            _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(orgId));
+            _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
+
+            await _audit.CreateAsync(new AuditLog
+            {
+                OrgId = orgId,
+                UserId = currentUser.UserId > 0 ? currentUser.UserId : null,
+                Action = AppConstants.AuditAction.Updated,
+                Entity = "Documents",
+                EntityId = id,
+                Details = AuditPayloadBuilder.Build(
+                    summary: $"Replaced document '{doc.FileName}' (Old: {StorageFormatter.FormatBytes(oldSize)}, New: {StorageFormatter.FormatBytes(doc.FileSizeBytes)}, Net change: {(netDelta >= 0 ? "+" : "")}{StorageFormatter.FormatBytes(Math.Abs(netDelta))})",
+                    payload: new { DocumentId = id, doc.FileName, doc.FileSizeBytes, OldSize = oldSize, NetDelta = netDelta }
+                )
+            });
+
+            var updated = await _documents.GetByIdAsync(id);
+            return DocumentMapper.ToResponse(updated!);
+        }
+        catch
+        {
+            if (reservationId.HasValue)
+            {
+                try { await _enforcement.ReleaseStorageReservationAsync(reservationId.Value); } catch { }
+            }
+            throw;
+        }
     }
 
     public async Task DeleteAsync(int id)
@@ -260,6 +406,7 @@ public class DocumentService : IDocumentService
             _cache.Remove(CacheKeys.Documents.ById(id));
             _cache.RemoveByPrefix(CacheKeys.Documents.OrgPrefix(doc.OrgId));
             _cache.Remove(CacheKeys.Subscriptions.UsageByOrg(doc.OrgId));
+            _cache.Remove(CacheKeys.Dashboard.Admin(doc.OrgId));
         }
     }
 }

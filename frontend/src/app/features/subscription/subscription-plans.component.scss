@@ -439,12 +439,22 @@
 
   &.current-tag {
     background: var(--success);
-    color: var(--text-inverse);
+    color: #ffffff !important;
+
+    .tag-icon,
+    span {
+      color: #ffffff !important;
+    }
   }
 
   &.popular-tag {
     background: var(--primary);
-    color: var(--primary-fg);
+    color: var(--primary-text) !important;
+
+    .tag-icon,
+    span {
+      color: var(--primary-text) !important;
+    }
   }
 }
 
@@ -585,7 +595,7 @@
 
   .btn-renew {
     background: var(--primary);
-    color: var(--primary-fg);
+    color: var(--primary-text);
     border-color: var(--primary);
 
     &:hover {
@@ -1180,7 +1190,7 @@
 
   .btn-confirm-pay {
     background: var(--primary);
-    color: var(--primary-fg);
+    color: var(--primary-text);
     border-color: var(--primary);
     font-weight: 600;
 

@@ -47,4 +47,9 @@ public interface ISubscriptionRepository
     Task<int> GetProjectCountByOrgAsync(int orgId);
     Task<int> GetActiveUserCountByOrgAsync(int orgId);                      // Non-admin active users
     Task<long> GetTotalStorageBytesByOrgAsync(int orgId);
+
+    // ── Concurrency-Safe Storage Reservations ───────────────
+    Task<(bool Allowed, Guid? ReservationId, long CurrentBytes, long MaxBytes, string Message)> EnforceAndReserveStorageQuotaAsync(int orgId, long additionalBytes, TimeSpan? duration = null);
+    Task ReleaseStorageReservationAsync(Guid reservationId);
+    Task PurgeExpiredReservationsAsync(int? orgId = null);
 }

@@ -59,6 +59,22 @@ public class DocumentRepository : IDocumentRepository
             RETURNING Id", document);
     }
 
+    public async Task<bool> UpdateAsync(Document document)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteAsync(@"
+            UPDATE Documents
+            SET FileName = @FileName,
+                FileUrl = @FileUrl,
+                FileType = @FileType,
+                FileSizeBytes = @FileSizeBytes,
+                Category = @Category,
+                ProjectId = @ProjectId,
+                RelatedEntity = @RelatedEntity,
+                RelatedEntityId = @RelatedEntityId
+            WHERE Id = @Id", document) > 0;
+    }
+
     public async Task<bool> DeleteAsync(int id)
     {
         using var conn = _db.Create();

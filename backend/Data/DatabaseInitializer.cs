@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text;
 using Dapper;
 using Npgsql;
 using SiteSync.API.Common;
@@ -73,7 +74,7 @@ public static class DatabaseInitializer
             {
                 if (File.Exists(path))
                 {
-                    schemaSql = File.ReadAllText(path);
+                    schemaSql = File.ReadAllText(path, Encoding.UTF8);
                     break;
                 }
             }
@@ -350,6 +351,26 @@ public static class DatabaseInitializer
                 Console.WriteLine($"[Subscription Migration]: {ex.Message}");
             }
 
+            // Storage quota & reservation infrastructure migration
+            try
+            {
+                appConn.Execute(@"
+                    CREATE TABLE IF NOT EXISTS StorageReservations (
+                        Id            UUID PRIMARY KEY,
+                        OrgId         INT NOT NULL REFERENCES Organizations(Id) ON DELETE CASCADE,
+                        ReservedBytes BIGINT NOT NULL,
+                        ExpiresAt     TIMESTAMPTZ NOT NULL,
+                        CreatedAt     TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    );
+                    CREATE INDEX IF NOT EXISTS IX_StorageReservations_OrgId ON StorageReservations(OrgId);
+                    CREATE INDEX IF NOT EXISTS IX_StorageReservations_ExpiresAt ON StorageReservations(ExpiresAt);");
+                Console.WriteLine("✅ StorageReservations table & concurrency indexes verified.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[StorageReservations Migration]: {ex.Message}");
+            }
+
 
             if (!string.IsNullOrWhiteSpace(schemaSql))
             {
@@ -359,6 +380,9 @@ public static class DatabaseInitializer
 
             // 3. Seed / Verify Super Admin
             SeedSuperAdmin(appConn);
+
+            // 4. Sanitize any legacy mojibake or character-encoding corruption
+            SanitizeExistingMojibake(appConn);
         }
     }
 
@@ -401,6 +425,93 @@ public static class DatabaseInitializer
         catch (Exception ex)
         {
             Console.WriteLine($"[SuperAdmin Seeder]: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Audits and repairs any historical mojibake or UTF-8 corruption across existing database records
+    /// without deleting records or altering timestamps, IDs, or relational integrity.
+    /// </summary>
+    private static void SanitizeExistingMojibake(IDbConnection conn)
+    {
+        try
+        {
+            var mojibakeReplacements = new (string Corrupted, string Correct)[]
+            {
+                ("â€¢", "•"),
+                ("â€“", "–"),
+                ("â€”", "—"),
+                ("â€œ", "“"),
+                ("â€",  "”"),
+                ("â€˜", "‘"),
+                ("â€™", "’"),
+                ("â€¦", "…"),
+                ("â†",  "→"),
+                ("âœ",  "✓"),
+                ("â•",  "═")
+            };
+
+            int cleanedCount = 0;
+
+            foreach (var (corrupted, correct) in mojibakeReplacements)
+            {
+                cleanedCount += conn.Execute(@"
+                    UPDATE AuditLogs
+                    SET Details = REPLACE(Details, @Corrupted, @Correct)
+                    WHERE Details LIKE '%' || @Corrupted || '%';",
+                    new { Corrupted = corrupted, Correct = correct });
+
+                conn.Execute(@"
+                    UPDATE AuditLogs
+                    SET Action = REPLACE(Action, @Corrupted, @Correct)
+                    WHERE Action LIKE '%' || @Corrupted || '%';",
+                    new { Corrupted = corrupted, Correct = correct });
+
+                conn.Execute(@"
+                    UPDATE Notifications
+                    SET Title = REPLACE(Title, @Corrupted, @Correct)
+                    WHERE Title LIKE '%' || @Corrupted || '%';",
+                    new { Corrupted = corrupted, Correct = correct });
+
+                conn.Execute(@"
+                    UPDATE Notifications
+                    SET Message = REPLACE(Message, @Corrupted, @Correct)
+                    WHERE Message LIKE '%' || @Corrupted || '%';",
+                    new { Corrupted = corrupted, Correct = correct });
+
+                conn.Execute(@"
+                    UPDATE Projects
+                    SET Description = REPLACE(Description, @Corrupted, @Correct)
+                    WHERE Description LIKE '%' || @Corrupted || '%';",
+                    new { Corrupted = corrupted, Correct = correct });
+
+                conn.Execute(@"
+                    UPDATE SubscriptionPlans
+                    SET DisplayName = REPLACE(DisplayName, @Corrupted, @Correct)
+                    WHERE DisplayName LIKE '%' || @Corrupted || '%';",
+                    new { Corrupted = corrupted, Correct = correct });
+
+                conn.Execute(@"
+                    UPDATE SubscriptionFeatures
+                    SET Name = REPLACE(Name, @Corrupted, @Correct)
+                    WHERE Name LIKE '%' || @Corrupted || '%';",
+                    new { Corrupted = corrupted, Correct = correct });
+
+                conn.Execute(@"
+                    UPDATE SubscriptionFeatures
+                    SET Description = REPLACE(Description, @Corrupted, @Correct)
+                    WHERE Description LIKE '%' || @Corrupted || '%';",
+                    new { Corrupted = corrupted, Correct = correct });
+            }
+
+            if (cleanedCount > 0)
+            {
+                Console.WriteLine($"✅ Database mojibake audit complete: repaired {cleanedCount} corrupted record(s).");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Mojibake Sanitization Notice]: {ex.Message}");
         }
     }
 }

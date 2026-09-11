@@ -62,7 +62,8 @@ public class DocumentsController : ControllerBase
         [FromQuery] int? projectId,
         [FromQuery] string? category,
         [FromQuery] string? relatedEntity,
-        [FromQuery] int? relatedEntityId)
+        [FromQuery] int? relatedEntityId,
+        [FromQuery] int? orgId = null)
     {
         // 1. Resolve file from parameter or multipart collection
         file ??= Request.Form.Files.FirstOrDefault();
@@ -70,6 +71,9 @@ public class DocumentsController : ControllerBase
             throw new BadRequestException("No file was attached for upload. Please select a file.");
 
         // 2. Also check if values were passed in the FormData body
+        if (!orgId.HasValue && Request.Form.TryGetValue("orgId", out var oVal) && int.TryParse(oVal, out var parsedOrgId))
+            orgId = parsedOrgId;
+
         if (!projectId.HasValue && Request.Form.TryGetValue("projectId", out var pVal) && int.TryParse(pVal, out var parsedProj))
             projectId = parsedProj;
 
@@ -83,8 +87,22 @@ public class DocumentsController : ControllerBase
             relatedEntityId = parsedRelId;
 
         var doc = await _documentService.UploadAsync(file, projectId, category, relatedEntity,
-            relatedEntityId, _currentUser);
+            relatedEntityId, _currentUser, orgId);
         return StatusCode(201, ApiResponse<DocumentResponseDto>.Ok(doc, "Document uploaded to SiteSync Vault successfully"));
+    }
+
+    [HttpPost("{id:int}/replace")]
+    [HttpPut("{id:int}/replace")]
+    [Authorize(Policy = Policies.SupervisorOrAbove)]
+    [RequestSizeLimit(100_000_000)]
+    public async Task<IActionResult> Replace(int id, IFormFile? file)
+    {
+        file ??= Request.Form.Files.FirstOrDefault();
+        if (file == null)
+            throw new BadRequestException("No replacement file was attached. Please select a file.");
+
+        var doc = await _documentService.ReplaceAsync(id, file, _currentUser);
+        return Ok(ApiResponse<DocumentResponseDto>.Ok(doc, "Document replaced in SiteSync Vault successfully"));
     }
 
     [HttpDelete("{id:int}")]

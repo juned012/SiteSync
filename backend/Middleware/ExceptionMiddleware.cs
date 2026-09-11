@@ -1,5 +1,6 @@
 using SiteSync.API.Common;
 using System.Net;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace SiteSync.API.Middleware;
@@ -52,7 +53,7 @@ public class ExceptionMiddleware
         else
             _logger.LogWarning("Client error ({StatusCode}): {Message}", statusCode, ex.Message);
 
-        context.Response.ContentType = "application/json";
+        context.Response.ContentType = "application/json; charset=utf-8";
         context.Response.StatusCode = statusCode;
 
         var response = ApiResponse<string>.Fail(
@@ -61,7 +62,8 @@ public class ExceptionMiddleware
 
         var json = JsonSerializer.Serialize(response, new JsonSerializerOptions
         {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         });
 
         await context.Response.WriteAsync(json);
