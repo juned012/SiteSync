@@ -15,7 +15,7 @@ public class OrganizationRepository : IOrganizationRepository
         SELECT o.*,
                (SELECT COUNT(*) FROM Users WHERE OrgId = o.Id) AS UserCount,
                (SELECT COUNT(*) FROM Projects WHERE OrgId = o.Id) AS ProjectCount,
-               (SELECT FullName FROM Users WHERE OrgId = o.Id AND Role = 'ADMIN' LIMIT 1) AS AdminName,
+               (SELECT FullName FROM Users WHERE OrgId = o.Id AND Role IN ('COMPANY_OWNER', 'ADMIN') LIMIT 1) AS AdminName,
                sp.DisplayName AS PlanName,
                s.Status AS SubscriptionStatus
         FROM Organizations o

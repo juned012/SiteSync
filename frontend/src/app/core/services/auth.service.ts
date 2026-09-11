@@ -141,19 +141,25 @@ export class AuthService {
 
   // ── Role Helpers ──────────────────────────────────────
   isSuperAdmin(): boolean { return this.role() === 'SUPER_ADMIN'; }
-  isAdmin(): boolean { return this.role() === 'ADMIN'; }
+  isCompanyOwner(): boolean { const r = this.role(); return r === 'COMPANY_OWNER' || r === 'ADMIN'; }
+  isAdmin(): boolean { return this.isCompanyOwner(); }
   isManager(): boolean { return this.role() === 'MANAGER'; }
   isSupervisor(): boolean { return this.role() === 'SUPERVISOR'; }
   isLabour(): boolean { return this.role() === 'LABOUR'; }
 
+  isCompanyOwnerOrAbove(): boolean {
+    const r = this.role();
+    return r === 'SUPER_ADMIN' || r === 'COMPANY_OWNER' || r === 'ADMIN';
+  }
+
   isManagerOrAbove(): boolean {
     const r = this.role();
-    return r === 'SUPER_ADMIN' || r === 'ADMIN' || r === 'MANAGER';
+    return r === 'SUPER_ADMIN' || r === 'COMPANY_OWNER' || r === 'ADMIN' || r === 'MANAGER';
   }
 
   isSupervisorOrAbove(): boolean {
     const r = this.role();
-    return r === 'SUPER_ADMIN' || r === 'ADMIN' || r === 'MANAGER' || r === 'SUPERVISOR';
+    return r === 'SUPER_ADMIN' || r === 'COMPANY_OWNER' || r === 'ADMIN' || r === 'MANAGER' || r === 'SUPERVISOR';
   }
 
   // ── Automated Navigation Redirection ──────────────────
@@ -162,6 +168,7 @@ export class AuthService {
       case 'SUPER_ADMIN':
         this.router.navigate(['/super-admin'], { replaceUrl: true });
         break;
+      case 'COMPANY_OWNER':
       case 'ADMIN':
       case 'MANAGER':
       case 'SUPERVISOR':

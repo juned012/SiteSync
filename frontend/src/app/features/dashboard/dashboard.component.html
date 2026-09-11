@@ -116,7 +116,7 @@
         icon="group"
         iconColor="var(--text-secondary)"
         iconBg="var(--surface-active)"
-        [subtext]="sd.activeUsers + ' Active (' + sd.totalAdmins + ' Admins)'"
+        [subtext]="sd.activeUsers + ' Active (' + sd.totalAdmins + ' Company Owners)'"
         [clickable]="true"
         (clicked)="navigateTo('/super-admin/users')"
       ></ss-kpi>
@@ -222,7 +222,7 @@
   <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
   <!-- 1. ADMIN / CONTRACTOR / THEKEDAR DASHBOARD                                -->
   <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
-  @if (!loading() && role() === 'ADMIN' && adminData(); as d) {
+  @if (!loading() && (role() === 'COMPANY_OWNER' || role() === 'ADMIN') && adminData(); as d) {
     <!-- Quick Actions Bar -->
     <div class="quick-actions-bar">
       <button class="quick-action-pill" routerLink="/projects">
@@ -447,7 +447,7 @@
         </div>
 
         @if (md.projectProgress.length === 0) {
-          <ss-empty title="No assigned projects" subtitle="You currently have no projects assigned. Contact your Administrator."></ss-empty>
+          <ss-empty title="No assigned projects" subtitle="You currently have no projects assigned. Contact your Company Owner or Manager."></ss-empty>
         } @else {
           <div class="project-progress-list">
             @for (p of md.projectProgress; track p.projectId) {

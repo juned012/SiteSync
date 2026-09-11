@@ -9,13 +9,14 @@ public static class AppConstants
     public static class Roles
     {
         public const string SuperAdmin = "SUPER_ADMIN";
-        public const string Admin = "ADMIN";
+        public const string CompanyOwner = "COMPANY_OWNER";
+        public const string Admin = "ADMIN"; // Retained for backwards-compatibility during migration
         public const string Manager = "MANAGER";
         public const string Supervisor = "SUPERVISOR";
         public const string Labour = "LABOUR";
 
-        public static readonly string[] All = { SuperAdmin, Admin, Manager, Supervisor, Labour };
-        public static readonly string[] OrgRoles = { Admin, Manager, Supervisor, Labour };
+        public static readonly string[] All = { SuperAdmin, CompanyOwner, Manager, Supervisor, Labour };
+        public static readonly string[] OrgRoles = { CompanyOwner, Manager, Supervisor, Labour };
     }
 
     // ── Plan Names ─────────────────────────────────────────────

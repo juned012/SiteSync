@@ -1,6 +1,6 @@
 // src/app/core/models/auth.models.ts
 
-export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'MANAGER' | 'SUPERVISOR' | 'LABOUR';
+export type UserRole = 'SUPER_ADMIN' | 'COMPANY_OWNER' | 'ADMIN' | 'MANAGER' | 'SUPERVISOR' | 'LABOUR';
 
 export interface LoginRequest {
   username: string;

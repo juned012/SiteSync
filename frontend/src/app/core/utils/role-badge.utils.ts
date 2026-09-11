@@ -8,6 +8,7 @@ export function getRoleBadgeClass(role?: string | null): string {
   switch (r) {
     case 'SUPER_ADMIN':
       return 'badge-purple';
+    case 'COMPANY_OWNER':
     case 'ADMIN':
       return 'badge-amber';
     case 'MANAGER':

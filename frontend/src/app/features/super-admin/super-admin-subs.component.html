@@ -98,7 +98,7 @@
           <input
             type="text"
             class="form-control"
-            placeholder="Search company, admin name, city..."
+            placeholder="Search company, owner name, city..."
             [ngModel]="searchTerm()"
             (ngModelChange)="searchTerm.set($event)"
           />
@@ -143,7 +143,7 @@
             <thead>
               <tr>
                 <th>Company / Organization</th>
-                <th>Contractor Admin</th>
+                <th>Company Owner</th>
                 <th>Assigned Plan</th>
                 <th>Status</th>
                 <th>Validity & Expiry</th>
@@ -171,12 +171,12 @@
                     </div>
                   </td>
 
-                  <!-- Admin User -->
+                  <!-- Company Owner User -->
                   <td>
                     <div class="d-flex align-center gap-2">
-                      <ss-avatar [name]="sub.adminName || 'Admin'" [size]="30"></ss-avatar>
+                      <ss-avatar [name]="sub.adminName || 'Owner'" [size]="30"></ss-avatar>
                       <div class="d-flex flex-column">
-                        <span class="fw-600 text-sm">{{ sub.adminName || 'No Admin Assigned' }}</span>
+                        <span class="fw-600 text-sm">{{ sub.adminName || 'No Owner Assigned' }}</span>
                         <span class="text-xs text-muted">{{ sub.adminEmail || '—' }}</span>
                       </div>
                     </div>

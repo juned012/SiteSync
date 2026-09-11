@@ -87,10 +87,10 @@ export class ShellComponent implements OnInit, OnDestroy {
       return {
         type: 'danger',
         icon: 'error',
-        message: this.auth.isAdmin()
+        message: this.auth.isCompanyOwner()
           ? `Your company subscription (${u.planDisplayName || u.planName || 'Plan'}) has expired. Operational modifications are locked in read-only mode.`
-          : `Your company's subscription has expired. All operational features are locked in read-only mode. Please contact your company Administrator to renew.`,
-        actionLabel: this.auth.isAdmin() ? 'Renew Subscription' : undefined,
+          : `Your company's subscription has expired. All operational features are locked in read-only mode. Please contact your Company Owner to renew.`,
+        actionLabel: this.auth.isCompanyOwner() ? 'Renew Subscription' : undefined,
         actionLink: '/subscription',
       };
     }
@@ -108,7 +108,7 @@ export class ShellComponent implements OnInit, OnDestroy {
         type: 'warning',
         icon: 'schedule',
         message: `Downgrade scheduled: Your plan will switch to ${u.scheduledDowngradePlanDisplayName || 'a lower tier'} on ${u.endDate ? (new Date(u.endDate).toLocaleDateString()) : 'your next billing date'}. You retain full access to ${u.planDisplayName || 'current plan'} until then.`,
-        actionLabel: this.auth.isAdmin() ? 'Review Plan' : undefined,
+        actionLabel: this.auth.isCompanyOwner() ? 'Review Plan' : undefined,
         actionLink: '/subscription',
       };
     }
@@ -117,7 +117,7 @@ export class ShellComponent implements OnInit, OnDestroy {
         type: 'warning',
         icon: 'timer',
         message: `Your free trial expires in ${u.daysRemaining} day${u.daysRemaining === 1 ? '' : 's'}. Choose a plan to prevent interruption.`,
-        actionLabel: this.auth.isAdmin() ? 'Upgrade Now' : undefined,
+        actionLabel: this.auth.isCompanyOwner() ? 'Upgrade Now' : undefined,
         actionLink: '/subscription',
       };
     }
@@ -126,7 +126,7 @@ export class ShellComponent implements OnInit, OnDestroy {
         type: 'warning',
         icon: 'schedule',
         message: `Your subscription will expire in ${u.daysRemaining} day${u.daysRemaining === 1 ? '' : 's'}.`,
-        actionLabel: this.auth.isAdmin() ? 'Renew Plan' : undefined,
+        actionLabel: this.auth.isCompanyOwner() ? 'Renew Plan' : undefined,
         actionLink: '/subscription',
       };
     }
@@ -165,7 +165,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   userRoleFormatted = computed(() => {
     const r = this.userRole();
     if (r === "SUPER_ADMIN") return "Super Administrator";
-    if (r === "ADMIN") return "Company Admin";
+    if (r === "COMPANY_OWNER" || r === "ADMIN") return "Company Owner";
     if (r === "MANAGER") return "Project Manager";
     if (r === "SUPERVISOR") return "Site Supervisor";
     if (r === "LABOUR") return "Field Workforce";
@@ -318,6 +318,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     switch (role) {
       case "SUPER_ADMIN":
         return this.superAdminNav;
+      case "COMPANY_OWNER":
       case "ADMIN":
         return this.adminNav;
       case "MANAGER":
@@ -388,7 +389,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     if (this.auth.isLoggedIn() && !this.auth.isSuperAdmin()) {
       this.subSvc.getMyUsage().subscribe({
         next: (usage) => {
-          if (usage?.status === 'EXPIRED' && this.auth.isAdmin() && !this.expiredModalDismissed) {
+          if (usage?.status === 'EXPIRED' && this.auth.isCompanyOwner() && !this.expiredModalDismissed) {
             this.expiredModalOpen.set(true);
           }
         },

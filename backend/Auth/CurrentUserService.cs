@@ -15,6 +15,7 @@ public interface ICurrentUserService
     string Username { get; }
     string FullName { get; }
     bool IsSuperAdmin { get; }
+    bool IsCompanyOwner { get; }
     bool IsAdmin { get; }
     bool IsManager { get; }
     bool IsSupervisor { get; }
@@ -62,7 +63,8 @@ public class CurrentUserService : ICurrentUserService
     public string FullName => User?.FindFirst(AppConstants.Claims.FullName)?.Value ?? string.Empty;
 
     public bool IsSuperAdmin => Role == AppConstants.Roles.SuperAdmin;
-    public bool IsAdmin => Role == AppConstants.Roles.Admin;
+    public bool IsCompanyOwner => Role == AppConstants.Roles.CompanyOwner || Role == AppConstants.Roles.Admin;
+    public bool IsAdmin => IsCompanyOwner;
     public bool IsManager => Role == AppConstants.Roles.Manager;
     public bool IsSupervisor => Role == AppConstants.Roles.Supervisor;
     public bool IsLabour => Role == AppConstants.Roles.Labour;

@@ -131,7 +131,7 @@
           @if (isProtectedAccount(u)) {
           <span class="emp-role-pill role-protected"
             title="This account is protected and cannot be managed from this page">
-            <span>{{ u.role === 'SUPER_ADMIN' ? 'SUPER ADMIN' : 'ADMIN' }}</span>
+            <span>{{ u.role === 'SUPER_ADMIN' ? 'SUPER ADMIN' : 'COMPANY OWNER' }}</span>
           </span>
           } @else {
           <span class="emp-role-pill" [class.role-manager]="u.role === 'MANAGER'"
@@ -210,7 +210,7 @@
             <span class="material-symbols-outlined">edit</span>
           </button>
           }
-          @if (auth.isAdmin()) {
+          @if (auth.isCompanyOwnerOrAbove()) {
           <button class="btn-ghost btn-icon-sm" (click)="openResetPwModal(u)" title="Reset Password">
             <span class="material-symbols-outlined">lock_reset</span>
           </button>
@@ -264,7 +264,7 @@
               @if (isProtectedAccount(u)) {
               <span class="emp-role-pill table-pill role-protected">
                 <span class="material-symbols-outlined" style="font-size:13px">shield</span>
-                {{ u.role === 'SUPER_ADMIN' ? 'SUPER ADMIN' : 'ADMIN' }}
+                {{ u.role === 'SUPER_ADMIN' ? 'SUPER ADMIN' : 'COMPANY OWNER' }}
               </span>
               } @else {
               <span class="emp-role-pill table-pill" [class.role-manager]="u.role === 'MANAGER'"
@@ -322,7 +322,7 @@
                 <span class="material-symbols-outlined">edit</span>
               </button>
               }
-              @if (auth.isAdmin()) {
+              @if (auth.isCompanyOwnerOrAbove()) {
               <button class="btn-ghost btn-icon-sm" (click)="openResetPwModal(u)" title="Reset Password">
                 <span class="material-symbols-outlined">lock_reset</span>
               </button>

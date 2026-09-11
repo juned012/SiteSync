@@ -106,7 +106,7 @@ export const routes: Routes = [
       {
         path: "projects",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER", "SUPERVISOR"], feature: "projects" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR"], feature: "projects" },
         loadComponent: () =>
           import("./features/projects/projects.component").then(
             (m) => m.ProjectsComponent
@@ -115,7 +115,7 @@ export const routes: Routes = [
       {
         path: "employees",
         canActivate: [roleGuard],
-        data: { roles: ["ADMIN", "MANAGER"] },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER"] },
         loadComponent: () =>
           import("./features/employees/employees.component").then(
             (m) => m.EmployeesComponent
@@ -124,7 +124,7 @@ export const routes: Routes = [
       {
         path: "attendance",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER", "SUPERVISOR", "LABOUR"], feature: "attendance" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR", "LABOUR"], feature: "attendance" },
         loadComponent: () =>
           import("./features/attendance/attendance.component").then(
             (m) => m.AttendanceComponent
@@ -133,7 +133,7 @@ export const routes: Routes = [
       {
         path: "tasks",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER", "SUPERVISOR", "LABOUR"], feature: "tasks" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR", "LABOUR"], feature: "tasks" },
         loadComponent: () =>
           import("./features/tasks/tasks.component").then(
             (m) => m.TasksComponent
@@ -142,7 +142,7 @@ export const routes: Routes = [
       {
         path: "daily-reports",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER", "SUPERVISOR"], feature: "reports" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR"], feature: "reports" },
         loadComponent: () =>
           import("./features/daily-reports/daily-reports.component").then(
             (m) => m.DailyReportsComponent
@@ -151,7 +151,7 @@ export const routes: Routes = [
       {
         path: "expenses",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER"], feature: "expenses" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER"], feature: "expenses" },
         loadComponent: () =>
           import("./features/expenses/expenses.component").then(
             (m) => m.ExpensesComponent
@@ -160,7 +160,7 @@ export const routes: Routes = [
       {
         path: "payments",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER", "LABOUR"], feature: "payments" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "LABOUR"], feature: "payments" },
         loadComponent: () =>
           import("./features/payments/payments.component").then(
             (m) => m.PaymentsComponent
@@ -169,7 +169,7 @@ export const routes: Routes = [
       {
         path: "materials",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER"], feature: "materials" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER"], feature: "materials" },
         loadComponent: () =>
           import("./features/materials/materials.component").then(
             (m) => m.MaterialsComponent
@@ -178,7 +178,7 @@ export const routes: Routes = [
       {
         path: "material-requests",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER", "SUPERVISOR"], feature: "materials" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR"], feature: "materials" },
         loadComponent: () =>
           import(
             "./features/material-requests/material-requests.component"
@@ -187,7 +187,7 @@ export const routes: Routes = [
       {
         path: "site-issues",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER", "SUPERVISOR"], feature: "issues" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR"], feature: "issues" },
         loadComponent: () =>
           import("./features/site-issues/site-issues.component").then(
             (m) => m.SiteIssuesComponent
@@ -196,7 +196,7 @@ export const routes: Routes = [
       {
         path: "documents",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER", "SUPERVISOR"], feature: "documents" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR"], feature: "documents" },
         loadComponent: () =>
           import("./features/documents/documents.component").then(
             (m) => m.DocumentsComponent
@@ -205,7 +205,7 @@ export const routes: Routes = [
       {
         path: "notifications",
         canActivate: [roleGuard],
-        data: { roles: ["SUPER_ADMIN", "ADMIN", "MANAGER", "SUPERVISOR", "LABOUR"] },
+        data: { roles: ["SUPER_ADMIN", "COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR", "LABOUR"] },
         loadComponent: () =>
           import("./features/notifications/notifications.component").then(
             (m) => m.NotificationsComponent
@@ -214,7 +214,7 @@ export const routes: Routes = [
       {
         path: "reports",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER"], feature: "analytics" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER"], feature: "analytics" },
         loadComponent: () =>
           import("./features/reports/reports.component").then(
             (m) => m.ReportsComponent
@@ -223,7 +223,7 @@ export const routes: Routes = [
       {
         path: "audit",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER"], feature: "audit" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER"], feature: "audit" },
         loadComponent: () =>
           import("./features/audit/audit.component").then(
             (m) => m.AuditComponent
@@ -232,7 +232,7 @@ export const routes: Routes = [
       {
         path: "audit-logs",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["ADMIN", "MANAGER"], feature: "audit" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER"], feature: "audit" },
         loadComponent: () =>
           import("./features/audit/audit.component").then(
             (m) => m.AuditComponent
@@ -241,7 +241,7 @@ export const routes: Routes = [
       {
         path: "settings",
         canActivate: [roleGuard],
-        data: { roles: ["SUPER_ADMIN", "ADMIN", "MANAGER", "SUPERVISOR", "LABOUR"] },
+        data: { roles: ["SUPER_ADMIN", "COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR", "LABOUR"] },
         loadComponent: () =>
           import("./features/settings/settings.component").then(
             (m) => m.SettingsComponent
@@ -250,7 +250,7 @@ export const routes: Routes = [
       {
         path: "subscription",
         canActivate: [roleGuard],
-        data: { roles: ["ADMIN", "SUPER_ADMIN"] },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "SUPER_ADMIN"] },
         loadComponent: () =>
           import(
             "./features/subscription/subscription-plans.component"

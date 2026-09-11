@@ -40,7 +40,7 @@
         </div>
       </div>
       <p class="plan-explanation">
-        @if (auth.isAdmin()) {
+        @if (auth.isCompanyOwner()) {
           @if (!hasActiveSubscription()) {
             Your organization does not currently have an active subscription. Subscribe to a plan to unlock <strong>{{ featureInfo().name }}</strong> and equip your team with full site operational capabilities.
           } @else {
@@ -48,9 +48,9 @@
           }
         } @else {
           @if (!hasActiveSubscription()) {
-            Your organization does not currently have an active subscription. Please ask your <strong>Company Administrator</strong> to activate a subscription plan for your team.
+            Your organization does not currently have an active subscription. Please ask your <strong>Company Owner</strong> to activate a subscription plan for your team.
           } @else {
-            Your organization is currently on the <strong>{{ currentPlanName() }}</strong> tier. This module is not enabled in your company's active subscription. Please ask your <strong>Company Administrator</strong> to upgrade the organization's plan.
+            Your organization is currently on the <strong>{{ currentPlanName() }}</strong> tier. This module is not enabled in your company's active subscription. Please ask your <strong>Company Owner</strong> to upgrade the organization's plan.
           }
         }
       </p>
@@ -74,7 +74,7 @@
 
     <!-- Action Buttons Footer -->
     <div class="action-footer">
-      @if (auth.isAdmin()) {
+      @if (auth.isCompanyOwner()) {
         <button type="button" class="btn btn-primary btn-upgrade" (click)="goToUpgrade()">
           <span class="material-symbols-outlined">rocket_launch</span>
           <span>Upgrade to {{ featureInfo().minPlan }} Plan</span>
@@ -84,13 +84,13 @@
         <div class="subordinate-notice">
           <span class="material-symbols-outlined info-icon">admin_panel_settings</span>
           <div class="notice-text">
-            <strong>Administrator Action Required:</strong> Team member accounts inherit company-wide subscription access. Contact your <strong>Company Administrator</strong> to request access or upgrade your organization's subscription plan.
+            <strong>Company Owner Action Required:</strong> Team member accounts inherit company-wide subscription access. Contact your <strong>Company Owner</strong> to request access or upgrade your organization's subscription plan.
           </div>
         </div>
       }
 
       <div class="secondary-actions-row">
-        @if (auth.isAdmin()) {
+        @if (auth.isCompanyOwner()) {
           <button type="button" class="btn btn-secondary btn-secondary-action" (click)="goToUpgrade()">
             <span class="material-symbols-outlined">card_membership</span>
             <span>View All Plans & Features</span>

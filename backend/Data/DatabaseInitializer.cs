@@ -92,6 +92,25 @@ public static class DatabaseInitializer
             }
             catch { }
 
+            // ── Role Migration: ADMIN → COMPANY_OWNER ──────────────────────────────
+            try
+            {
+                appConn.Execute("ALTER TABLE Users DROP CONSTRAINT IF EXISTS users_role_check;");
+                var migratedCount = appConn.Execute("UPDATE Users SET Role = 'COMPANY_OWNER' WHERE Role = 'ADMIN';");
+                if (migratedCount > 0)
+                {
+                    Console.WriteLine($"✅ Migrated {migratedCount} existing ADMIN user(s) to COMPANY_OWNER.");
+                }
+                appConn.Execute(@"
+                    ALTER TABLE Users ADD CONSTRAINT users_role_check
+                        CHECK (Role IN ('SUPER_ADMIN', 'COMPANY_OWNER', 'ADMIN', 'MANAGER', 'SUPERVISOR', 'LABOUR'));
+                ");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Role Migration Notice]: {ex.Message}");
+            }
+
             // ── CRITICAL: Migrate TIMESTAMP → TIMESTAMPTZ (UTC enforcement) ───────────────
             // Root cause fix: TIMESTAMP WITHOUT TIME ZONE stores server wall-clock time.
             // TIMESTAMPTZ always stores UTC and returns UTC to clients (Dapper gets DateTimeKind.Utc).

@@ -26,12 +26,12 @@ public static class ResourceGuard
     }
 
     /// <summary>
-    /// Enforces that an operation is performed either on the user's own account or by a Manager/Admin.
+    /// Enforces that an operation is performed either on the user's own account or by a Manager/Company Owner.
     /// </summary>
     public static void EnsureSelfOrManager(int targetUserId, ICurrentUserService currentUser, string actionDescription = "perform this action")
     {
         var isSelf = currentUser.UserId == targetUserId;
-        var isManagerOrAbove = currentUser.IsManager || currentUser.IsAdmin || currentUser.IsSuperAdmin;
+        var isManagerOrAbove = currentUser.IsManager || currentUser.IsCompanyOwner || currentUser.IsSuperAdmin;
 
         if (!isSelf && !isManagerOrAbove)
         {

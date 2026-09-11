@@ -89,7 +89,7 @@ CREATE TABLE Users (
     PasswordHash    NVARCHAR(200)   NOT NULL,
     FullName        NVARCHAR(200)   NOT NULL,
     Role            NVARCHAR(20)    NOT NULL
-                        CHECK (Role IN ('SUPER_ADMIN','ADMIN','MANAGER','SUPERVISOR','LABOUR')),
+                        CHECK (Role IN ('SUPER_ADMIN','COMPANY_OWNER','ADMIN','MANAGER','SUPERVISOR','LABOUR')),
     EmployeeId      NVARCHAR(50)    NULL,
     Address         NVARCHAR(500)   NULL,
     City            NVARCHAR(100)   NULL,

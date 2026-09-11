@@ -99,7 +99,7 @@ export class DashboardComponent implements OnInit {
         const userRole = this.role();
         if (userRole === "SUPER_ADMIN") {
           this.superAdminData.set(data as SuperAdminDashboardDto);
-        } else if (userRole === "ADMIN") {
+        } else if (userRole === "COMPANY_OWNER" || userRole === "ADMIN") {
           this.adminData.set(data as AdminDashboardDto);
         } else if (userRole === "MANAGER") {
           this.managerData.set(data as ManagerDashboardDto);

@@ -202,14 +202,19 @@ public class AuditLogRepository : IAuditLogRepository
             // Block any attempt to query for SUPER_ADMIN role
             if (!string.IsNullOrWhiteSpace(f.Role))
             {
-                if (f.Role.Trim().Equals("SUPER_ADMIN", StringComparison.OrdinalIgnoreCase))
+                var roleFilter = f.Role.Trim().ToUpperInvariant();
+                if (roleFilter.Equals("SUPER_ADMIN", StringComparison.OrdinalIgnoreCase))
                 {
                     w += " AND 1=0"; // Block completely
+                }
+                else if (roleFilter == "COMPANY_OWNER" || roleFilter == "ADMIN")
+                {
+                    w += " AND u.Role IN ('COMPANY_OWNER', 'ADMIN')";
                 }
                 else
                 {
                     w += " AND u.Role = @Role";
-                    p.Add("Role", f.Role.Trim().ToUpperInvariant());
+                    p.Add("Role", roleFilter);
                 }
             }
         }
@@ -224,8 +229,16 @@ public class AuditLogRepository : IAuditLogRepository
 
             if (!string.IsNullOrWhiteSpace(f.Role))
             {
-                w += " AND u.Role = @Role";
-                p.Add("Role", f.Role.Trim().ToUpperInvariant());
+                var roleFilter = f.Role.Trim().ToUpperInvariant();
+                if (roleFilter == "COMPANY_OWNER" || roleFilter == "ADMIN")
+                {
+                    w += " AND u.Role IN ('COMPANY_OWNER', 'ADMIN')";
+                }
+                else
+                {
+                    w += " AND u.Role = @Role";
+                    p.Add("Role", roleFilter);
+                }
             }
         }
 

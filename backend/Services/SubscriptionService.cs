@@ -599,7 +599,7 @@ public class SubscriptionService : ISubscriptionService
             PaymentMethod = dto.PaymentMethod ?? (isFreeTrial ? "FREE_ALLOCATION" : "ONLINE_CHECKOUT"),
             PeriodStart = DateTime.UtcNow.Date,
             PeriodEnd = periodEnd,
-            Notes = $"Self-service subscription by Admin ({actor.Username})",
+            Notes = $"Self-service subscription by Company Owner ({actor.Username})",
             CreatedBy = actor.UserId
         });
 
@@ -611,7 +611,7 @@ public class SubscriptionService : ISubscriptionService
             Entity = "Subscriptions",
             EntityId = subId,
             Details = AuditPayloadBuilder.Build(
-                summary: $"Contractor Admin subscribed company to '{plan.DisplayName}' ({billingCycle})",
+                summary: $"Company Owner subscribed company to '{plan.DisplayName}' ({billingCycle})",
                 payload: new
                 {
                     OrgId = orgId,
@@ -701,7 +701,7 @@ public class SubscriptionService : ISubscriptionService
             Entity = "Subscriptions",
             EntityId = activeSub.Id,
             Details = AuditPayloadBuilder.Build(
-                summary: $"Contractor Admin scheduled subscription downgrade to '{targetPlan.DisplayName}' effective on {activeSub.EndDate:yyyy-MM-dd}",
+                summary: $"Company Owner scheduled subscription downgrade to '{targetPlan.DisplayName}' effective on {activeSub.EndDate:yyyy-MM-dd}",
                 payload: new
                 {
                     OrgId = orgId,
@@ -751,7 +751,7 @@ public class SubscriptionService : ISubscriptionService
             Entity = "Subscriptions",
             EntityId = activeSub.Id,
             Details = AuditPayloadBuilder.Build(
-                summary: $"Contractor Admin cancelled scheduled downgrade to '{cancelledPlanName}'. Retaining '{activeSub.PlanDisplayName}'.",
+                summary: $"Company Owner cancelled scheduled downgrade to '{cancelledPlanName}'. Retaining '{activeSub.PlanDisplayName}'.",
                 payload: new { OrgId = orgId, SubscriptionId = activeSub.Id }
             )
         });

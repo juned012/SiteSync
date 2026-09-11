@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS Users (
     PasswordHash    VARCHAR(200)   NOT NULL,
     FullName        VARCHAR(200)   NOT NULL,
     Role            VARCHAR(20)    NOT NULL
-                        CHECK (Role IN ('SUPER_ADMIN','ADMIN','MANAGER','SUPERVISOR','LABOUR')),
+                        CHECK (Role IN ('SUPER_ADMIN','COMPANY_OWNER','ADMIN','MANAGER','SUPERVISOR','LABOUR')),
     EmployeeId      VARCHAR(50)    NULL,
     Address         VARCHAR(500)   NULL,
     City            VARCHAR(100)   NULL,

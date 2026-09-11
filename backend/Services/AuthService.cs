@@ -151,7 +151,7 @@ public class AuthService : IAuthService
         };
         var orgId = await _orgs.CreateAsync(org);
 
-        // Create Admin User
+        // Create Company Owner User
         var user = new User
         {
             OrgId = orgId,
@@ -160,8 +160,8 @@ public class AuthService : IAuthService
             Phone = normalizedPhone,
             PasswordHash = _password.Hash(dto.Password),
             FullName = dto.FullName,
-            Role = AppConstants.Roles.Admin,
-            EmployeeId = $"ADM-{orgId:D3}-0001",
+            Role = AppConstants.Roles.CompanyOwner,
+            EmployeeId = $"OWN-{orgId:D3}-0001",
             City = dto.City,
             State = dto.State,
             JoiningDate = DateTime.UtcNow,
@@ -189,7 +189,7 @@ public class AuthService : IAuthService
             OrgId = orgId, UserId = userId,
             Action = AppConstants.AuditAction.Created, Entity = "Organizations", EntityId = orgId,
             Details = AuditPayloadBuilder.Build(
-                summary: $"New enterprise account '{dto.CompanyName}' registered with admin '{dto.FullName}'",
+                summary: $"New enterprise account '{dto.CompanyName}' registered with company owner '{dto.FullName}'",
                 payload: new
                 {
                     OrganizationId = orgId,
@@ -204,7 +204,7 @@ public class AuthService : IAuthService
             )
         });
 
-        // Dispatch Welcome Notification to the new Admin
+        // Dispatch Welcome Notification to the new Company Owner
         await _notifications.CreateAsync(new Notification
         {
             OrgId = orgId,
@@ -219,12 +219,12 @@ public class AuthService : IAuthService
         // Invalidate SuperAdmin dashboard
         _cache.Remove(CacheKeys.Dashboard.SuperAdmin);
 
-        var token = _jwt.GenerateToken(userId, orgId, username, AppConstants.Roles.Admin, dto.FullName);
+        var token = _jwt.GenerateToken(userId, orgId, username, AppConstants.Roles.CompanyOwner, dto.FullName);
 
         return new LoginResponseDto
         {
             Token = token, UserId = userId, OrgId = orgId,
-            Username = username, Role = AppConstants.Roles.Admin,
+            Username = username, Role = AppConstants.Roles.CompanyOwner,
             FullName = dto.FullName, MustChangePassword = false,
             Expires = DateTime.UtcNow.AddHours(12)
         };

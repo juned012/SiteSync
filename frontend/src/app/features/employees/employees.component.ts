@@ -98,7 +98,7 @@ export class EmployeesComponent implements OnInit {
   ];
 
   getRoleOptions(): CustomSelectOption[] {
-    if (this.auth.isAdmin() || this.auth.isSuperAdmin()) {
+    if (this.auth.isCompanyOwnerOrAbove()) {
       return this.roleOptions;
     }
     return this.roleOptions.filter((r) => r.value !== "MANAGER");
@@ -261,9 +261,9 @@ export class EmployeesComponent implements OnInit {
     this.loadUsers();
   }
 
-  /** Returns true for ADMIN / SUPER_ADMIN accounts — these are protected and must not be edited/deleted from the Workforce page */
+  /** Returns true for COMPANY_OWNER / ADMIN / SUPER_ADMIN accounts — these are protected and must not be edited/deleted from the Workforce page */
   isProtectedAccount(u: UserResponseDto): boolean {
-    return u.role === 'ADMIN' || u.role === 'SUPER_ADMIN';
+    return u.role === 'COMPANY_OWNER' || u.role === 'ADMIN' || u.role === 'SUPER_ADMIN';
   }
 
   // Password Generation & Visibility

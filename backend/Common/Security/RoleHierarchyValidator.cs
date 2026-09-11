@@ -6,7 +6,7 @@ namespace SiteSync.API.Common.Security;
 /// <summary>
 /// Centralized validator for role creation and management hierarchy.
 /// SuperAdmin -> Can manage all roles
-/// Admin -> Can manage Manager, Supervisor, Labour
+/// CompanyOwner -> Can manage Manager, Supervisor, Labour
 /// Manager -> Can manage Supervisor, Labour
 /// </summary>
 public static class RoleHierarchyValidator
@@ -18,11 +18,11 @@ public static class RoleHierarchyValidator
 
         var normalizedRole = role?.Trim().ToUpperInvariant() ?? string.Empty;
 
-        if (currentUser.IsAdmin)
+        if (currentUser.IsCompanyOwner)
         {
             var allowed = new[] { AppConstants.Roles.Manager, AppConstants.Roles.Supervisor, AppConstants.Roles.Labour };
             if (!allowed.Any(a => string.Equals(a, normalizedRole, StringComparison.OrdinalIgnoreCase)))
-                throw new ForbiddenException($"Admins can only create or assign Manager, Supervisor, or Labour roles.");
+                throw new ForbiddenException("Company Owners can only create or assign Manager, Supervisor, or Labour roles.");
             return;
         }
 

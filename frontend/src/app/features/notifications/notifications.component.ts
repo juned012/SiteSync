@@ -68,7 +68,7 @@ export class NotificationsComponent implements OnInit {
 
   canBroadcast = computed(() => {
     const r = this.auth.role();
-    return r === "SUPER_ADMIN" || r === "ADMIN" || r === "MANAGER";
+    return r === "SUPER_ADMIN" || r === "COMPANY_OWNER" || r === "ADMIN" || r === "MANAGER";
   });
 
   targetRoleOptions = computed<CustomSelectOption[]>(() => {
@@ -76,7 +76,7 @@ export class NotificationsComponent implements OnInit {
     if (r === "SUPER_ADMIN") {
       return [
         { value: "ALL", label: "All Platform Roles (Global Broadcast)", icon: "public" },
-        { value: "ADMIN", label: "Company Admins Only", icon: "admin_panel_settings" },
+        { value: "COMPANY_OWNER", label: "Company Owners Only", icon: "admin_panel_settings" },
         { value: "MANAGER", label: "Project Managers Only", icon: "manage_accounts" },
         { value: "SUPERVISOR", label: "Site Supervisors Only", icon: "badge" },
         { value: "LABOUR", label: "Field Workers Only", icon: "engineering" },
@@ -213,7 +213,7 @@ export class NotificationsComponent implements OnInit {
 
   openAnnouncementModal() {
     if (!this.canBroadcast()) {
-      this.toast.error("Only administrators and managers are authorized to broadcast announcements.");
+      this.toast.error("Only Company Owners and Managers are authorized to broadcast announcements.");
       return;
     }
     this.announcementForm.reset({
@@ -227,7 +227,7 @@ export class NotificationsComponent implements OnInit {
 
   submitAnnouncement() {
     if (!this.canBroadcast()) {
-      this.toast.error("Only administrators and managers are authorized to broadcast announcements.");
+      this.toast.error("Only Company Owners and Managers are authorized to broadcast announcements.");
       return;
     }
     if (this.announcementForm.invalid) return;

@@ -8,7 +8,8 @@ namespace SiteSync.API.Authorization;
 public static class Policies
 {
     public const string SuperAdminOnly = "SuperAdminOnly";
-    public const string AdminOrAbove = "AdminOrAbove";
+    public const string CompanyOwnerOrAbove = "CompanyOwnerOrAbove";
+    public const string AdminOrAbove = "AdminOrAbove"; // Legacy alias
     public const string ManagerOrAbove = "ManagerOrAbove";
     public const string SupervisorOrAbove = "SupervisorOrAbove";
     public const string AnyAuthenticated = "AnyAuthenticated";
@@ -21,14 +22,17 @@ public static class Policies
         options.AddPolicy(SuperAdminOnly, policy =>
             policy.RequireRole(AppConstants.Roles.SuperAdmin));
 
+        options.AddPolicy(CompanyOwnerOrAbove, policy =>
+            policy.RequireRole(AppConstants.Roles.SuperAdmin, AppConstants.Roles.CompanyOwner, AppConstants.Roles.Admin));
+
         options.AddPolicy(AdminOrAbove, policy =>
-            policy.RequireRole(AppConstants.Roles.SuperAdmin, AppConstants.Roles.Admin));
+            policy.RequireRole(AppConstants.Roles.SuperAdmin, AppConstants.Roles.CompanyOwner, AppConstants.Roles.Admin));
 
         options.AddPolicy(ManagerOrAbove, policy =>
-            policy.RequireRole(AppConstants.Roles.SuperAdmin, AppConstants.Roles.Admin, AppConstants.Roles.Manager));
+            policy.RequireRole(AppConstants.Roles.SuperAdmin, AppConstants.Roles.CompanyOwner, AppConstants.Roles.Admin, AppConstants.Roles.Manager));
 
         options.AddPolicy(SupervisorOrAbove, policy =>
-            policy.RequireRole(AppConstants.Roles.SuperAdmin, AppConstants.Roles.Admin,
+            policy.RequireRole(AppConstants.Roles.SuperAdmin, AppConstants.Roles.CompanyOwner, AppConstants.Roles.Admin,
                                AppConstants.Roles.Manager, AppConstants.Roles.Supervisor));
 
         options.AddPolicy(AnyAuthenticated, policy =>

@@ -144,14 +144,14 @@ public class SubscriptionRepository : ISubscriptionRepository
     private const string SubJoinSql = @"
         SELECT s.*,
                o.Name AS OrgName,
-               (SELECT FullName FROM Users WHERE OrgId = s.OrgId AND Role = 'ADMIN' LIMIT 1) AS AdminName,
+               (SELECT FullName FROM Users WHERE OrgId = s.OrgId AND Role IN ('COMPANY_OWNER', 'ADMIN') LIMIT 1) AS AdminName,
                sp.Name AS PlanName, sp.DisplayName AS PlanDisplayName,
                sdp.Name AS ScheduledDowngradePlanName, sdp.DisplayName AS ScheduledDowngradePlanDisplayName,
                sp.PriceMonthly AS PlanPriceMonthly, sp.PriceYearly AS PlanPriceYearly,
                sp.MaxProjects AS PlanMaxProjects, sp.MaxEmployees AS PlanMaxEmployees,
                sp.MaxStorageMB AS PlanMaxStorageMB, sp.Features AS PlanFeatures,
                (SELECT COUNT(*) FROM Projects WHERE OrgId = s.OrgId) AS CurrentProjects,
-               (SELECT COUNT(*) FROM Users WHERE OrgId = s.OrgId AND IsActive = TRUE AND Role != 'ADMIN') AS CurrentEmployees
+               (SELECT COUNT(*) FROM Users WHERE OrgId = s.OrgId AND IsActive = TRUE AND Role NOT IN ('COMPANY_OWNER', 'ADMIN', 'SUPER_ADMIN')) AS CurrentEmployees
         FROM Subscriptions s
         INNER JOIN Organizations o ON o.Id = s.OrgId
         INNER JOIN SubscriptionPlans sp ON sp.Id = s.PlanId
@@ -230,8 +230,8 @@ public class SubscriptionRepository : ISubscriptionRepository
                 o.Email AS OrgEmail,
                 o.City AS OrgCity,
                 o.Status AS OrgStatus,
-                (SELECT FullName FROM Users WHERE OrgId = o.Id AND Role = 'ADMIN' LIMIT 1) AS AdminName,
-                (SELECT Email FROM Users WHERE OrgId = o.Id AND Role = 'ADMIN' LIMIT 1) AS AdminEmail,
+                (SELECT FullName FROM Users WHERE OrgId = o.Id AND Role IN ('COMPANY_OWNER', 'ADMIN') LIMIT 1) AS AdminName,
+                (SELECT Email FROM Users WHERE OrgId = o.Id AND Role IN ('COMPANY_OWNER', 'ADMIN') LIMIT 1) AS AdminEmail,
                 COALESCE(s.Id, 0) AS SubscriptionId,
                 COALESCE(s.PlanId, 0) AS PlanId,
                 COALESCE(sp.Name, 'NONE') AS PlanName,
@@ -262,7 +262,7 @@ public class SubscriptionRepository : ISubscriptionRepository
                     ELSE 'MONTHLY'
                 END AS BillingCycle,
                 (SELECT COUNT(*) FROM Projects WHERE OrgId = o.Id) AS CurrentProjects,
-                (SELECT COUNT(*) FROM Users WHERE OrgId = o.Id AND IsActive = TRUE AND Role != 'ADMIN') AS CurrentEmployees,
+                (SELECT COUNT(*) FROM Users WHERE OrgId = o.Id AND IsActive = TRUE AND Role NOT IN ('COMPANY_OWNER', 'ADMIN', 'SUPER_ADMIN')) AS CurrentEmployees,
                 COALESCE(s.CreatedAt, o.CreatedAt) AS SubscriptionCreatedAt
             FROM Organizations o
             LEFT JOIN LatestSubs s ON s.OrgId = o.Id
@@ -287,7 +287,7 @@ public class SubscriptionRepository : ISubscriptionRepository
             sql += @" AND (LOWER(o.Name) LIKE @Search OR LOWER(COALESCE(o.Email, '')) LIKE @Search
                        OR LOWER(COALESCE(sp.Name, '')) LIKE @Search OR LOWER(COALESCE(sp.DisplayName, '')) LIKE @Search 
                        OR LOWER(COALESCE(o.City, '')) LIKE @Search
-                       OR LOWER(COALESCE((SELECT FullName FROM Users WHERE OrgId = o.Id AND Role = 'ADMIN' LIMIT 1), '')) LIKE @Search)";
+                       OR LOWER(COALESCE((SELECT FullName FROM Users WHERE OrgId = o.Id AND Role IN ('COMPANY_OWNER', 'ADMIN') LIMIT 1), '')) LIKE @Search)";
 
         sql += " ORDER BY o.Id DESC";
 
@@ -533,9 +533,9 @@ public class SubscriptionRepository : ISubscriptionRepository
     public async Task<int> GetActiveUserCountByOrgAsync(int orgId)
     {
         using var conn = _db.Create();
-        // Count all active non-admin users (Manager, Supervisor, Labour) — these consume workforce quota
+        // Count all active non-owner users (Manager, Supervisor, Labour) — these consume workforce quota
         return await conn.ExecuteScalarAsync<int>(
-            "SELECT COUNT(*) FROM Users WHERE OrgId = @OrgId AND IsActive = TRUE AND Role != 'ADMIN'",
+            "SELECT COUNT(*) FROM Users WHERE OrgId = @OrgId AND IsActive = TRUE AND Role NOT IN ('COMPANY_OWNER', 'ADMIN', 'SUPER_ADMIN')",
             new { OrgId = orgId });
     }
 

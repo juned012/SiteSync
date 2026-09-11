@@ -60,7 +60,7 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
 
           <div class="filter-pills-row">
             <button class="filter-pill" [class.active]="selectedRole() === ''" (click)="onFilterRole('')">All Roles</button>
-            <button class="filter-pill" [class.active]="selectedRole() === 'ADMIN'" (click)="onFilterRole('ADMIN')">Admins</button>
+            <button class="filter-pill" [class.active]="selectedRole() === 'COMPANY_OWNER' || selectedRole() === 'ADMIN'" (click)="onFilterRole('COMPANY_OWNER')">Company Owners</button>
             <button class="filter-pill" [class.active]="selectedRole() === 'MANAGER'" (click)="onFilterRole('MANAGER')">Managers</button>
             <button class="filter-pill" [class.active]="selectedRole() === 'SUPERVISOR'" (click)="onFilterRole('SUPERVISOR')">Supervisors</button>
             <button class="filter-pill" [class.active]="selectedRole() === 'LABOUR'" (click)="onFilterRole('LABOUR')">Laborers</button>
@@ -118,7 +118,7 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
                       </div>
                     </div>
                   </td>
-                  <td><ss-badge [status]="u.role === 'SUPER_ADMIN' ? 'CRITICAL' : u.role === 'ADMIN' ? 'HIGH' : 'PLANNED'" [label]="u.role"></ss-badge></td>
+                  <td><ss-badge [status]="u.role === 'SUPER_ADMIN' ? 'CRITICAL' : (u.role === 'COMPANY_OWNER' || u.role === 'ADMIN') ? 'HIGH' : 'PLANNED'" [label]="u.role === 'COMPANY_OWNER' ? 'Company Owner' : (u.role === 'ADMIN' ? 'Company Owner' : u.role)"></ss-badge></td>
                   <td><span class="badge badge-neutral">{{ u.orgName || (u.orgId ? ('Org #' + u.orgId) : 'Global Admin') }}</span></td>
                   <td>
                     <div class="d-flex flex-column">

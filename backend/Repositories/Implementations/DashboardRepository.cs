@@ -22,7 +22,7 @@ public class DashboardRepository : IDashboardRepository
         d.TotalOrganizations = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Organizations");
         d.ActiveOrganizations = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Organizations WHERE Status = 'ACTIVE'");
         d.SuspendedOrganizations = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Organizations WHERE Status = 'SUSPENDED'");
-        d.TotalAdmins = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Users WHERE Role = 'ADMIN'");
+        d.TotalAdmins = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Users WHERE Role IN ('COMPANY_OWNER', 'ADMIN')");
         d.TotalUsers = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Users WHERE Role != 'SUPER_ADMIN'");
         d.ActiveUsers = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Users WHERE IsActive = TRUE AND Role != 'SUPER_ADMIN'");
         d.ActiveProjects = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Projects WHERE Status = 'ACTIVE'");

@@ -88,7 +88,7 @@ export class AuditComponent implements OnInit {
       opts.push({ value: "SUPER_ADMIN", label: "Super Admin", icon: "shield_person" });
     }
     opts.push(
-      { value: "ADMIN", label: "Company Admin", icon: "admin_panel_settings" },
+      { value: "COMPANY_OWNER", label: "Company Owner", icon: "admin_panel_settings" },
       { value: "MANAGER", label: "Project Manager", icon: "manage_accounts" },
       { value: "SUPERVISOR", label: "Site Supervisor", icon: "engineering" },
       { value: "LABOUR", label: "Laborer / Field Worker", icon: "handyman" },

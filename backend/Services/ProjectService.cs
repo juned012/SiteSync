@@ -170,10 +170,10 @@ public class ProjectService : IProjectService
                 throw new ForbiddenException("Access denied. You can only update sites assigned to you.");
             }
 
-            // Supervisors cannot cancel a project (only Managers/Admins can cancel contracts)
+            // Supervisors cannot cancel a project (only Managers/Company Owners can cancel contracts)
             if (string.Equals(dto.Status, AppConstants.ProjectStatus.Cancelled, StringComparison.OrdinalIgnoreCase))
             {
-                throw new ForbiddenException("Site Supervisors cannot cancel a project. Only Project Managers or Administrators can cancel a project.");
+                throw new ForbiddenException("Site Supervisors cannot cancel a project. Only Project Managers or Company Owners can cancel a project.");
             }
 
             // Supervisor limited update: only Progress, Status, Site Remarks, and Actual Completion Date

@@ -34,6 +34,7 @@ public class DashboardService : IDashboardService
         return currentUser.Role switch
         {
             AppConstants.Roles.SuperAdmin => await GetSuperAdminDashboardAsync(),
+            AppConstants.Roles.CompanyOwner => await GetAdminDashboardAsync(currentUser),
             AppConstants.Roles.Admin => await GetAdminDashboardAsync(currentUser),
             AppConstants.Roles.Manager => await GetManagerDashboardAsync(currentUser),
             AppConstants.Roles.Supervisor => await GetSupervisorDashboardAsync(currentUser),

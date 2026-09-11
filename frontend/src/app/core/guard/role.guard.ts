@@ -20,6 +20,14 @@ export const roleGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
     return true;
   }
 
+  // Cross-compatibility during role migration (COMPANY_OWNER <-> ADMIN)
+  if (userRole && (
+    (userRole === 'COMPANY_OWNER' && allowedRoles.includes('ADMIN' as UserRole)) ||
+    (userRole === 'ADMIN' && allowedRoles.includes('COMPANY_OWNER' as UserRole))
+  )) {
+    return true;
+  }
+
   // If unauthorized for this specific route, redirect to role-appropriate home
   if (userRole === 'SUPER_ADMIN') {
     router.navigate(['/super-admin']);

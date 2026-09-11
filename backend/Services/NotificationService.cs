@@ -119,10 +119,10 @@ public class NotificationService : INotificationService
 
     public async Task<int> CreateAnnouncementAsync(CreateAnnouncementDto dto, ICurrentUserService currentUser)
     {
-        // Enforce role restriction: Only SuperAdmin, Admin, and Manager can create broadcast announcements
-        if (!currentUser.IsSuperAdmin && !currentUser.IsAdmin && !currentUser.IsManager)
+        // Enforce role restriction: Only SuperAdmin, CompanyOwner, and Manager can create broadcast announcements
+        if (!currentUser.IsSuperAdmin && !currentUser.IsCompanyOwner && !currentUser.IsManager)
         {
-            throw new ForbiddenException("Only administrators and managers are authorized to broadcast announcements.");
+            throw new ForbiddenException("Only company owners and managers are authorized to broadcast announcements.");
         }
 
         var orgId = currentUser.IsSuperAdmin ? (currentUser.OrgId ?? 1) : ResourceGuard.RequireOrgId(currentUser);

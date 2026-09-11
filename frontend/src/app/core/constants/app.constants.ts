@@ -5,6 +5,7 @@
  */
 export const UserRoles = {
   SuperAdmin: 'SUPER_ADMIN',
+  CompanyOwner: 'COMPANY_OWNER',
   Admin: 'ADMIN',
   Manager: 'MANAGER',
   Supervisor: 'SUPERVISOR',

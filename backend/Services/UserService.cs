@@ -101,7 +101,7 @@ public class UserService : IUserService
 
     public async Task<UserResponseDto> CreateUserAsync(CreateUserDto dto, ICurrentUserService currentUser)
     {
-        if (!currentUser.IsSuperAdmin && !currentUser.IsAdmin && !currentUser.IsManager)
+        if (!currentUser.IsSuperAdmin && !currentUser.IsCompanyOwner && !currentUser.IsManager)
             throw new ForbiddenException("You do not have permission to create users.");
 
         // Enforce strong password policy
@@ -205,7 +205,7 @@ public class UserService : IUserService
         ResourceGuard.EnsureOrgAccess(user.OrgId, currentUser, "user");
         ResourceGuard.EnsureSelfOrManager(id, currentUser, "update other users' profiles");
 
-        var isManagerOrAbove = currentUser.IsManager || currentUser.IsAdmin || currentUser.IsSuperAdmin;
+        var isManagerOrAbove = currentUser.IsManager || currentUser.IsCompanyOwner || currentUser.IsSuperAdmin;
 
         // Enforce username validation, permissions, and uniqueness if provided
         if (!string.IsNullOrWhiteSpace(dto.Username))
@@ -279,14 +279,14 @@ public class UserService : IUserService
         if (dto.Address != null) AuditPayloadBuilder.AddDiffIfChanged(diffs, "Address", user.Address, dto.Address);
         if (dto.City != null) AuditPayloadBuilder.AddDiffIfChanged(diffs, "City", user.City, dto.City);
 
-        // Role change — only Admin/Manager can reassign roles
+        // Role change — only Company Owner/Manager can reassign roles
         if (!string.IsNullOrWhiteSpace(dto.Role))
         {
             var normalizedRole = dto.Role.Trim().ToUpperInvariant();
             if (!string.Equals(normalizedRole, user.Role, StringComparison.OrdinalIgnoreCase))
             {
                 if (!isManagerOrAbove)
-                    throw new ForbiddenException("Only Managers, Admins, or Super Admins can change a user's role.");
+                    throw new ForbiddenException("Only Managers, Company Owners, or Super Admins can change a user's role.");
 
                 if (user.Id == currentUser.UserId)
                     throw new BadRequestException("You cannot change your own role.");
@@ -294,8 +294,8 @@ public class UserService : IUserService
                 if (user.Role == AppConstants.Roles.SuperAdmin && !currentUser.IsSuperAdmin)
                     throw new ForbiddenException("Cannot modify Super Admin role.");
 
-                if (user.Role == AppConstants.Roles.Admin && !currentUser.IsSuperAdmin)
-                    throw new ForbiddenException("Only Super Admins can modify Admin roles.");
+                if ((user.Role == AppConstants.Roles.CompanyOwner || user.Role == AppConstants.Roles.Admin) && !currentUser.IsSuperAdmin)
+                    throw new ForbiddenException("Only Super Admins can modify Company Owner roles.");
 
                 // Validate hierarchy for new role
                 RoleHierarchyValidator.ValidateCanAssignRole(normalizedRole, currentUser);
@@ -326,8 +326,8 @@ public class UserService : IUserService
         // Sync project assignments if provided
         if (dto.AssignedProjectIds != null)
         {
-            if (!currentUser.IsManager && !currentUser.IsAdmin && !currentUser.IsSuperAdmin)
-                throw new ForbiddenException("Only Managers, Admins, or Super Admins can update project assignments.");
+            if (!currentUser.IsManager && !currentUser.IsCompanyOwner && !currentUser.IsSuperAdmin)
+                throw new ForbiddenException("Only Managers, Company Owners, or Super Admins can update project assignments.");
 
             var currentAssignments = await _projects.GetByUserAssignmentAsync(id);
             var currentIds = currentAssignments.Select(p => p.Id).ToHashSet();
