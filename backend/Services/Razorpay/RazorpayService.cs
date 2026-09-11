@@ -47,7 +47,7 @@ public class RazorpayService : IRazorpayService
         var isYearly = string.Equals(billingCycle, "YEARLY", StringComparison.OrdinalIgnoreCase);
         var existingPlanId = isYearly ? plan.RazorpayPlanIdYearly : plan.RazorpayPlanIdMonthly;
 
-        if (!string.IsNullOrWhiteSpace(existingPlanId))
+        if (!string.IsNullOrWhiteSpace(existingPlanId) && (!IsConfigured || !existingPlanId.StartsWith("plan_test_")))
         {
             return existingPlanId;
         }

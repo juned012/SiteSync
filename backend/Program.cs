@@ -13,7 +13,28 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Serialization;
 
-Env.Load();
+var envCandidates = new[]
+{
+    Path.Combine(Directory.GetCurrentDirectory(), "backend", ".env"),
+    Path.Combine(Directory.GetCurrentDirectory(), ".env"),
+    Path.Combine(AppContext.BaseDirectory, ".env"),
+    Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".env"),
+    Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "backend", ".env")
+};
+bool envLoaded = false;
+foreach (var candidate in envCandidates)
+{
+    if (File.Exists(candidate))
+    {
+        Env.Load(candidate);
+        envLoaded = true;
+        break;
+    }
+}
+if (!envLoaded)
+{
+    Env.Load();
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
