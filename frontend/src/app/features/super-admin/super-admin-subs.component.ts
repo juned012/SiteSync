@@ -565,12 +565,16 @@ export class SuperAdminSubsComponent implements OnInit {
       next: () => {
         this.actionLoading.set(false);
         this.deletePlanModalOpen.set(false);
+        this.planToDelete.set(null);
         this.toast.success(`Subscription plan '${plan.displayName}' deleted successfully.`);
         this.loadPlans();
       },
       error: (err: any) => {
         this.actionLoading.set(false);
+        this.deletePlanModalOpen.set(false);
+        this.planToDelete.set(null);
         this.toast.error(err?.error?.message || "Failed to delete subscription plan.");
+        this.loadPlans();
       },
     });
   }

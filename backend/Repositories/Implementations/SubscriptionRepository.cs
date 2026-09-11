@@ -69,6 +69,14 @@ public class SubscriptionRepository : ISubscriptionRepository
         return await conn.ExecuteScalarAsync<int>(sql, new { PlanId = planId });
     }
 
+    public async Task<int> CountScheduledDowngradesByPlanIdAsync(int planId)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM Subscriptions WHERE ScheduledDowngradePlanId = @PlanId",
+            new { PlanId = planId });
+    }
+
     public async Task<int> CountInvoicesByPlanIdAsync(int planId)
     {
         using var conn = _db.Create();

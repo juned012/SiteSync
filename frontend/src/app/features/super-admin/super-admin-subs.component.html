@@ -960,8 +960,17 @@
             <span class="material-symbols-outlined">group</span>
           </div>
           <div class="text-xs">
-            <strong>Active Subscribers Protection:</strong> This plan is currently assigned to <strong>{{ plan.subscriberCount }} active organization(s)</strong>.
-            You cannot delete this tier plan while companies are actively subscribed to it. Please reassign those organizations to another subscription tier first.
+            <strong>Active Subscribers:</strong> This plan currently has <strong>{{ plan.subscriberCount }} active organization(s)</strong> subscribed.
+            Deleting it will be blocked by the system — please reassign those organizations to another plan first, then delete.
+          </div>
+        </div>
+      } @else if (plan.subscriberCount === 0) {
+        <div class="modal-alert modal-alert-danger mb-4">
+          <div class="alert-icon-box">
+            <span class="material-symbols-outlined">info</span>
+          </div>
+          <div class="text-xs">
+            This plan has no active subscribers. If it has no past billing history, it will be <strong>permanently deleted</strong>. If past billing records exist, it will be safely <strong>archived</strong> to preserve financial audit integrity.
           </div>
         </div>
       }

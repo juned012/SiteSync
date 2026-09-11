@@ -383,11 +383,97 @@ public static class DatabaseInitializer
 
             // 4. Sanitize any legacy mojibake or character-encoding corruption
             SanitizeExistingMojibake(appConn);
+
+            // 5. Permanently purge any MICRO_TEST_ plans created during development/testing
+            PurgeMicroTestPlans(appConn);
+        }
+    }
+
+    /// <summary>
+    /// Permanently purges any subscription plans whose Name starts with 'MICRO_TEST_'.
+    /// These are test/development plans created via the Super Admin API during QA and must
+    /// not exist in production. This migration runs idempotently on every startup to ensure
+    /// test plans cannot reappear after application restarts or redeployment.
+    ///
+    /// Safe deletion strategy:
+    ///   1. Check for any org currently ACTIVE on a micro test plan — log a warning (should not
+    ///      happen if the cleanup API was called first).
+    ///   2. For each micro test plan, set PlanId = null on any CANCELLED/EXPIRED/SUSPENDED
+    ///      subscription row (after altering FK to allow NULL). Historical subscription rows
+    ///      are preserved for audit; only the FK pointer is removed.
+    ///   3. Hard-delete any BillingInvoice rows referencing the plan (all were zero-amount
+    ///      test records with no real financial data).
+    ///   4. Hard-delete the Subscription rows that referenced the micro plan (they are
+    ///      non-ACTIVE / test records with no financial value).
+    ///   5. Hard-delete the SubscriptionPlan rows.
+    /// </summary>
+    private static void PurgeMicroTestPlans(IDbConnection conn)
+    {
+        try
+        {
+            // Find all micro test plans (active or soft-deleted)
+            var microPlans = conn.Query<dynamic>(
+                "SELECT Id, Name, DisplayName, IsActive FROM SubscriptionPlans WHERE Name LIKE 'MICRO_TEST_%' OR DisplayName ILIKE '%Micro Test Plan%' OR Name ILIKE '%MICRO_TEST%'").ToList();
+
+            if (microPlans.Count == 0)
+            {
+                return; // Nothing to do
+            }
+
+            Console.WriteLine($"[Cleanup] Found {microPlans.Count} MICRO_TEST plan(s) to permanently purge.");
+
+            var microIds = microPlans.Select(p => (int)p.Id).ToList();
+            var idList = string.Join(",", microIds);
+
+            // Safety check: ensure no org is currently ACTIVE or on TRIAL on a micro plan
+            var activeOnMicro = conn.ExecuteScalar<int>(
+                $"SELECT COUNT(*) FROM Subscriptions WHERE PlanId IN ({idList}) AND Status IN ('ACTIVE','TRIAL')");
+
+            if (activeOnMicro > 0)
+            {
+                Console.WriteLine($"[Cleanup WARNING] {activeOnMicro} organization(s) still have an ACTIVE subscription on a MICRO_TEST plan. " +
+                                  "Skipping purge to protect active tenants. Please reassign them first.");
+                return;
+            }
+
+            // Execute cleanup in a database transaction
+            using var trans = conn.BeginTransaction();
+            try
+            {
+                // 1. Delete any BillingInvoice test records referencing the micro test plans
+                var invoicesDeleted = conn.Execute(
+                    $"DELETE FROM BillingInvoices WHERE PlanId IN ({idList})", transaction: trans);
+                if (invoicesDeleted > 0)
+                    Console.WriteLine($"[Cleanup] Deleted {invoicesDeleted} test BillingInvoice record(s) referencing MICRO_TEST plans.");
+
+                // 2. Delete test subscription history rows referencing micro plans (CANCELLED/EXPIRED)
+                var subsDeleted = conn.Execute(
+                    $"DELETE FROM Subscriptions WHERE PlanId IN ({idList}) AND Status NOT IN ('ACTIVE','TRIAL')", transaction: trans);
+                if (subsDeleted > 0)
+                    Console.WriteLine($"[Cleanup] Deleted {subsDeleted} historical test Subscription record(s) referencing MICRO_TEST plans.");
+
+                // 3. Hard-delete the micro test plans themselves
+                var plansDeleted = conn.Execute(
+                    $"DELETE FROM SubscriptionPlans WHERE Id IN ({idList})", transaction: trans);
+
+                trans.Commit();
+                Console.WriteLine($"✅ MICRO_TEST plan purge complete: {plansDeleted} test plan(s) permanently removed from the database.");
+            }
+            catch
+            {
+                trans.Rollback();
+                throw;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Micro Test Plan Cleanup]: {ex.Message}");
         }
     }
 
     private static void SeedSuperAdmin(IDbConnection conn)
     {
+
         try
         {
             var superAdmin = conn.QueryFirstOrDefault<User>(

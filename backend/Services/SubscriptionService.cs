@@ -96,6 +96,12 @@ public class SubscriptionService : ISubscriptionService
 
     public async Task<SubscriptionPlanResponseDto> CreatePlanAsync(CreateSubscriptionPlanDto dto, ICurrentUserService actor)
     {
+        if (dto.Name.StartsWith("MICRO_TEST", StringComparison.OrdinalIgnoreCase) ||
+            dto.DisplayName.Contains("Micro Test Plan", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new BadRequestException("Creating temporary or micro test plans is prohibited in the subscription system.");
+        }
+
         var plan = new SubscriptionPlan
         {
             Name = dto.Name,
@@ -330,46 +336,67 @@ public class SubscriptionService : ISubscriptionService
                 $"Cannot delete plan '{plan.DisplayName}' because {activeSubscribers} active tenant(s) are currently subscribed to it. Please reassign those tenants to another subscription tier before deleting this plan.");
         }
 
-        // 2. Check for historical subscriptions or billing invoices
+        // 2. Guard against deleting plans referenced in pending scheduled downgrades
+        var scheduledCount = await _subs.CountScheduledDowngradesByPlanIdAsync(id);
+        if (scheduledCount > 0)
+        {
+            throw new BadRequestException(
+                $"Cannot delete plan '{plan.DisplayName}' because {scheduledCount} tenant(s) have a pending scheduled change to this plan.");
+        }
+
+        // 3. Check for historical subscriptions or billing invoices
         var totalSubs = await _subs.CountSubscriptionsByPlanIdAsync(id, activeOnly: false);
         var totalInvoices = await _subs.CountInvoicesByPlanIdAsync(id);
 
-        if (totalSubs == 0 && totalInvoices == 0)
+        if (totalSubs > 0 || totalInvoices > 0)
         {
-            // Clean hard delete when no foreign keys reference this plan
-            await _subs.DeletePlanAsync(id);
-
-            await _audit.CreateAsync(new AuditLog
+            // Plan has legitimate historical records (invoices or past subscriptions).
+            // It MUST NOT be destroyed from the database.
+            // If it is active, archive (unpublish) it to prevent future subscriptions.
+            if (plan.IsActive)
             {
-                UserId = actor.UserId,
-                Action = AppConstants.AuditAction.Deleted,
-                Entity = "SubscriptionPlans",
-                EntityId = id,
-                Details = AuditPayloadBuilder.Build(
-                    summary: $"Super Admin permanently deleted subscription plan '{plan.DisplayName}' (ID #{id}, Code: {plan.Name})",
-                    payload: new { PlanId = id, plan.Name, plan.DisplayName, DeletedBy = actor.UserId }
-                )
-            });
+                plan.IsActive = false;
+                await _subs.UpdatePlanAsync(plan);
+
+                _cache.RemoveByPrefix(CacheKeys.Plans.Prefix);
+                _cache.RemoveByPrefix(CacheKeys.Subscriptions.GlobalPrefix);
+
+                await _audit.CreateAsync(new AuditLog
+                {
+                    UserId = actor.UserId,
+                    Action = AppConstants.AuditAction.Updated,
+                    Entity = "SubscriptionPlans",
+                    EntityId = id,
+                    Details = AuditPayloadBuilder.Build(
+                        summary: $"Super Admin archived plan '{plan.DisplayName}' (ID #{id}) instead of deleting due to historical records ({totalSubs} past subscriptions, {totalInvoices} invoices).",
+                        payload: new { PlanId = id, plan.Name, plan.DisplayName, ArchivedBy = actor.UserId, TotalSubscriptions = totalSubs, TotalInvoices = totalInvoices }
+                    )
+                });
+
+                throw new BadRequestException(
+                    $"Plan '{plan.DisplayName}' has historical records ({totalInvoices} invoice(s), {totalSubs} past subscription(s)) and cannot be permanently deleted. It has been archived and unpublished instead.");
+            }
+            else
+            {
+                throw new BadRequestException(
+                    $"Plan '{plan.DisplayName}' is archived and cannot be permanently deleted because it is preserved for past financial and subscription records ({totalInvoices} invoice(s), {totalSubs} past subscription(s)).");
+            }
         }
-        else
+
+        // 4. Safe hard-delete for genuine unused plans
+        await _subs.DeletePlanAsync(id);
+
+        await _audit.CreateAsync(new AuditLog
         {
-            // Soft-delete (archive/deactivate) to protect foreign key referential integrity
-            // and preserve immutable financial audit logs
-            plan.IsActive = false;
-            await _subs.UpdatePlanAsync(plan);
-
-            await _audit.CreateAsync(new AuditLog
-            {
-                UserId = actor.UserId,
-                Action = AppConstants.AuditAction.Updated,
-                Entity = "SubscriptionPlans",
-                EntityId = id,
-                Details = AuditPayloadBuilder.Build(
-                    summary: $"Super Admin archived/deactivated subscription plan '{plan.DisplayName}' (ID #{id}). Preserved {totalSubs} past subscription(s) and {totalInvoices} invoice(s) for audit integrity.",
-                    payload: new { PlanId = id, plan.Name, plan.DisplayName, ArchivedBy = actor.UserId, TotalSubscriptions = totalSubs, TotalInvoices = totalInvoices }
-                )
-            });
-        }
+            UserId = actor.UserId,
+            Action = AppConstants.AuditAction.Deleted,
+            Entity = "SubscriptionPlans",
+            EntityId = id,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"Super Admin permanently deleted subscription plan '{plan.DisplayName}' (ID #{id}, Code: {plan.Name})",
+                payload: new { PlanId = id, plan.Name, plan.DisplayName, DeletedBy = actor.UserId }
+            )
+        });
 
         // Invalidate cached plans and active subscriptions
         _cache.RemoveByPrefix(CacheKeys.Plans.Prefix);

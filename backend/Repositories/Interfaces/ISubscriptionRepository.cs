@@ -12,6 +12,7 @@ public interface ISubscriptionRepository
     Task<int> CreatePlanAsync(SubscriptionPlan plan);
     Task<bool> UpdatePlanAsync(SubscriptionPlan plan);
     Task<int> CountSubscriptionsByPlanIdAsync(int planId, bool activeOnly = false);
+    Task<int> CountScheduledDowngradesByPlanIdAsync(int planId);
     Task<int> CountInvoicesByPlanIdAsync(int planId);
     Task<bool> DeletePlanAsync(int id);
 
