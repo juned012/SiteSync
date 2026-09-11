@@ -17,6 +17,9 @@ public static class SubscriptionMapper
         PriceMonthly = p.PriceMonthly,
         PriceYearly = p.PriceYearly,
         BillingCycle = p.BillingCycle,
+        Currency = p.Currency ?? "INR",
+        RazorpayPlanIdMonthly = p.RazorpayPlanIdMonthly,
+        RazorpayPlanIdYearly = p.RazorpayPlanIdYearly,
         IsActive = p.IsActive,
         TrialDays = p.TrialDays,
         SubscriberCount = p.SubscriberCount,
@@ -46,10 +49,37 @@ public static class SubscriptionMapper
         ScheduledDowngradePlanName = s.ScheduledDowngradePlanName,
         ScheduledDowngradePlanDisplayName = s.ScheduledDowngradePlanDisplayName,
         ScheduledDowngradeAt = s.ScheduledDowngradeAt,
+        RazorpaySubscriptionId = s.RazorpaySubscriptionId,
+        RazorpayCustomerId = s.RazorpayCustomerId,
+        NextBillingDate = s.NextBillingDate,
         CreatedAt = s.CreatedAt,
         CurrentProjects = s.CurrentProjects,
         CurrentEmployees = s.CurrentEmployees,
-        BillingCycle = (s.EndDate.HasValue && (s.EndDate.Value - s.StartDate).TotalDays > 60) ? "YEARLY" : "MONTHLY"
+        BillingCycle = !string.IsNullOrWhiteSpace(s.BillingCycle) 
+            ? s.BillingCycle 
+            : ((s.EndDate.HasValue && (s.EndDate.Value - s.StartDate).TotalDays > 60) ? "YEARLY" : "MONTHLY")
+    };
+
+    public static SubscriptionPaymentResponseDto ToPaymentResponse(SubscriptionPayment p) => new()
+    {
+        Id = p.Id,
+        OrgId = p.OrgId,
+        OrgName = p.OrgName,
+        SubscriptionId = p.SubscriptionId,
+        PlanId = p.PlanId,
+        PlanName = p.PlanName,
+        PlanDisplayName = p.PlanDisplayName,
+        BillingCycle = p.BillingCycle,
+        Amount = p.Amount,
+        Currency = p.Currency,
+        Status = p.Status,
+        RazorpayOrderId = p.RazorpayOrderId,
+        RazorpayPaymentId = p.RazorpayPaymentId,
+        RazorpaySubscriptionId = p.RazorpaySubscriptionId,
+        PaymentMethod = p.PaymentMethod,
+        FailureReason = p.FailureReason,
+        PaidAt = p.PaidAt,
+        CreatedAt = p.CreatedAt
     };
 
     public static BillingInvoiceDto ToBillingInvoiceResponse(BillingInvoice b) => new()

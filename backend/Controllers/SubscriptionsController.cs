@@ -198,6 +198,67 @@ public class SubscriptionsController : ControllerBase
         return Ok(ApiResponse<SubscriptionResponseDto>.Ok(result, "Scheduled downgrade cancelled successfully"));
     }
 
+    // ── Razorpay Integration Endpoints ─────────────────────
+
+    /// <summary>
+    /// Company Owner starts a Razorpay subscription checkout session
+    /// </summary>
+    [HttpPost("checkout")]
+    [Authorize(Policy = Policies.AdminOrAbove)]
+    public async Task<IActionResult> CreateCheckoutSession([FromBody] CreateCheckoutSessionDto dto)
+    {
+        var session = await _subscriptionService.CreateCheckoutSessionAsync(dto, _currentUser);
+        return Ok(ApiResponse<CheckoutSessionResponseDto>.Ok(session, "Checkout session initialized successfully"));
+    }
+
+    /// <summary>
+    /// Company Owner submits payment signature for backend verification and authoritative subscription activation
+    /// </summary>
+    [HttpPost("verify-payment")]
+    [Authorize(Policy = Policies.AdminOrAbove)]
+    public async Task<IActionResult> VerifyPayment([FromBody] VerifyPaymentDto dto)
+    {
+        var activated = await _subscriptionService.VerifyPaymentAsync(dto, _currentUser);
+        return Ok(ApiResponse<SubscriptionResponseDto>.Ok(activated, "Subscription payment verified and activated successfully"));
+    }
+
+    /// <summary>
+    /// Company Owner views their company's payment transaction history
+    /// </summary>
+    [HttpGet("payments/mine")]
+    [Authorize(Policy = Policies.AdminOrAbove)]
+    public async Task<IActionResult> GetMyPayments()
+    {
+        if (_currentUser.IsSuperAdmin)
+            return Ok(ApiResponse<IEnumerable<SubscriptionPaymentResponseDto>>.Ok(Array.Empty<SubscriptionPaymentResponseDto>()));
+
+        var orgId = _currentUser.OrgId ?? throw new BadRequestException("User has no organization context");
+        var payments = await _subscriptionService.GetMyPaymentsAsync(orgId);
+        return Ok(ApiResponse<IEnumerable<SubscriptionPaymentResponseDto>>.Ok(payments));
+    }
+
+    /// <summary>
+    /// Super Admin views platform-wide payment transaction history
+    /// </summary>
+    [HttpGet("payments/all")]
+    [Authorize(Policy = Policies.SuperAdminOnly)]
+    public async Task<IActionResult> GetAllPayments()
+    {
+        var payments = await _subscriptionService.GetAllPaymentsAsync();
+        return Ok(ApiResponse<IEnumerable<SubscriptionPaymentResponseDto>>.Ok(payments));
+    }
+
+    /// <summary>
+    /// Super Admin explicitly synchronizes a plan with Razorpay
+    /// </summary>
+    [HttpPost("plans/{id:int}/sync-razorpay")]
+    [Authorize(Policy = Policies.SuperAdminOnly)]
+    public async Task<IActionResult> SyncPlanRazorpay(int id)
+    {
+        var result = await _subscriptionService.SyncPlanWithRazorpayAsync(id, _currentUser);
+        return Ok(ApiResponse<SyncPlanRazorpayDto>.Ok(result, result.Message));
+    }
+
     // ── Super Admin: Platform-Wide Endpoints ───────────────
 
     [HttpGet]

@@ -654,11 +654,11 @@
             <span>{{ checkoutBasePrice() | inrFormat }}</span>
           </div>
           <div class="calc-line">
-            <span>Estimated Taxes (18%):</span>
+            <span>GST (18% included):</span>
             <span>{{ checkoutGstAmount() | inrFormat }}</span>
           </div>
           <div class="calc-line total-line">
-            <span>Total Amount Payable:</span>
+            <span>Total Payable (Taxes Included):</span>
             <span class="total-price">{{ checkoutTotalAmount() | inrFormat }}</span>
           </div>
           <div class="renewal-note">
@@ -667,79 +667,27 @@
           </div>
         </div>
 
-        <!-- Payment Method Selection -->
-        <div class="payment-method-section mb-4">
-          <label class="form-label-section">SELECT PAYMENT GATEWAY (SIMULATED):</label>
-          <div class="payment-pills-grid">
-            <button
-              type="button"
-              class="payment-pill"
-              [class.active]="paymentMethod() === 'UPI'"
-              (click)="paymentMethod.set('UPI')"
-            >
-              <span class="material-symbols-outlined p-icon">qr_code_scanner</span>
-              <span>UPI / QR</span>
-            </button>
-            <button
-              type="button"
-              class="payment-pill"
-              [class.active]="paymentMethod() === 'CARD'"
-              (click)="paymentMethod.set('CARD')"
-            >
-              <span class="material-symbols-outlined p-icon">credit_card</span>
-              <span>Debit / Credit Card</span>
-            </button>
-            <button
-              type="button"
-              class="payment-pill"
-              [class.active]="paymentMethod() === 'NET_BANKING'"
-              (click)="paymentMethod.set('NET_BANKING')"
-            >
-              <span class="material-symbols-outlined p-icon">account_balance</span>
-              <span>Net Banking</span>
-            </button>
-          </div>
-
-          <!-- Payment Form Fields Preview -->
-          <div class="payment-inputs-preview mt-3">
-            @if (paymentMethod() === 'UPI') {
-              <div class="form-group">
-                <label class="form-sublabel">UPI Virtual Payment Address (VPA)</label>
-                <div class="input-with-icon">
-                  <span class="material-symbols-outlined input-icon">account_balance_wallet</span>
-                  <input type="text" class="form-control" [value]="upiId()" (input)="upiId.set($any($event.target).value)" placeholder="contractor@upi" />
-                </div>
-                <span class="text-xs text-muted mt-1 d-block">Instant approval via GPay, PhonePe, Paytm, or BHIM.</span>
+        <!-- Razorpay Gateway Trust & Options Section -->
+        <div class="razorpay-gateway-section mb-4">
+          <div class="razorpay-trust-card">
+            <div class="d-flex align-center justify-between mb-2">
+              <div class="d-flex align-center gap-2">
+                <span class="material-symbols-outlined text-primary fs-20">verified_user</span>
+                <span class="fw-bold text-dark">Secured by Razorpay</span>
               </div>
-            } @else if (paymentMethod() === 'CARD') {
-              <div class="card-inputs-grid">
-                <div class="form-group">
-                  <label class="form-sublabel">Card Number</label>
-                  <input type="text" class="form-control" [value]="cardNumber()" (input)="cardNumber.set($any($event.target).value)" placeholder="4532 •••• •••• 8821" />
-                </div>
-                <div class="d-flex gap-2">
-                  <div class="form-group flex-1">
-                    <label class="form-sublabel">Expiry</label>
-                    <input type="text" class="form-control" [value]="cardExpiry()" (input)="cardExpiry.set($any($event.target).value)" placeholder="MM/YY" />
-                  </div>
-                  <div class="form-group flex-1">
-                    <label class="form-sublabel">CVV</label>
-                    <input type="password" class="form-control" [value]="cardCvv()" (input)="cardCvv.set($any($event.target).value)" placeholder="•••" maxlength="4" />
-                  </div>
-                </div>
-              </div>
-            } @else {
-              <div class="form-group">
-                <label class="form-sublabel">Select Bank</label>
-                <select class="form-control" [value]="selectedBank()" (change)="selectedBank.set($any($event.target).value)">
-                  <option value="HDFC Bank">HDFC Bank</option>
-                  <option value="ICICI Bank">ICICI Bank</option>
-                  <option value="State Bank of India">State Bank of India (SBI)</option>
-                  <option value="Axis Bank">Axis Bank</option>
-                  <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
-                </select>
-              </div>
-            }
+              <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fs-12">
+                256-Bit SSL Encrypted
+              </span>
+            </div>
+            <p class="text-xs text-muted mb-3">
+              Official payment gateway with instant activation. Supports all major payment methods:
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+              <span class="badge bg-light text-secondary border px-2 py-1">UPI (GPay / PhonePe / Paytm)</span>
+              <span class="badge bg-light text-secondary border px-2 py-1">Credit / Debit Cards</span>
+              <span class="badge bg-light text-secondary border px-2 py-1">Net Banking (50+ Banks)</span>
+              <span class="badge bg-light text-secondary border px-2 py-1">Recurring Mandates</span>
+            </div>
           </div>
         </div>
 
@@ -758,7 +706,7 @@
           type="button"
           class="btn btn-secondary"
           (click)="closeCheckout()"
-          [disabled]="processing()"
+          [disabled]="processing() || verifyingPayment()"
         >
           Cancel
         </button>
@@ -766,18 +714,21 @@
           type="button"
           class="btn btn-primary btn-confirm-pay"
           (click)="confirmSubscription()"
-          [disabled]="processing() || (hasExcessUsage(plan) && !confirmDowngrade())"
+          [disabled]="processing() || verifyingPayment() || (hasExcessUsage(plan) && !confirmDowngrade())"
         >
-          @if (processing()) {
+          @if (verifyingPayment()) {
             <span class="spinner-border spinner-border-sm me-2"></span>
-            <span>Provisioning Subscription...</span>
+            <span>Verifying Payment with Gateway...</span>
+          } @else if (processing()) {
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            <span>Connecting to Razorpay...</span>
           } @else {
             <span class="material-symbols-outlined me-1">lock</span>
             <span>
               @if (isCurrentPlan(plan) && !isExpired() && !isSuspended()) {
-                Switch Cycle & Pay ({{ checkoutTotalAmount() | inrFormat }})
+                Switch & Pay {{ checkoutTotalAmount() | inrFormat }} with Razorpay
               } @else {
-                Pay & Activate ({{ checkoutTotalAmount() | inrFormat }})
+                Pay {{ checkoutTotalAmount() | inrFormat }} with Razorpay
               }
             </span>
           }

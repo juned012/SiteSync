@@ -207,6 +207,18 @@ a {
   }
 }
 
+.btn-outline-warning {
+  background: transparent;
+  color: var(--warning-text);
+  border-color: var(--warning-border);
+
+  &:hover:not(:disabled) {
+    background: var(--warning-bg);
+    border-color: var(--warning);
+    color: var(--warning-text);
+  }
+}
+
 .btn-danger {
   background: var(--danger);
   color: #ffffff;
@@ -663,6 +675,13 @@ select.form-control {
   color: var(--text-secondary);
   border-color: var(--border);
   .badge-dot { background: var(--text-muted); }
+}
+
+.badge-subtle {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-color: var(--border);
+  font-weight: 600;
 }
 
 .badge-amber {

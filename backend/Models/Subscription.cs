@@ -12,6 +12,9 @@ public class SubscriptionPlan
     public decimal PriceMonthly { get; set; }
     public decimal PriceYearly { get; set; }
     public string BillingCycle { get; set; } = "MONTHLY";
+    public string? RazorpayPlanIdMonthly { get; set; }
+    public string? RazorpayPlanIdYearly { get; set; }
+    public string Currency { get; set; } = "INR";
     public bool IsActive { get; set; } = true;
     public int TrialDays { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -32,6 +35,10 @@ public class Subscription
     public DateTime? TrialEndsAt { get; set; }
     public int? ScheduledDowngradePlanId { get; set; }
     public DateTime? ScheduledDowngradeAt { get; set; }
+    public string? RazorpaySubscriptionId { get; set; }
+    public string? RazorpayCustomerId { get; set; }
+    public string BillingCycle { get; set; } = "MONTHLY";
+    public DateTime? NextBillingDate { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
@@ -40,6 +47,8 @@ public class Subscription
     public string? AdminName { get; set; }
     public string? PlanName { get; set; }
     public string? PlanDisplayName { get; set; }
+    public string? PlanCurrency { get; set; } = "INR";
+    public string Currency => PlanCurrency ?? "INR";
     public string? ScheduledDowngradePlanName { get; set; }
     public string? ScheduledDowngradePlanDisplayName { get; set; }
     public decimal? PlanPriceMonthly { get; set; }
@@ -64,6 +73,7 @@ public class Subscription
             if (string.Equals(Status, "SUSPENDED", StringComparison.OrdinalIgnoreCase)) return "SUSPENDED";
             if (string.Equals(Status, "CANCELLED", StringComparison.OrdinalIgnoreCase)) return "CANCELLED";
             if (string.Equals(Status, "EXPIRED", StringComparison.OrdinalIgnoreCase)) return "EXPIRED";
+            if (string.Equals(Status, "PAYMENT_FAILED", StringComparison.OrdinalIgnoreCase)) return "PAYMENT_FAILED";
 
             if (string.Equals(Status, "TRIAL", StringComparison.OrdinalIgnoreCase))
             {
@@ -100,6 +110,9 @@ public class BillingInvoice
     public string Status { get; set; } = "PAID";
     public string? PaymentReference { get; set; }
     public string? PaymentMethod { get; set; }
+    public string? RazorpayPaymentId { get; set; }
+    public string? RazorpaySubscriptionId { get; set; }
+    public string? RazorpayOrderId { get; set; }
     public DateTime PeriodStart { get; set; }
     public DateTime? PeriodEnd { get; set; }
     public string? Notes { get; set; }
@@ -122,4 +135,45 @@ public class SubscriptionFeature
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
+
+public class SubscriptionPayment
+{
+    public int Id { get; set; }
+    public int OrgId { get; set; }
+    public int? SubscriptionId { get; set; }
+    public int PlanId { get; set; }
+    public string BillingCycle { get; set; } = "MONTHLY";
+    public decimal Amount { get; set; }
+    public string Currency { get; set; } = "INR";
+    public string Status { get; set; } = "PENDING"; // PENDING, SUCCESS, FAILED
+    public string? RazorpayOrderId { get; set; }
+    public string? RazorpayPaymentId { get; set; }
+    public string? RazorpaySubscriptionId { get; set; }
+    public string? RazorpaySignature { get; set; }
+    public string? PaymentMethod { get; set; }
+    public string? FailureReason { get; set; }
+    public string? Metadata { get; set; }
+    public DateTime? PaidAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+
+    // Joined
+    public string? OrgName { get; set; }
+    public string? PlanName { get; set; }
+    public string? PlanDisplayName { get; set; }
+}
+
+public class RazorpayWebhookEvent
+{
+    public int Id { get; set; }
+    public string EventId { get; set; } = string.Empty;
+    public string EventType { get; set; } = string.Empty;
+    public string? RazorpayEntityId { get; set; }
+    public string ProcessingStatus { get; set; } = "RECEIVED"; // RECEIVED, PROCESSED, IGNORED, FAILED
+    public string? ErrorMessage { get; set; }
+    public string Payload { get; set; } = string.Empty;
+    public DateTime ReceivedAt { get; set; }
+    public DateTime? ProcessedAt { get; set; }
+}
+
 

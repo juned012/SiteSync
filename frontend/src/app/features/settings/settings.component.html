@@ -204,8 +204,9 @@
           <div class="ss-card sub-plan-card">
             <div class="sub-plan-ambient-glow"></div>
             
-            <div class="d-flex align-center justify-between gap-2">
+            <div class="sub-card-top-row d-flex align-center justify-between gap-2">
               <div class="sub-plan-badge">
+                <span class="material-symbols-outlined fs-14">verified</span>
                 <span>CURRENT ACTIVE PLAN</span>
               </div>
               <ss-badge [status]="usageData()?.status || subData()?.status || 'ACTIVE'"></ss-badge>
@@ -221,6 +222,7 @@
 
             <div class="sub-validity-box">
               <div class="validity-item">
+                <span class="material-symbols-outlined item-icon">calendar_today</span>
                 <div class="item-text">
                   <span class="item-label">Started</span>
                   <span class="item-val">{{ (usageData()?.startDate || subData()?.startDate) | ssDate }}</span>
@@ -228,6 +230,7 @@
               </div>
               <div class="validity-divider"></div>
               <div class="validity-item">
+                <span class="material-symbols-outlined item-icon item-icon-amber">event_available</span>
                 <div class="item-text">
                   <span class="item-label">Valid Until</span>
                   <span class="item-val item-val-amber">{{ ((usageData()?.endDate || usageData()?.trialEndsAt) || (subData()?.endDate || subData()?.trialEndsAt)) | ssDate }}</span>
@@ -235,21 +238,23 @@
               </div>
             </div>
 
-            <div class="d-flex align-center gap-2 mt-2">
-              @if ((usageData()?.daysRemaining ?? 0) > 0) {
-                <span class="badge" [class.badge-danger]="(usageData()?.daysRemaining ?? 0) <= 3" [class.badge-amber]="(usageData()?.daysRemaining ?? 0) > 3">
-                  {{ usageData()?.daysRemaining }} day(s) remaining
+            @if ((usageData()?.daysRemaining ?? 0) > 0) {
+              <div class="sub-days-row">
+                <span class="sub-days-pill" [class.days-critical]="(usageData()?.daysRemaining ?? 0) <= 3">
+                  <span class="material-symbols-outlined fs-14">hourglass_top</span>
+                  <span>{{ usageData()?.daysRemaining }} day(s) remaining in billing term</span>
                 </span>
-              }
-            </div>
+              </div>
+            }
 
             <!-- Features Pills -->
             @if (parsedFeatures().length > 0) {
-              <div class="sub-features-preview mt-3 pt-3">
-                <span class="features-header-label">INCLUDED MODULES & FEATURES</span>
+              <div class="sub-features-preview">
+                <span class="features-header-label">INCLUDED MODULES & CAPABILITIES</span>
                 <div class="sub-feature-tags">
                   @for (feat of parsedFeatures(); track feat) {
                     <span class="feature-tag">
+                      <span class="material-symbols-outlined tag-check">check_circle</span>
                       <span>{{ feat | titlecase }}</span>
                     </span>
                   }
@@ -257,9 +262,10 @@
               </div>
             }
 
-            <div class="sub-plan-actions mt-4 pt-3 border-top d-flex align-center justify-between flex-wrap gap-2">
-              <span class="text-xs text-muted">Need higher limits or more seats?</span>
-              <a routerLink="/subscription" class="btn btn-sm btn-outline-primary">
+            <div class="sub-card-footer mt-auto pt-3 border-top d-flex align-center justify-between flex-wrap gap-2">
+              <span class="sub-plan-helper-text">Need higher limits or more seats?</span>
+              <a routerLink="/subscription" class="btn btn-sm sub-plan-upgrade-btn">
+                <span class="material-symbols-outlined fs-14">rocket_launch</span>
                 <span>Manage / Upgrade Plan</span>
               </a>
             </div>
@@ -268,32 +274,38 @@
           <!-- Resource Quotas Card -->
           <div class="ss-card sub-limits-card">
             <div class="card-header-clean mb-3">
-              <div class="d-flex align-center gap-2">
-                <div class="header-icon-box">
-                  <span class="material-symbols-outlined">data_thresholding</span>
+              <div class="d-flex align-center justify-between gap-2 flex-wrap">
+                <div class="d-flex align-center gap-2">
+                  <div class="header-icon-box">
+                    <span class="material-symbols-outlined">data_thresholding</span>
+                  </div>
+                  <div>
+                    <h3 class="card-title">Resource Quotas & Allocation</h3>
+                    <p class="card-subtitle">Live enforced limits for your company workspace</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 class="card-title">Resource Quotas & Allocation</h3>
-                  <p class="card-subtitle">Enforced limits based on your organization's subscription tier</p>
-                </div>
+                <span class="quota-badge-live">
+                  <span class="badge-dot-pulse"></span>
+                  <span>LIVE ENFORCED</span>
+                </span>
               </div>
             </div>
 
             <!-- Projects Quota -->
             <div class="quota-progress-block mb-3">
-              <div class="d-flex justify-between align-center mb-1">
-                <div class="d-flex align-center gap-2">
+              <div class="quota-block-header">
+                <div class="quota-info-left">
                   <div class="quota-icon-wrap quota-icon-blue">
                     <span class="material-symbols-outlined">apartment</span>
                   </div>
                   <div>
-                    <span class="fw-700 text-sm d-block">Active Projects</span>
-                    <span class="text-xs text-muted">Construction site quotas</span>
+                    <span class="quota-title">Active Projects</span>
+                    <span class="quota-sub">Construction site workspaces</span>
                   </div>
                 </div>
-                <div class="text-right">
-                  <span class="text-xs fw-800" [class.text-danger]="(usageData()?.currentProjects || 0) >= (usageData()?.maxProjects || 1)" [class.text-primary]="(usageData()?.currentProjects || 0) < (usageData()?.maxProjects || 1)">
-                    {{ usageData()?.currentProjects || 0 }} / {{ usageData()?.maxProjects || '—' }}
+                <div class="quota-stat-right">
+                  <span class="quota-fraction" [class.text-danger]="(usageData()?.currentProjects || 0) >= (usageData()?.maxProjects || 1)">
+                    <strong>{{ usageData()?.currentProjects || 0 }}</strong> / {{ usageData()?.maxProjects || '—' }}
                   </span>
                   <span class="quota-percent-pill" [class.pill-danger]="(usageData()?.projectsUsagePercent || 0) >= 100" [class.pill-warn]="(usageData()?.projectsUsagePercent || 0) >= 80 && (usageData()?.projectsUsagePercent || 0) < 100">
                     {{ usageData()?.projectsUsagePercent || 0 }}%
@@ -316,19 +328,19 @@
 
             <!-- Workforce Quota -->
             <div class="quota-progress-block mb-3">
-              <div class="d-flex justify-between align-center mb-1">
-                <div class="d-flex align-center gap-2">
+              <div class="quota-block-header">
+                <div class="quota-info-left">
                   <div class="quota-icon-wrap quota-icon-emerald">
                     <span class="material-symbols-outlined">groups</span>
                   </div>
                   <div>
-                    <span class="fw-700 text-sm d-block">Workforce Personnel Seats</span>
-                    <span class="text-xs text-muted">Staff, managers, and laborers</span>
+                    <span class="quota-title">Workforce Personnel Seats</span>
+                    <span class="quota-sub">Staff, engineers, supervisors & labour</span>
                   </div>
                 </div>
-                <div class="text-right">
-                  <span class="text-xs fw-800" [class.text-danger]="(usageData()?.currentEmployees || 0) >= (usageData()?.maxEmployees || 1)" [class.text-primary]="(usageData()?.currentEmployees || 0) < (usageData()?.maxEmployees || 1)">
-                    {{ usageData()?.currentEmployees || 0 }} / {{ usageData()?.maxEmployees || '—' }}
+                <div class="quota-stat-right">
+                  <span class="quota-fraction" [class.text-danger]="(usageData()?.currentEmployees || 0) >= (usageData()?.maxEmployees || 1)">
+                    <strong>{{ usageData()?.currentEmployees || 0 }}</strong> / {{ usageData()?.maxEmployees || '—' }}
                   </span>
                   <span class="quota-percent-pill" [class.pill-danger]="(usageData()?.employeesUsagePercent || 0) >= 100" [class.pill-warn]="(usageData()?.employeesUsagePercent || 0) >= 80 && (usageData()?.employeesUsagePercent || 0) < 100">
                     {{ usageData()?.employeesUsagePercent || 0 }}%
@@ -351,19 +363,19 @@
 
             <!-- Storage Quota -->
             <div class="quota-progress-block">
-              <div class="d-flex justify-between align-center mb-1">
-                <div class="d-flex align-center gap-2">
+              <div class="quota-block-header">
+                <div class="quota-info-left">
                   <div class="quota-icon-wrap quota-icon-cyan">
                     <span class="material-symbols-outlined">cloud_upload</span>
                   </div>
                   <div>
-                    <span class="fw-700 text-sm d-block">Document & Media Storage</span>
-                    <span class="text-xs text-muted">Blueprints, reports & receipts</span>
+                    <span class="quota-title">Document & Media Storage</span>
+                    <span class="quota-sub">Drawings, blueprints, reports & receipts</span>
                   </div>
                 </div>
-                <div class="text-right">
-                  <span class="text-xs fw-800 text-primary">
-                    {{ storageUsedFormatted() }} / {{ storageMaxFormatted() }}
+                <div class="quota-stat-right">
+                  <span class="quota-fraction">
+                    <strong>{{ storageUsedFormatted() }}</strong> / {{ storageMaxFormatted() }}
                   </span>
                   <span class="quota-percent-pill" [class.pill-danger]="storageUsagePercent() >= 100" [class.pill-warn]="storageUsagePercent() >= 80 && storageUsagePercent() < 100">
                     {{ storageUsagePercent() }}%
@@ -372,12 +384,24 @@
               </div>
               <ss-progress 
                 [progress]="storageUsagePercent()" 
-                [color]="storageUsagePercent() >= 100 ? 'var(--danger)' : storageUsagePercent() >= 80 ? 'var(--warning)' : 'var(--brand-amber)'"
+                [color]="storageUsagePercent() >= 100 ? 'var(--danger)' : storageUsagePercent() >= 80 ? 'var(--warning)' : 'var(--info)'"
                 [showLabel]="false">
               </ss-progress>
               <div class="quota-footer-info">
-                <span>{{ storageUsagePercent() }}% of storage quota utilized</span>
+                @if (storageUsagePercent() >= 100) {
+                  <span class="text-danger fw-600">Storage capacity full. Cannot upload new drawings.</span>
+                } @else {
+                  <span>{{ storageRemainingFormatted() }} cloud vault capacity available</span>
+                }
               </div>
+            </div>
+
+            <div class="sub-card-footer mt-auto pt-3 border-top d-flex align-center justify-between text-xs text-muted flex-wrap gap-2">
+              <span>Quotas automatically reset upon billing cycle renewal.</span>
+              <a routerLink="/subscription" class="quota-tier-link d-inline-flex align-center gap-1">
+                <span>View Tier Limits</span>
+                <span class="material-symbols-outlined fs-12">arrow_forward</span>
+              </a>
             </div>
           </div>
         </div>

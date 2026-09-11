@@ -18,6 +18,8 @@ import {
   SubscriptionResponseDto,
   SubscribePlanDto,
   SubscriptionFeatureDto,
+  CheckoutSessionResponseDto,
+  VerifyPaymentDto,
 } from "../../core/models/subscription.models";
 import {
   ToastService,
@@ -104,6 +106,7 @@ export class SubscriptionPlansComponent implements OnInit {
   paymentMethod = signal<'UPI' | 'CARD' | 'NET_BANKING'>('UPI');
   confirmDowngrade = signal<boolean>(false);
   processing = signal<boolean>(false);
+  verifyingPayment = signal<boolean>(false);
   checkoutError = signal<string>("");
 
   // Simulated Payment Inputs
@@ -284,22 +287,24 @@ export class SubscriptionPlansComponent implements OnInit {
     }
   }
 
-  // Price calculations for selected checkout plan
-  checkoutBasePrice = computed(() => {
+  // Price calculations for selected checkout plan (All-inclusive authoritative pricing)
+  checkoutTotalAmount = computed(() => {
     const plan = this.selectedPlan();
     if (!plan) return 0;
     return this.billingCycle() === 'YEARLY' ? plan.priceYearly : plan.priceMonthly;
   });
 
-  checkoutGstAmount = computed(() => {
-    const base = this.checkoutBasePrice();
-    if (base === 0) return 0;
-    // 18% GST standard calculation
-    return Math.round(base * 0.18);
+  checkoutBasePrice = computed(() => {
+    const total = this.checkoutTotalAmount();
+    if (total === 0) return 0;
+    // Base fee before 18% GST (tax inclusive)
+    return Math.round((total / 1.18) * 100) / 100;
   });
 
-  checkoutTotalAmount = computed(() => {
-    return this.checkoutBasePrice() + this.checkoutGstAmount();
+  checkoutGstAmount = computed(() => {
+    const total = this.checkoutTotalAmount();
+    const base = this.checkoutBasePrice();
+    return Math.round((total - base) * 100) / 100;
   });
 
   checkoutRenewalDate = computed(() => {
@@ -720,7 +725,7 @@ export class SubscriptionPlansComponent implements OnInit {
     this.checkoutError.set("");
   }
 
-  confirmSubscription(): void {
+  async confirmSubscription(): Promise<void> {
     const plan = this.selectedPlan();
     if (!plan) return;
 
@@ -735,18 +740,116 @@ export class SubscriptionPlansComponent implements OnInit {
     this.processing.set(true);
     this.checkoutError.set("");
 
-    const ref = `SIM-${this.paymentMethod()}-${Date.now().toString().slice(-6)}`;
-
-    const dto: SubscribePlanDto = {
+    // 1. Initialize Authoritative Razorpay Checkout Session on Backend
+    this.subService.createCheckoutSession({
       planId: plan.id,
       billingCycle: this.billingCycle(),
-      paymentMethod: this.paymentMethod(),
-      paymentReference: ref,
-      confirmDowngrade: this.confirmDowngrade(),
-    };
+      confirmDowngrade: this.confirmDowngrade()
+    }).subscribe({
+      next: async (session: CheckoutSessionResponseDto) => {
+        // Free Trial: activates without gateway charge
+        if (session.isFreeTrial) {
+          this.verifyAndActivatePayment({
+            planId: plan.id,
+            billingCycle: 'MONTHLY',
+            razorpayPaymentId: 'FREE_TRIAL_ALLOCATION',
+            razorpaySignature: 'FREE_TRIAL_ALLOCATION'
+          });
+          return;
+        }
 
-    this.subService.subscribeToPlan(dto).subscribe({
+        // Load official Razorpay Checkout SDK
+        const isLoaded = await this.subService.loadRazorpayScript();
+
+        if (isLoaded && typeof (window as any).Razorpay !== 'undefined' && session.keyId) {
+          try {
+            const options: any = {
+              key: session.keyId,
+              name: this.brand.name || 'SiteSync',
+              description: `${session.planDisplayName} (${session.billingCycle}) Plan`,
+              prefill: {
+                name: session.prefill?.name || '',
+                email: session.prefill?.email || '',
+                contact: session.prefill?.contact || ''
+              },
+              notes: session.notes,
+              theme: {
+                color: '#f97316'
+              },
+              handler: (response: any) => {
+                // Critical Security Rule: Never trust frontend popup alone.
+                // Always post cryptographic signature to backend for authoritative verification!
+                this.verifyAndActivatePayment({
+                  planId: session.planId,
+                  billingCycle: session.billingCycle,
+                  razorpayPaymentId: response.razorpay_payment_id,
+                  razorpayOrderId: response.razorpay_order_id || session.orderId,
+                  razorpaySubscriptionId: response.razorpay_subscription_id || session.subscriptionId,
+                  razorpaySignature: response.razorpay_signature
+                });
+              },
+              modal: {
+                ondismiss: () => {
+                  this.processing.set(false);
+                  this.toast.info('Razorpay checkout window was closed.');
+                }
+              }
+            };
+
+            // If an Order ID is present, attach order_id, amount, and currency for Universal checkout (UPI, QR, Cards, Netbanking)
+            if (session.orderId) {
+              options.order_id = session.orderId;
+              options.amount = session.amountSubunits;
+              options.currency = session.currency || 'INR';
+            } else if (session.subscriptionId) {
+              // Recurring subscription mode fallback
+              options.subscription_id = session.subscriptionId;
+            }
+
+            const rzp = new (window as any).Razorpay(options);
+            rzp.on('payment.failed', (failResponse: any) => {
+              this.processing.set(false);
+              const reason = failResponse.error?.description || 'Payment was declined by payment gateway/bank.';
+              this.checkoutError.set(reason);
+              this.toast.error(`Payment failed: ${reason}`);
+            });
+            rzp.open();
+            return;
+          } catch (err: any) {
+            console.error("Could not launch Razorpay popup:", err);
+            this.checkoutError.set(`Could not open Razorpay checkout: ${err?.message || err}`);
+            this.processing.set(false);
+            return;
+          }
+        }
+
+        // If KeyId is empty, notify the user with clear instructions
+        if (!session.keyId) {
+          this.processing.set(false);
+          this.checkoutError.set(
+            "Razorpay payment gateway is not yet configured. Please set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in backend/.env to enable live/test checkout."
+          );
+          return;
+        }
+
+        this.processing.set(false);
+        this.checkoutError.set("Failed to load Razorpay checkout script. Please check your internet connection.");
+      },
+      error: (err) => {
+        this.processing.set(false);
+        this.checkoutError.set(
+          err?.error?.message ||
+            "Unable to initialize payment session. Please verify details and try again."
+        );
+      }
+    });
+  }
+
+  verifyAndActivatePayment(dto: VerifyPaymentDto): void {
+    this.verifyingPayment.set(true);
+    this.subService.verifyPayment(dto).subscribe({
       next: (res) => {
+        this.verifyingPayment.set(false);
         this.processing.set(false);
         this.showCheckoutModal.set(false);
         this.purchasedPlan.set(res);
@@ -755,19 +858,21 @@ export class SubscriptionPlansComponent implements OnInit {
         );
         this.showSuccessModal.set(true);
         this.toast.success(
-          `Subscription to '${plan.displayName}' successfully activated!`
+          `Subscription to '${res.planDisplayName}' successfully verified and activated!`
         );
 
-        // Refresh usage data in background
+        // Refresh subscription usage data in background
         this.fetchCurrentStatus();
       },
       error: (err) => {
+        this.verifyingPayment.set(false);
         this.processing.set(false);
         this.checkoutError.set(
           err?.error?.message ||
-            "Unable to process subscription. Please check your payment details or contact support."
+            "Payment verification failed. If money was debited, it will be refunded or synced via webhook."
         );
-      },
+        this.toast.error("Payment verification failed.");
+      }
     });
   }
 

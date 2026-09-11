@@ -653,4 +653,204 @@ public class SubscriptionRepository : ISubscriptionRepository
             await conn.ExecuteAsync("DELETE FROM StorageReservations WHERE ExpiresAt < CURRENT_TIMESTAMP;");
         }
     }
+
+    // ── Razorpay Integration Mappings ──────────────────────
+
+    public async Task<bool> UpdatePlanRazorpayIdsAsync(int planId, string? monthlyPlanId, string? yearlyPlanId)
+    {
+        using var conn = _db.Create();
+        var rows = await conn.ExecuteAsync(@"
+            UPDATE SubscriptionPlans
+            SET RazorpayPlanIdMonthly = COALESCE(@Monthly, RazorpayPlanIdMonthly),
+                RazorpayPlanIdYearly = COALESCE(@Yearly, RazorpayPlanIdYearly),
+                UpdatedAt = CURRENT_TIMESTAMP
+            WHERE Id = @PlanId;",
+            new { PlanId = planId, Monthly = monthlyPlanId, Yearly = yearlyPlanId });
+        return rows > 0;
+    }
+
+    public async Task<bool> UpdateSubscriptionRazorpayDetailsAsync(
+        int subscriptionId,
+        string razorpaySubscriptionId,
+        string? customerId,
+        string? billingCycle,
+        DateTime? nextBillingDate)
+    {
+        using var conn = _db.Create();
+        var rows = await conn.ExecuteAsync(@"
+            UPDATE Subscriptions
+            SET RazorpaySubscriptionId = @RazorpaySubscriptionId,
+                RazorpayCustomerId = COALESCE(@CustomerId, RazorpayCustomerId),
+                BillingCycle = COALESCE(@BillingCycle, BillingCycle),
+                NextBillingDate = @NextBillingDate,
+                UpdatedAt = CURRENT_TIMESTAMP
+            WHERE Id = @SubscriptionId;",
+            new
+            {
+                SubscriptionId = subscriptionId,
+                RazorpaySubscriptionId = razorpaySubscriptionId,
+                CustomerId = customerId,
+                BillingCycle = billingCycle ?? "MONTHLY",
+                NextBillingDate = nextBillingDate
+            });
+        return rows > 0;
+    }
+
+    public async Task<Subscription?> GetSubscriptionByRazorpayIdAsync(string razorpaySubscriptionId)
+    {
+        using var conn = _db.Create();
+        return await conn.QueryFirstOrDefaultAsync<Subscription>(
+            SubJoinSql + " WHERE s.RazorpaySubscriptionId = @SubId ORDER BY s.CreatedAt DESC LIMIT 1;",
+            new { SubId = razorpaySubscriptionId });
+    }
+
+    // ── Razorpay Payment Transactions ──────────────────────
+
+    public async Task<int> CreateSubscriptionPaymentAsync(SubscriptionPayment payment)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteScalarAsync<int>(@"
+            INSERT INTO SubscriptionPayments (
+                OrgId, SubscriptionId, PlanId, BillingCycle, Amount, Currency,
+                Status, RazorpayOrderId, RazorpayPaymentId, RazorpaySubscriptionId,
+                RazorpaySignature, PaymentMethod, FailureReason, Metadata, PaidAt,
+                CreatedAt, UpdatedAt
+            ) VALUES (
+                @OrgId, @SubscriptionId, @PlanId, @BillingCycle, @Amount, @Currency,
+                @Status, @RazorpayOrderId, @RazorpayPaymentId, @RazorpaySubscriptionId,
+                @RazorpaySignature, @PaymentMethod, @FailureReason, @Metadata, @PaidAt,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            ) RETURNING Id;",
+            payment);
+    }
+
+    public async Task<bool> UpdateSubscriptionPaymentStatusAsync(
+        int id,
+        string status,
+        string? paymentId,
+        string? method,
+        string? failureReason,
+        DateTime? paidAt)
+    {
+        using var conn = _db.Create();
+        var rows = await conn.ExecuteAsync(@"
+            UPDATE SubscriptionPayments
+            SET Status = @Status,
+                RazorpayPaymentId = COALESCE(@PaymentId, RazorpayPaymentId),
+                PaymentMethod = COALESCE(@Method, PaymentMethod),
+                FailureReason = COALESCE(@FailureReason, FailureReason),
+                PaidAt = COALESCE(@PaidAt, PaidAt),
+                UpdatedAt = CURRENT_TIMESTAMP
+            WHERE Id = @Id;",
+            new
+            {
+                Id = id,
+                Status = status,
+                PaymentId = paymentId,
+                Method = method,
+                FailureReason = failureReason,
+                PaidAt = paidAt
+            });
+        return rows > 0;
+    }
+
+    public async Task<SubscriptionPayment?> GetSubscriptionPaymentByIdAsync(int id)
+    {
+        using var conn = _db.Create();
+        return await conn.QueryFirstOrDefaultAsync<SubscriptionPayment>(@"
+            SELECT sp.*, o.Name as OrgName, p.Name as PlanName, p.DisplayName as PlanDisplayName
+            FROM SubscriptionPayments sp
+            JOIN Organizations o ON o.Id = sp.OrgId
+            JOIN SubscriptionPlans p ON p.Id = sp.PlanId
+            WHERE sp.Id = @Id;",
+            new { Id = id });
+    }
+
+    public async Task<SubscriptionPayment?> GetSubscriptionPaymentByRazorpayPaymentIdAsync(string razorpayPaymentId)
+    {
+        using var conn = _db.Create();
+        return await conn.QueryFirstOrDefaultAsync<SubscriptionPayment>(@"
+            SELECT sp.*, o.Name as OrgName, p.Name as PlanName, p.DisplayName as PlanDisplayName
+            FROM SubscriptionPayments sp
+            JOIN Organizations o ON o.Id = sp.OrgId
+            JOIN SubscriptionPlans p ON p.Id = sp.PlanId
+            WHERE sp.RazorpayPaymentId = @PaymentId;",
+            new { PaymentId = razorpayPaymentId });
+    }
+
+    public async Task<SubscriptionPayment?> GetSubscriptionPaymentByRazorpayOrderIdAsync(string razorpayOrderId)
+    {
+        using var conn = _db.Create();
+        return await conn.QueryFirstOrDefaultAsync<SubscriptionPayment>(@"
+            SELECT sp.*, o.Name as OrgName, p.Name as PlanName, p.DisplayName as PlanDisplayName
+            FROM SubscriptionPayments sp
+            JOIN Organizations o ON o.Id = sp.OrgId
+            JOIN SubscriptionPlans p ON p.Id = sp.PlanId
+            WHERE sp.RazorpayOrderId = @OrderId
+            ORDER BY sp.CreatedAt DESC
+            LIMIT 1;",
+            new { OrderId = razorpayOrderId });
+    }
+
+    public async Task<IEnumerable<SubscriptionPayment>> GetSubscriptionPaymentsByOrgAsync(int orgId)
+    {
+        using var conn = _db.Create();
+        return await conn.QueryAsync<SubscriptionPayment>(@"
+            SELECT sp.*, o.Name as OrgName, p.Name as PlanName, p.DisplayName as PlanDisplayName
+            FROM SubscriptionPayments sp
+            JOIN Organizations o ON o.Id = sp.OrgId
+            JOIN SubscriptionPlans p ON p.Id = sp.PlanId
+            WHERE sp.OrgId = @OrgId
+            ORDER BY sp.CreatedAt DESC;",
+            new { OrgId = orgId });
+    }
+
+    public async Task<IEnumerable<SubscriptionPayment>> GetAllSubscriptionPaymentsAsync()
+    {
+        using var conn = _db.Create();
+        return await conn.QueryAsync<SubscriptionPayment>(@"
+            SELECT sp.*, o.Name as OrgName, p.Name as PlanName, p.DisplayName as PlanDisplayName
+            FROM SubscriptionPayments sp
+            JOIN Organizations o ON o.Id = sp.OrgId
+            JOIN SubscriptionPlans p ON p.Id = sp.PlanId
+            ORDER BY sp.CreatedAt DESC;");
+    }
+
+    // ── Razorpay Webhook Idempotency Ledger ────────────────
+
+    public async Task<RazorpayWebhookEvent?> GetWebhookEventByEventIdAsync(string eventId)
+    {
+        using var conn = _db.Create();
+        return await conn.QueryFirstOrDefaultAsync<RazorpayWebhookEvent>(
+            "SELECT * FROM RazorpayWebhookEvents WHERE EventId = @EventId;",
+            new { EventId = eventId });
+    }
+
+    public async Task<int> CreateWebhookEventAsync(RazorpayWebhookEvent webhookEvent)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteScalarAsync<int>(@"
+            INSERT INTO RazorpayWebhookEvents (
+                EventId, EventType, RazorpayEntityId, ProcessingStatus,
+                ErrorMessage, Payload, ReceivedAt
+            ) VALUES (
+                @EventId, @EventType, @RazorpayEntityId, @ProcessingStatus,
+                @ErrorMessage, @Payload, CURRENT_TIMESTAMP
+            ) RETURNING Id;",
+            webhookEvent);
+    }
+
+    public async Task<bool> UpdateWebhookEventStatusAsync(string eventId, string status, string? errorMessage)
+    {
+        using var conn = _db.Create();
+        var rows = await conn.ExecuteAsync(@"
+            UPDATE RazorpayWebhookEvents
+            SET ProcessingStatus = @Status,
+                ErrorMessage = @ErrorMessage,
+                ProcessedAt = CURRENT_TIMESTAMP
+            WHERE EventId = @EventId;",
+            new { EventId = eventId, Status = status, ErrorMessage = errorMessage });
+        return rows > 0;
+    }
 }
+

@@ -255,6 +255,25 @@ builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 
+// Razorpay Subscription Gateway
+builder.Services.Configure<SiteSync.API.Services.Razorpay.RazorpayOptions>(options =>
+{
+    builder.Configuration.GetSection(SiteSync.API.Services.Razorpay.RazorpayOptions.SectionName).Bind(options);
+
+    var envKeyId = Environment.GetEnvironmentVariable("RAZORPAY_KEY_ID");
+    if (!string.IsNullOrWhiteSpace(envKeyId)) options.KeyId = envKeyId;
+
+    var envKeySecret = Environment.GetEnvironmentVariable("RAZORPAY_KEY_SECRET");
+    if (!string.IsNullOrWhiteSpace(envKeySecret)) options.KeySecret = envKeySecret;
+
+    var envWebhookSecret = Environment.GetEnvironmentVariable("RAZORPAY_WEBHOOK_SECRET");
+    if (!string.IsNullOrWhiteSpace(envWebhookSecret)) options.WebhookSecret = envWebhookSecret;
+
+    var envMode = Environment.GetEnvironmentVariable("RAZORPAY_MODE");
+    if (!string.IsNullOrWhiteSpace(envMode)) options.Mode = envMode;
+});
+builder.Services.AddHttpClient<SiteSync.API.Services.Razorpay.IRazorpayService, SiteSync.API.Services.Razorpay.RazorpayService>();
+
 // Subscription Enforcement (centralized quota checking for all resource operations)
 builder.Services.AddScoped<ISubscriptionEnforcementService, SubscriptionEnforcementService>();
 

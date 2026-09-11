@@ -6,6 +6,8 @@ using SiteSync.API.DTOs.Subscriptions;
 using SiteSync.API.Mappers;
 using SiteSync.API.Models;
 using SiteSync.API.Repositories.Interfaces;
+using SiteSync.API.Services.Razorpay;
+using System.Text.Json.Nodes;
 
 namespace SiteSync.API.Services;
 
@@ -47,6 +49,14 @@ public interface ISubscriptionService
     Task AdminChangeSubscriptionAsync(AdminChangeSubscriptionDto dto, ICurrentUserService actor);
     Task AdminSuspendSubscriptionAsync(AdminSuspendDto dto, ICurrentUserService actor);
     Task AdminReactivateSubscriptionAsync(AdminReactivateDto dto, ICurrentUserService actor);
+
+    // Razorpay Subscriptions & Payments
+    Task<CheckoutSessionResponseDto> CreateCheckoutSessionAsync(CreateCheckoutSessionDto dto, ICurrentUserService actor);
+    Task<SubscriptionResponseDto> VerifyPaymentAsync(VerifyPaymentDto dto, ICurrentUserService actor);
+    Task<bool> ProcessWebhookEventAsync(string rawBody, string signature);
+    Task<SyncPlanRazorpayDto> SyncPlanWithRazorpayAsync(int planId, ICurrentUserService actor);
+    Task<IEnumerable<SubscriptionPaymentResponseDto>> GetMyPaymentsAsync(int orgId);
+    Task<IEnumerable<SubscriptionPaymentResponseDto>> GetAllPaymentsAsync();
 }
 
 public class SubscriptionService : ISubscriptionService
@@ -55,17 +65,26 @@ public class SubscriptionService : ISubscriptionService
     private readonly IOrganizationRepository _orgs;
     private readonly IAuditLogRepository _audit;
     private readonly ICacheService _cache;
+    private readonly IUserRepository _users;
+    private readonly IRazorpayService _razorpay;
+    private readonly ILogger<SubscriptionService> _logger;
 
     public SubscriptionService(
         ISubscriptionRepository subs,
         IOrganizationRepository orgs,
         IAuditLogRepository audit,
-        ICacheService cache)
+        ICacheService cache,
+        IUserRepository users,
+        IRazorpayService razorpay,
+        ILogger<SubscriptionService> logger)
     {
         _subs = subs;
         _orgs = orgs;
         _audit = audit;
         _cache = cache;
+        _users = users;
+        _razorpay = razorpay;
+        _logger = logger;
     }
 
     // ── Plan Management ────────────────────────────────────
@@ -1078,5 +1097,709 @@ public class SubscriptionService : ISubscriptionService
 
         // 3. Return fresh recalculation from database source of truth
         return await GetOrgUsageWithLimitsAsync(orgId);
+    }
+
+    // ── Razorpay Checkout & Subscription Operations ─────────
+
+    public async Task<CheckoutSessionResponseDto> CreateCheckoutSessionAsync(CreateCheckoutSessionDto dto, ICurrentUserService actor)
+    {
+        if (!actor.IsCompanyOwner && !actor.IsSuperAdmin)
+        {
+            throw new ForbiddenException("Only Company Owners are authorized to purchase or manage company subscriptions.");
+        }
+
+        var orgId = actor.OrgId ?? throw new BadRequestException("User has no active organization context.");
+
+        var plan = await _subs.GetPlanByIdAsync(dto.PlanId)
+            ?? throw new NotFoundException("SubscriptionPlan", dto.PlanId);
+
+        if (!plan.IsActive)
+        {
+            throw new BadRequestException($"Subscription plan '{plan.DisplayName}' is currently inactive.");
+        }
+
+        // Downgrade quota guard: check current resource counts against target plan
+        var currentProjects = await _subs.GetProjectCountByOrgAsync(orgId);
+        var currentEmployees = await _subs.GetActiveUserCountByOrgAsync(orgId);
+        var currentStorageBytes = await _subs.GetTotalStorageBytesByOrgAsync(orgId);
+        long planMaxStorageBytes = (long)plan.MaxStorageMB * 1024 * 1024;
+
+        bool isExcessUsage = (plan.MaxProjects > 0 && currentProjects > plan.MaxProjects) ||
+                             (plan.MaxEmployees > 0 && currentEmployees > plan.MaxEmployees) ||
+                             (plan.MaxStorageMB > 0 && currentStorageBytes > planMaxStorageBytes);
+
+        if (isExcessUsage && !dto.ConfirmDowngrade)
+        {
+            throw new BadRequestException(
+                $"Target plan limits ({plan.MaxProjects} projects, {plan.MaxEmployees} workforce seats, {StorageFormatter.FormatStorage(plan.MaxStorageMB)} storage) " +
+                $"are lower than your company's current usage ({currentProjects} projects, {currentEmployees} workforce seats, {StorageFormatter.FormatBytes(currentStorageBytes)} storage). " +
+                "All existing projects, workers, and documents will remain safe in read-only mode, but adding new resources/uploads will be locked until usage aligns. Please confirm downgrade to proceed.");
+        }
+
+        var org = await _orgs.GetByIdAsync(orgId) ?? throw new NotFoundException("Organization", orgId);
+        var user = await _users.GetByIdAsync(actor.UserId) ?? throw new NotFoundException("User", actor.UserId);
+
+        var isFreeTrial = plan.Name.Equals(AppConstants.PlanNames.FreeTrial, StringComparison.OrdinalIgnoreCase) ||
+                          (plan.PriceMonthly == 0 && plan.PriceYearly == 0);
+
+        if (isFreeTrial)
+        {
+            var hasUsedTrial = await _subs.HasOrgEverUsedTrialAsync(orgId);
+            if (hasUsedTrial)
+            {
+                throw new BadRequestException("Your organization has already used its one-time Free Trial. Please select an eligible paid plan to continue.");
+            }
+
+            return new CheckoutSessionResponseDto
+            {
+                KeyId = _razorpay.KeyId,
+                PlanId = plan.Id,
+                PlanName = plan.Name,
+                PlanDisplayName = plan.DisplayName,
+                Amount = 0,
+                AmountSubunits = 0,
+                Currency = plan.Currency ?? "INR",
+                BillingCycle = "MONTHLY",
+                CompanyName = org.Name,
+                Prefill = new RazorpayPrefillDto
+                {
+                    Name = user.FullName,
+                    Email = user.Email,
+                    Contact = user.Phone
+                },
+                IsFreeTrial = true
+            };
+        }
+
+        // Paid Plan Authoritative Checkout Flow
+        var billingCycle = dto.BillingCycle?.ToUpperInvariant() == "YEARLY" ? "YEARLY" : "MONTHLY";
+        var amount = billingCycle == "YEARLY" ? plan.PriceYearly : plan.PriceMonthly;
+        var currency = plan.Currency ?? "INR";
+        var amountSubunits = (long)(amount * 100);
+
+        // 1. Authoritative Razorpay Order (guarantees universal payment support: UPI, QR, Netbanking, Cards)
+        var receipt = $"rcpt_{orgId}_{plan.Id}_{DateTime.UtcNow:yyyyMMddHHmmss}";
+        var orderNotes = new Dictionary<string, string>
+        {
+            ["orgId"] = orgId.ToString(),
+            ["orgName"] = org.Name,
+            ["planId"] = plan.Id.ToString(),
+            ["planName"] = plan.DisplayName,
+            ["userId"] = actor.UserId.ToString(),
+            ["billingCycle"] = billingCycle
+        };
+
+        var rzpOrderId = await _razorpay.CreateOrderAsync(amount, currency, receipt, orderNotes);
+
+        // 2. Optional Recurring Razorpay Subscription (if e-mandates are supported on merchant account)
+        string? rzpSubscriptionId = null;
+        try
+        {
+            var rzpPlanId = await _razorpay.GetOrCreatePlanAsync(plan, billingCycle);
+            if (billingCycle == "YEARLY" && string.IsNullOrWhiteSpace(plan.RazorpayPlanIdYearly))
+            {
+                await _subs.UpdatePlanRazorpayIdsAsync(plan.Id, plan.RazorpayPlanIdMonthly, rzpPlanId);
+                plan.RazorpayPlanIdYearly = rzpPlanId;
+            }
+            else if (billingCycle == "MONTHLY" && string.IsNullOrWhiteSpace(plan.RazorpayPlanIdMonthly))
+            {
+                await _subs.UpdatePlanRazorpayIdsAsync(plan.Id, rzpPlanId, plan.RazorpayPlanIdYearly);
+                plan.RazorpayPlanIdMonthly = rzpPlanId;
+            }
+
+            rzpSubscriptionId = await _razorpay.CreateSubscriptionAsync(plan, billingCycle, org, user);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Razorpay recurring subscription could not be provisioned for Org #{OrgId} (e-mandate might not be enabled on merchant account). Proceeding with standard Order {OrderId}.", orgId, rzpOrderId);
+        }
+
+        // 3. Store pending transaction in ledger with both OrderId and SubscriptionId
+        var pendingPayment = new SubscriptionPayment
+        {
+            OrgId = orgId,
+            PlanId = plan.Id,
+            BillingCycle = billingCycle,
+            Amount = amount,
+            Currency = currency,
+            Status = "PENDING",
+            RazorpayOrderId = rzpOrderId,
+            RazorpaySubscriptionId = rzpSubscriptionId,
+            Metadata = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                InitiatorUserId = actor.UserId,
+                InitiatorUsername = actor.Username,
+                OrgName = org.Name,
+                BillingCycle = billingCycle,
+                Receipt = receipt,
+                InitiatedAt = DateTime.UtcNow
+            })
+        };
+        var paymentRecordId = await _subs.CreateSubscriptionPaymentAsync(pendingPayment);
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = orgId,
+            UserId = actor.UserId,
+            Action = "SUBSCRIPTION_CHECKOUT_STARTED",
+            Entity = "SubscriptionPayments",
+            EntityId = paymentRecordId,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"Company Owner initiated checkout for '{plan.DisplayName}' ({billingCycle}) via Razorpay Order '{rzpOrderId}'",
+                payload: new { OrgId = orgId, PlanId = plan.Id, BillingCycle = billingCycle, Amount = amount, Currency = currency, RazorpayOrderId = rzpOrderId, RazorpaySubscriptionId = rzpSubscriptionId }
+            )
+        });
+
+        return new CheckoutSessionResponseDto
+        {
+            KeyId = _razorpay.KeyId,
+            OrderId = rzpOrderId,
+            SubscriptionId = rzpSubscriptionId,
+            PlanId = plan.Id,
+            PlanName = plan.Name,
+            PlanDisplayName = plan.DisplayName,
+            Amount = amount,
+            AmountSubunits = amountSubunits,
+            Currency = currency,
+            BillingCycle = billingCycle,
+            CompanyName = org.Name,
+            Prefill = new RazorpayPrefillDto
+            {
+                Name = user.FullName,
+                Email = user.Email,
+                Contact = user.Phone
+            },
+            Notes = new Dictionary<string, string>
+            {
+                ["orgId"] = orgId.ToString(),
+                ["planId"] = plan.Id.ToString(),
+                ["paymentRecordId"] = paymentRecordId.ToString(),
+                ["billingCycle"] = billingCycle,
+                ["orderId"] = rzpOrderId
+            },
+            IsFreeTrial = false
+        };
+    }
+
+    public async Task<SubscriptionResponseDto> VerifyPaymentAsync(VerifyPaymentDto dto, ICurrentUserService actor)
+    {
+        if (!actor.IsCompanyOwner && !actor.IsSuperAdmin)
+        {
+            throw new ForbiddenException("Only Company Owners are authorized to verify and activate company subscriptions.");
+        }
+
+        var orgId = actor.OrgId ?? throw new BadRequestException("User has no active organization context.");
+
+        var plan = await _subs.GetPlanByIdAsync(dto.PlanId)
+            ?? throw new NotFoundException("SubscriptionPlan", dto.PlanId);
+
+        var isFreeTrial = plan.Name.Equals(AppConstants.PlanNames.FreeTrial, StringComparison.OrdinalIgnoreCase) ||
+                          (plan.PriceMonthly == 0 && plan.PriceYearly == 0);
+
+        if (isFreeTrial)
+        {
+            // Activate free trial directly using authoritative trial logic
+            return await SubscribeToPlanAsync(new SubscribePlanDto { PlanId = dto.PlanId, BillingCycle = "MONTHLY" }, actor);
+        }
+
+        // Anti-Replay Attack Protection: Ensure payment ID hasn't already been consumed
+        var alreadyProcessed = await _subs.GetSubscriptionPaymentByRazorpayPaymentIdAsync(dto.RazorpayPaymentId);
+        if (alreadyProcessed != null && alreadyProcessed.Status == "SUCCESS")
+        {
+            _logger.LogWarning("Rejected replay attempt for already verified Razorpay payment: {PaymentId}", dto.RazorpayPaymentId);
+            throw new BadRequestException("This payment has already been verified and processed.");
+        }
+
+        // Cryptographic Signature Verification
+        bool isValidSignature = false;
+        if (!string.IsNullOrWhiteSpace(dto.RazorpayOrderId))
+        {
+            isValidSignature = _razorpay.VerifyOrderPaymentSignature(
+                dto.RazorpayOrderId,
+                dto.RazorpayPaymentId,
+                dto.RazorpaySignature);
+        }
+        else if (!string.IsNullOrWhiteSpace(dto.RazorpaySubscriptionId))
+        {
+            isValidSignature = _razorpay.VerifySubscriptionPaymentSignature(
+                dto.RazorpayPaymentId,
+                dto.RazorpaySubscriptionId,
+                dto.RazorpaySignature);
+        }
+
+        if (!isValidSignature)
+        {
+            await _audit.CreateAsync(new AuditLog
+            {
+                OrgId = orgId,
+                UserId = actor.UserId,
+                Action = "PAYMENT_FAILED",
+                Entity = "SubscriptionPayments",
+                Details = AuditPayloadBuilder.Build(
+                    summary: $"Payment verification failed for Razorpay payment '{dto.RazorpayPaymentId}' - invalid signature.",
+                    payload: new { OrgId = orgId, PlanId = plan.Id, dto.RazorpayPaymentId, dto.RazorpayOrderId, dto.RazorpaySubscriptionId }
+                )
+            });
+
+            throw new BadRequestException("Razorpay payment signature verification failed. Subscription could not be activated.");
+        }
+
+        var billingCycle = dto.BillingCycle?.ToUpperInvariant() == "YEARLY" ? "YEARLY" : "MONTHLY";
+        var expectedAmount = billingCycle == "YEARLY" ? plan.PriceYearly : plan.PriceMonthly;
+        var currency = plan.Currency ?? "INR";
+
+        // Find or create payment record
+        SubscriptionPayment? existingPayment = null;
+        if (!string.IsNullOrWhiteSpace(dto.RazorpayOrderId))
+        {
+            existingPayment = await _subs.GetSubscriptionPaymentByRazorpayOrderIdAsync(dto.RazorpayOrderId);
+        }
+        if (existingPayment == null && !string.IsNullOrWhiteSpace(dto.RazorpaySubscriptionId))
+        {
+            var payments = await _subs.GetSubscriptionPaymentsByOrgAsync(orgId);
+            existingPayment = payments.FirstOrDefault(p => p.RazorpaySubscriptionId == dto.RazorpaySubscriptionId && p.Status == "PENDING");
+        }
+
+        if (existingPayment != null)
+        {
+            await _subs.UpdateSubscriptionPaymentStatusAsync(
+                existingPayment.Id,
+                "SUCCESS",
+                dto.RazorpayPaymentId,
+                "RAZORPAY",
+                null,
+                DateTime.UtcNow);
+        }
+        else
+        {
+            var newPayment = new SubscriptionPayment
+            {
+                OrgId = orgId,
+                PlanId = plan.Id,
+                BillingCycle = billingCycle,
+                Amount = expectedAmount,
+                Currency = currency,
+                Status = "SUCCESS",
+                RazorpayPaymentId = dto.RazorpayPaymentId,
+                RazorpaySubscriptionId = dto.RazorpaySubscriptionId,
+                RazorpayOrderId = dto.RazorpayOrderId,
+                RazorpaySignature = dto.RazorpaySignature,
+                PaymentMethod = "RAZORPAY",
+                PaidAt = DateTime.UtcNow
+            };
+            await _subs.CreateSubscriptionPaymentAsync(newPayment);
+        }
+
+        // Authoritatively Activate Subscription in PostgreSQL
+        var periodStart = DateTime.UtcNow.Date;
+        var periodEnd = billingCycle == "YEARLY" ? periodStart.AddYears(1) : periodStart.AddMonths(1);
+
+        var newSub = new Subscription
+        {
+            OrgId = orgId,
+            PlanId = plan.Id,
+            Status = AppConstants.SubscriptionStatus.Active,
+            StartDate = periodStart,
+            EndDate = periodEnd,
+            BillingCycle = billingCycle,
+            RazorpaySubscriptionId = dto.RazorpaySubscriptionId,
+            NextBillingDate = periodEnd
+        };
+        var subId = await _subs.CreateSubscriptionAsync(newSub);
+
+        // Ensure Organization status is ACTIVE
+        await _orgs.UpdateStatusAsync(orgId, AppConstants.OrgStatus.Active);
+
+        // Record authoritative Billing Invoice
+        var invoiceNumber = $"INV-{DateTime.UtcNow:yyyyMM}-{orgId:D3}-{subId:D3}";
+        await _subs.CreateBillingInvoiceAsync(new BillingInvoice
+        {
+            OrgId = orgId,
+            SubscriptionId = subId,
+            InvoiceNumber = invoiceNumber,
+            PlanId = plan.Id,
+            PlanName = plan.DisplayName,
+            BillingCycle = billingCycle,
+            Amount = expectedAmount,
+            Currency = currency,
+            Status = AppConstants.BillingStatus.Paid,
+            PaymentReference = dto.RazorpayPaymentId,
+            RazorpayPaymentId = dto.RazorpayPaymentId,
+            RazorpayOrderId = dto.RazorpayOrderId,
+            RazorpaySubscriptionId = dto.RazorpaySubscriptionId,
+            PaymentMethod = "RAZORPAY",
+            PeriodStart = periodStart,
+            PeriodEnd = periodEnd,
+            Notes = $"Verified Razorpay subscription payment ({dto.RazorpayPaymentId})",
+            CreatedBy = actor.UserId
+        });
+
+        // Audit Log
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = orgId,
+            UserId = actor.UserId,
+            Action = AppConstants.AuditAction.PlanChanged,
+            Entity = "Subscriptions",
+            EntityId = subId,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"Subscription #{subId} activated for plan '{plan.DisplayName}' ({billingCycle}) via verified Razorpay payment.",
+                payload: new { OrgId = orgId, PlanId = plan.Id, Amount = expectedAmount, Currency = currency, dto.RazorpayPaymentId, dto.RazorpaySubscriptionId }
+            )
+        });
+
+        // Invalidate caches
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(orgId));
+        _cache.Remove(CacheKeys.Organizations.ById(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
+        _cache.RemoveByPrefix(CacheKeys.Subscriptions.GlobalPrefix);
+
+        var activated = await _subs.GetActiveByOrgIdAsync(orgId);
+        return SubscriptionMapper.ToSubscriptionResponse(activated!);
+    }
+
+    public async Task<bool> ProcessWebhookEventAsync(string rawBody, string signature)
+    {
+        if (!_razorpay.VerifyWebhookSignature(rawBody, signature))
+        {
+            _logger.LogWarning("Razorpay webhook signature verification failed.");
+            return false;
+        }
+
+        JsonNode? json;
+        try
+        {
+            json = JsonNode.Parse(rawBody);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to parse webhook payload as JSON.");
+            return false;
+        }
+
+        var eventId = json?["event_id"]?.ToString() ?? json?["id"]?.ToString();
+        var eventType = json?["event"]?.ToString();
+
+        if (string.IsNullOrWhiteSpace(eventId) || string.IsNullOrWhiteSpace(eventType))
+        {
+            _logger.LogWarning("Webhook missing eventId or eventType.");
+            return false;
+        }
+
+        // 1. Idempotency Check
+        var existing = await _subs.GetWebhookEventByEventIdAsync(eventId);
+        if (existing != null)
+        {
+            _logger.LogInformation("Webhook event {EventId} ({EventType}) already processed. Skipping duplicate.", eventId, eventType);
+            return true;
+        }
+
+        var entityId = json?["payload"]?["subscription"]?["entity"]?["id"]?.ToString()
+                       ?? json?["payload"]?["payment"]?["entity"]?["id"]?.ToString()
+                       ?? json?["payload"]?["order"]?["entity"]?["id"]?.ToString();
+
+        // 2. Record Event in Idempotency Ledger
+        var webhookRecord = new RazorpayWebhookEvent
+        {
+            EventId = eventId,
+            EventType = eventType,
+            RazorpayEntityId = entityId,
+            ProcessingStatus = "PROCESSING",
+            Payload = rawBody
+        };
+        await _subs.CreateWebhookEventAsync(webhookRecord);
+
+        try
+        {
+            switch (eventType)
+            {
+                case "subscription.authenticated":
+                    _logger.LogInformation("Razorpay subscription {SubId} authenticated.", entityId);
+                    break;
+
+                case "subscription.activated":
+                    if (!string.IsNullOrWhiteSpace(entityId))
+                    {
+                        var sub = await _subs.GetSubscriptionByRazorpayIdAsync(entityId);
+                        if (sub != null && sub.EffectiveStatus != AppConstants.SubscriptionStatus.Active)
+                        {
+                            await _subs.UpdateSubscriptionStatusAsync(sub.Id, AppConstants.SubscriptionStatus.Active);
+                            await _orgs.UpdateStatusAsync(sub.OrgId, AppConstants.OrgStatus.Active);
+                            _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(sub.OrgId));
+                        }
+                    }
+                    break;
+
+                case "subscription.charged":
+                    if (!string.IsNullOrWhiteSpace(entityId))
+                    {
+                        var sub = await _subs.GetSubscriptionByRazorpayIdAsync(entityId);
+                        if (sub != null)
+                        {
+                            var cycle = sub.BillingCycle ?? "MONTHLY";
+                            var currentEnd = sub.EndDate ?? DateTime.UtcNow.Date;
+                            var newEnd = cycle == "YEARLY" ? currentEnd.AddYears(1) : currentEnd.AddMonths(1);
+                            await _subs.UpdateSubscriptionRazorpayDetailsAsync(sub.Id, entityId, sub.RazorpayCustomerId, cycle, newEnd);
+
+                            var paymentEntity = json?["payload"]?["payment"]?["entity"];
+                            var paymentId = paymentEntity?["id"]?.ToString() ?? $"pay_{DateTime.UtcNow.Ticks}";
+                            var amountSubunits = paymentEntity?["amount"]?.GetValue<long>() ?? 0;
+                            var amount = amountSubunits > 0 ? (decimal)amountSubunits / 100m : (sub.PlanPriceMonthly ?? 0);
+
+                            await _subs.CreateSubscriptionPaymentAsync(new SubscriptionPayment
+                            {
+                                OrgId = sub.OrgId,
+                                SubscriptionId = sub.Id,
+                                PlanId = sub.PlanId,
+                                BillingCycle = cycle,
+                                Amount = amount,
+                                Currency = sub.Currency ?? "INR",
+                                Status = "SUCCESS",
+                                RazorpayPaymentId = paymentId,
+                                RazorpaySubscriptionId = entityId,
+                                PaymentMethod = "RAZORPAY_RECURRING",
+                                PaidAt = DateTime.UtcNow
+                            });
+
+                            var invNum = $"INV-{DateTime.UtcNow:yyyyMM}-{sub.OrgId:D3}-{DateTime.UtcNow.Ticks.ToString()[^4..]}";
+                            await _subs.CreateBillingInvoiceAsync(new BillingInvoice
+                            {
+                                OrgId = sub.OrgId,
+                                SubscriptionId = sub.Id,
+                                InvoiceNumber = invNum,
+                                PlanId = sub.PlanId,
+                                PlanName = sub.PlanDisplayName ?? "Subscription",
+                                BillingCycle = cycle,
+                                Amount = amount,
+                                Currency = sub.Currency ?? "INR",
+                                Status = AppConstants.BillingStatus.Paid,
+                                PaymentReference = paymentId,
+                                PaymentMethod = "RAZORPAY_RECURRING",
+                                PeriodStart = currentEnd,
+                                PeriodEnd = newEnd,
+                                Notes = $"Recurring subscription charged via Razorpay webhook ({eventId})"
+                            });
+
+                            _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(sub.OrgId));
+                        }
+                    }
+                    break;
+
+                case "subscription.halted":
+                    // Payment retries exhausted: move status to PAYMENT_FAILED
+                    // Note: Never delete company data or resources!
+                    if (!string.IsNullOrWhiteSpace(entityId))
+                    {
+                        var sub = await _subs.GetSubscriptionByRazorpayIdAsync(entityId);
+                        if (sub != null)
+                        {
+                            await _subs.UpdateSubscriptionStatusAsync(sub.Id, "PAYMENT_FAILED");
+                            _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(sub.OrgId));
+
+                            await _audit.CreateAsync(new AuditLog
+                            {
+                                OrgId = sub.OrgId,
+                                Action = "SUBSCRIPTION_HALTED",
+                                Entity = "Subscriptions",
+                                EntityId = sub.Id,
+                                Details = AuditPayloadBuilder.Build(
+                                    summary: $"Subscription #{sub.Id} halted by Razorpay due to repeated payment failures. Feature access restricted to read-only."
+                                )
+                            });
+                        }
+                    }
+                    break;
+
+                case "subscription.cancelled":
+                    if (!string.IsNullOrWhiteSpace(entityId))
+                    {
+                        var sub = await _subs.GetSubscriptionByRazorpayIdAsync(entityId);
+                        if (sub != null)
+                        {
+                            await _subs.UpdateSubscriptionStatusAsync(sub.Id, AppConstants.SubscriptionStatus.Cancelled);
+                            _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(sub.OrgId));
+                        }
+                    }
+                    break;
+
+                case "subscription.completed":
+                    if (!string.IsNullOrWhiteSpace(entityId))
+                    {
+                        var sub = await _subs.GetSubscriptionByRazorpayIdAsync(entityId);
+                        if (sub != null)
+                        {
+                            await _subs.UpdateSubscriptionStatusAsync(sub.Id, AppConstants.SubscriptionStatus.Expired);
+                            _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(sub.OrgId));
+                        }
+                    }
+                    break;
+
+                case "order.paid":
+                case "payment.captured":
+                    var capturedOrderId = json?["payload"]?["order"]?["entity"]?["id"]?.ToString()
+                                          ?? json?["payload"]?["payment"]?["entity"]?["order_id"]?.ToString();
+                    var capturedPaymentId = json?["payload"]?["payment"]?["entity"]?["id"]?.ToString();
+                    var capturedAmountSubunits = json?["payload"]?["payment"]?["entity"]?["amount"]?.GetValue<long>()
+                                                 ?? json?["payload"]?["order"]?["entity"]?["amount_paid"]?.GetValue<long>() ?? 0;
+                    var capturedAmount = capturedAmountSubunits > 0 ? (decimal)capturedAmountSubunits / 100m : 0;
+
+                    SubscriptionPayment? targetPayment = null;
+                    if (!string.IsNullOrWhiteSpace(capturedOrderId))
+                    {
+                        targetPayment = await _subs.GetSubscriptionPaymentByRazorpayOrderIdAsync(capturedOrderId);
+                    }
+                    if (targetPayment == null && !string.IsNullOrWhiteSpace(capturedPaymentId))
+                    {
+                        targetPayment = await _subs.GetSubscriptionPaymentByRazorpayPaymentIdAsync(capturedPaymentId);
+                    }
+
+                    if (targetPayment != null && targetPayment.Status == "PENDING")
+                    {
+                        await _subs.UpdateSubscriptionPaymentStatusAsync(
+                            targetPayment.Id,
+                            "SUCCESS",
+                            capturedPaymentId,
+                            "RAZORPAY_WEBHOOK",
+                            null,
+                            DateTime.UtcNow);
+
+                        var targetPlan = await _subs.GetPlanByIdAsync(targetPayment.PlanId);
+                        if (targetPlan != null)
+                        {
+                            var pStart = DateTime.UtcNow.Date;
+                            var pEnd = targetPayment.BillingCycle == "YEARLY" ? pStart.AddYears(1) : pStart.AddMonths(1);
+
+                            var newSubId = await _subs.CreateSubscriptionAsync(new Subscription
+                            {
+                                OrgId = targetPayment.OrgId,
+                                PlanId = targetPlan.Id,
+                                Status = AppConstants.SubscriptionStatus.Active,
+                                StartDate = pStart,
+                                EndDate = pEnd,
+                                BillingCycle = targetPayment.BillingCycle,
+                                NextBillingDate = pEnd
+                            });
+
+                            await _orgs.UpdateStatusAsync(targetPayment.OrgId, AppConstants.OrgStatus.Active);
+
+                            var invNum = $"INV-{DateTime.UtcNow:yyyyMM}-{targetPayment.OrgId:D3}-{newSubId:D3}";
+                            await _subs.CreateBillingInvoiceAsync(new BillingInvoice
+                            {
+                                OrgId = targetPayment.OrgId,
+                                SubscriptionId = newSubId,
+                                InvoiceNumber = invNum,
+                                PlanId = targetPlan.Id,
+                                PlanName = targetPlan.DisplayName,
+                                BillingCycle = targetPayment.BillingCycle,
+                                Amount = targetPayment.Amount > 0 ? targetPayment.Amount : capturedAmount,
+                                Currency = targetPayment.Currency ?? "INR",
+                                Status = AppConstants.BillingStatus.Paid,
+                                PaymentReference = capturedPaymentId,
+                                RazorpayPaymentId = capturedPaymentId,
+                                RazorpayOrderId = capturedOrderId,
+                                PaymentMethod = "RAZORPAY",
+                                PeriodStart = pStart,
+                                PeriodEnd = pEnd,
+                                Notes = $"Subscription payment captured via Razorpay webhook ({eventId})",
+                                CreatedBy = 1
+                            });
+
+                            _cache.RemoveByPrefix(CacheKeys.Subscriptions.OrgPrefix(targetPayment.OrgId));
+                            _cache.Remove(CacheKeys.Organizations.ById(targetPayment.OrgId));
+                            _cache.Remove(CacheKeys.Dashboard.Admin(targetPayment.OrgId));
+                        }
+                    }
+                    break;
+
+                case "payment.failed":
+                    var failedPaymentId = json?["payload"]?["payment"]?["entity"]?["id"]?.ToString();
+                    var failureReason = json?["payload"]?["payment"]?["entity"]?["error_description"]?.ToString()
+                                        ?? "Payment failed at gateway";
+                    if (!string.IsNullOrWhiteSpace(failedPaymentId))
+                    {
+                        var existingPayment = await _subs.GetSubscriptionPaymentByRazorpayPaymentIdAsync(failedPaymentId);
+                        if (existingPayment != null)
+                        {
+                            await _subs.UpdateSubscriptionPaymentStatusAsync(
+                                existingPayment.Id,
+                                "FAILED",
+                                failedPaymentId,
+                                null,
+                                failureReason,
+                                null);
+                        }
+                    }
+                    break;
+            }
+
+            await _subs.UpdateWebhookEventStatusAsync(eventId, "PROCESSED", null);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error processing webhook event {EventId}: {Message}", eventId, ex.Message);
+            await _subs.UpdateWebhookEventStatusAsync(eventId, "FAILED", ex.Message);
+            return false;
+        }
+    }
+
+    public async Task<SyncPlanRazorpayDto> SyncPlanWithRazorpayAsync(int planId, ICurrentUserService actor)
+    {
+        if (!actor.IsSuperAdmin)
+            throw new ForbiddenException("Only Super Admin can synchronize plans with Razorpay.");
+
+        var plan = await _subs.GetPlanByIdAsync(planId)
+            ?? throw new NotFoundException("SubscriptionPlan", planId);
+
+        if (plan.Name.Equals(AppConstants.PlanNames.FreeTrial, StringComparison.OrdinalIgnoreCase) ||
+            (plan.PriceMonthly == 0 && plan.PriceYearly == 0))
+        {
+            return new SyncPlanRazorpayDto
+            {
+                PlanId = plan.Id,
+                PlanName = plan.DisplayName,
+                Message = "Free trial plans do not require Razorpay synchronization."
+            };
+        }
+
+        var monthlyPlanId = await _razorpay.GetOrCreatePlanAsync(plan, "MONTHLY");
+        var yearlyPlanId = await _razorpay.GetOrCreatePlanAsync(plan, "YEARLY");
+
+        await _subs.UpdatePlanRazorpayIdsAsync(plan.Id, monthlyPlanId, yearlyPlanId);
+        _cache.RemoveByPrefix(CacheKeys.Plans.Prefix);
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = actor.OrgId,
+            UserId = actor.UserId,
+            Action = "PLAN_SYNCED_RAZORPAY",
+            Entity = "SubscriptionPlans",
+            EntityId = plan.Id,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"Super Admin synced plan '{plan.DisplayName}' with Razorpay (Monthly: {monthlyPlanId}, Yearly: {yearlyPlanId})",
+                payload: new { PlanId = plan.Id, MonthlyPlanId = monthlyPlanId, YearlyPlanId = yearlyPlanId }
+            )
+        });
+
+        return new SyncPlanRazorpayDto
+        {
+            PlanId = plan.Id,
+            PlanName = plan.DisplayName,
+            RazorpayPlanIdMonthly = monthlyPlanId,
+            RazorpayPlanIdYearly = yearlyPlanId,
+            Message = "Plan successfully synchronized with Razorpay."
+        };
+    }
+
+    public async Task<IEnumerable<SubscriptionPaymentResponseDto>> GetMyPaymentsAsync(int orgId)
+    {
+        var payments = await _subs.GetSubscriptionPaymentsByOrgAsync(orgId);
+        return payments.Select(SubscriptionMapper.ToPaymentResponse);
+    }
+
+    public async Task<IEnumerable<SubscriptionPaymentResponseDto>> GetAllPaymentsAsync()
+    {
+        var payments = await _subs.GetAllSubscriptionPaymentsAsync();
+        return payments.Select(SubscriptionMapper.ToPaymentResponse);
     }
 }

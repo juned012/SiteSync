@@ -188,6 +188,15 @@
     border: 1px solid var(--danger-border);
     color: var(--danger-text);
 
+    .alert-title {
+      color: var(--danger-text);
+    }
+
+    .alert-desc {
+      color: var(--danger-text);
+      opacity: 0.95;
+    }
+
     .alert-icon-wrap {
       background: var(--danger-subtle);
       color: var(--danger);
@@ -198,6 +207,15 @@
     background: var(--warning-bg);
     border: 1px solid var(--warning-border);
     color: var(--warning-text);
+
+    .alert-title {
+      color: var(--warning-text);
+    }
+
+    .alert-desc {
+      color: var(--warning-text);
+      opacity: 0.95;
+    }
 
     .alert-icon-wrap {
       background: var(--warning-subtle);
@@ -210,6 +228,15 @@
     border: 1px solid var(--info-border);
     color: var(--info-text);
 
+    .alert-title {
+      color: var(--info-text);
+    }
+
+    .alert-desc {
+      color: var(--info-text);
+      opacity: 0.95;
+    }
+
     .alert-icon-wrap {
       background: var(--info-subtle);
       color: var(--info);
@@ -217,55 +244,71 @@
   }
 }
 
-/* Overview Cards Grid */
-.subscription-overview-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 22px;
-  align-items: stretch;
+.btn-outline-warning {
+  background: transparent;
+  color: var(--warning-text);
+  border: 1px solid var(--warning-border);
 
-  @media (max-width: 880px) {
-    grid-template-columns: 1fr;
-    gap: 16px;
+  &:hover:not(:disabled) {
+    background: var(--warning-bg);
+    border-color: var(--warning);
+    color: var(--warning-text);
   }
 }
 
-/* Current Active Plan Card */
+/* ══════════════════════════════════════════════════════════════════════════ */
+/* OVERVIEW CARDS GRID (BALANCED 50/50 SYMMETRY & STRETCHED HEIGHTS)         */
+/* ══════════════════════════════════════════════════════════════════════════ */
+.subscription-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+/* ── 1. Current Active Plan Card ── */
 .sub-plan-card {
-  background: linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-navy-light) 100%);
-  color: var(--text-inverse);
-  padding: 28px;
+  background: linear-gradient(145deg, #0b1120 0%, #172554 45%, #1e293b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--r-xl);
+  padding: 28px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   position: relative;
   overflow: hidden;
-  box-shadow: var(--shadow-xl);
-  border: 1px solid var(--border-subtle);
+  box-shadow: 0 12px 32px -4px rgba(11, 17, 32, 0.35);
+  box-sizing: border-box;
+  height: 100%;
 
   @media (max-width: 640px) {
     padding: 20px 16px;
+    gap: 14px;
     border-radius: var(--r-lg);
-
-    .sub-plan-title {
-      font-size: 20px;
-    }
-
-    .sub-plan-price-wrap .price-value {
-      font-size: 28px;
-    }
   }
 
   .sub-plan-ambient-glow {
     position: absolute;
-    top: -50px;
-    right: -50px;
-    width: 160px;
-    height: 160px;
+    top: -60px;
+    right: -60px;
+    width: 200px;
+    height: 200px;
     border-radius: var(--r-full);
-    background: radial-gradient(circle, rgba(245, 158, 11, 0.28) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, rgba(59, 130, 246, 0.12) 50%, transparent 70%);
     pointer-events: none;
+  }
+
+  .sub-card-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 28px;
   }
 
   .sub-plan-badge {
@@ -274,12 +317,13 @@
     gap: 6px;
     font-size: 11px;
     font-weight: 800;
-    color: var(--brand-amber);
+    color: #fbbf24;
     letter-spacing: 0.08em;
     text-transform: uppercase;
 
-    .badge-icon {
-      font-size: 16px;
+    .material-symbols-outlined {
+      font-size: 15px;
+      color: #fbbf24;
     }
   }
 
@@ -288,8 +332,12 @@
     font-weight: 800;
     line-height: 1.25;
     letter-spacing: -0.02em;
-    color: var(--text-inverse);
-    margin: 4px 0 0;
+    color: #ffffff !important;
+    margin: 0;
+
+    @media (max-width: 640px) {
+      font-size: 20px;
+    }
   }
 
   .sub-plan-price-wrap {
@@ -300,19 +348,23 @@
     .currency-symbol {
       font-size: 22px;
       font-weight: 700;
-      color: var(--brand-amber);
+      color: #fbbf24 !important;
     }
 
     .price-value {
       font-size: 34px;
       font-weight: 800;
       line-height: 1;
-      color: var(--text-inverse);
+      color: #ffffff !important;
+
+      @media (max-width: 640px) {
+        font-size: 28px;
+      }
     }
 
     .billing-cycle-tag {
       font-size: 13.5px;
-      color: rgba(255, 255, 255, 0.7);
+      color: rgba(255, 255, 255, 0.75) !important;
       font-weight: 500;
       margin-left: 2px;
     }
@@ -324,7 +376,7 @@
     justify-content: space-between;
     padding: 12px 16px;
     background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: var(--r-lg);
     backdrop-filter: blur(4px);
 
@@ -346,11 +398,11 @@
 
       .item-icon {
         font-size: 18px;
-        color: rgba(255, 255, 255, 0.6);
+        color: rgba(255, 255, 255, 0.65) !important;
       }
 
       .item-icon-amber {
-        color: var(--brand-amber);
+        color: #fbbf24 !important;
       }
 
       .item-text {
@@ -359,20 +411,20 @@
 
         .item-label {
           font-size: 10.5px;
-          color: rgba(255, 255, 255, 0.6);
+          color: rgba(255, 255, 255, 0.65) !important;
           font-weight: 600;
           text-transform: uppercase;
-          letter-spacing: 0.04em;
+          letter-spacing: 0.05em;
         }
 
         .item-val {
-          font-size: 12.5px;
+          font-size: 13px;
           font-weight: 700;
-          color: var(--text-inverse);
+          color: #ffffff !important;
         }
 
         .item-val-amber {
-          color: var(--brand-amber-light);
+          color: #fbbf24 !important;
         }
       }
     }
@@ -380,18 +432,52 @@
     .validity-divider {
       width: 1px;
       height: 28px;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
+    }
+  }
+
+  .sub-days-row {
+    display: flex;
+    align-items: center;
+  }
+
+  .sub-days-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: var(--r-full);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f4f4f5;
+    font-size: 11.5px;
+    font-weight: 600;
+
+    .material-symbols-outlined {
+      font-size: 14px;
+      color: #fbbf24;
+    }
+
+    &.days-critical {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+
+      .material-symbols-outlined {
+        color: #fca5a5;
+      }
     }
   }
 
   .sub-features-preview {
     border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding-top: 12px;
 
     .features-header-label {
       font-size: 10.5px;
       font-weight: 800;
       letter-spacing: 0.06em;
-      color: rgba(255, 255, 255, 0.6);
+      color: rgba(255, 255, 255, 0.65) !important;
       display: block;
       margin-bottom: 8px;
     }
@@ -405,24 +491,68 @@
     .feature-tag {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       padding: 4px 10px;
       font-size: 11.5px;
       font-weight: 600;
       border-radius: var(--r-full);
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: var(--text-inverse);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff !important;
       transition: all 0.15s ease;
 
       .tag-check {
         font-size: 13px;
-        color: var(--success);
+        color: #34d399;
       }
 
       &:hover {
-        background: rgba(255, 255, 255, 0.14);
-        border-color: rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.16);
+        border-color: rgba(255, 255, 255, 0.3);
+      }
+    }
+  }
+
+  .sub-card-footer {
+    margin-top: auto;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .sub-plan-helper-text {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.82) !important;
+    }
+
+    .sub-plan-upgrade-btn {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #09090b !important;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: var(--r-md);
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+      transition: all 0.2s ease;
+      text-decoration: none;
+
+      .material-symbols-outlined {
+        font-size: 15px;
+      }
+
+      &:hover {
+        background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+        color: #000000 !important;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(217, 119, 6, 0.5);
       }
     }
   }
@@ -430,49 +560,174 @@
 
 /* Dark mode adjustment for plan card */
 [data-theme="dark"] .sub-plan-card {
-  background: linear-gradient(135deg, var(--brand-navy) 0%, var(--surface-raised) 100%);
-  border-color: var(--brand-amber-border);
-  box-shadow: var(--shadow-xl);
+  background: linear-gradient(145deg, #09090b 0%, #131722 50%, #0c0f17 100%);
+  border-color: rgba(245, 158, 11, 0.3);
+  box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.7);
 }
 
-/* Resource Quotas Card */
+/* ── 2. Resource Quotas & Allocation Card ── */
 .sub-limits-card {
-  padding: 26px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 28px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+  box-sizing: border-box;
+  height: 100%;
 
-  .header-icon-box {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--r-md);
-    background: var(--brand-amber-subtle);
-    border: 1px solid var(--brand-amber-border);
-    color: var(--brand-amber);
+  @media (max-width: 640px) {
+    padding: 20px 16px;
+    gap: 14px;
+    border-radius: var(--r-lg);
+  }
+
+  .card-header-clean {
+    margin-bottom: 0;
+    min-height: 28px;
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+      margin: 0;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 2px 0 0 0;
+    }
+
+    .header-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--r-md);
+      background: var(--brand-amber-subtle);
+      border: 1px solid var(--brand-amber-border);
+      color: var(--brand-amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      .material-symbols-outlined {
+        font-size: 20px;
+      }
+    }
+  }
+
+  .sub-card-footer {
+    margin-top: auto;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
     display: flex;
     align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    flex-wrap: wrap;
+    gap: 8px;
 
-    .material-symbols-outlined {
-      font-size: 20px;
+    .quota-tier-link {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-amber);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      transition: color 0.15s ease;
+
+      &:hover {
+        color: var(--brand-amber-hover);
+        text-decoration: underline;
+      }
     }
   }
 }
 
+.quota-badge-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--r-full);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success-text);
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  .badge-dot-pulse {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    animation: liveDotPulse 2s infinite;
+  }
+}
+
+@keyframes liveDotPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
 .quota-progress-block {
-  padding: 14px 16px;
+  padding: 13px 16px;
   background: var(--surface-hover);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   transition: all 0.2s ease;
 
   &:hover {
-    border-color: var(--border-subtle);
-    box-shadow: var(--shadow-sm);
+    border-color: var(--border-hover);
+    background: var(--surface-active);
+  }
+
+  .quota-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .quota-info-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+
+    .quota-title {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .quota-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
   }
 
   .quota-icon-wrap {
@@ -491,39 +746,72 @@
     &.quota-icon-blue {
       background: var(--info-bg);
       color: var(--info);
+      border: 1px solid var(--info-border);
     }
 
     &.quota-icon-emerald {
       background: var(--success-bg);
       color: var(--success);
+      border: 1px solid var(--success-border);
     }
 
     &.quota-icon-cyan {
-      background: var(--info-bg);
-      color: var(--info);
+      background: rgba(6, 182, 212, 0.12);
+      color: #06b6d4;
+      border: 1px solid rgba(6, 182, 212, 0.25);
+    }
+  }
+
+  .quota-stat-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+
+    .quota-fraction {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+
+      strong {
+        font-weight: 800;
+        color: var(--text-primary);
+      }
+
+      &.text-danger {
+        color: var(--danger);
+        strong {
+          color: var(--danger);
+        }
+      }
     }
   }
 
   .quota-percent-pill {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 800;
     padding: 2px 7px;
     border-radius: var(--r-full);
     background: var(--bg-subtle);
-    color: var(--text-secondary);
-    margin-left: 6px;
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+    min-width: 38px;
 
     &.pill-warn {
       background: var(--warning-bg);
       color: var(--warning-text);
-      border: 1px solid var(--warning-border);
+      border-color: var(--warning-border);
     }
 
     &.pill-danger {
       background: var(--danger-bg);
       color: var(--danger-text);
-      border: 1px solid var(--danger-border);
+      border-color: var(--danger-border);
     }
   }
 
@@ -533,16 +821,44 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    min-height: 18px;
+
+    .text-danger {
+      color: var(--danger);
+      font-weight: 600;
+    }
   }
 }
 
-/* Invoices & Receipts Card */
+/* ── 3. Billing Invoices & Lifecycle History Card ── */
 .invoices-card {
-  padding: 26px;
+  padding: 28px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+
+  @media (max-width: 640px) {
+    padding: 18px 14px;
+    border-radius: var(--r-lg);
+  }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+
+  .card-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 2px 0 0 0;
+  }
 
   .header-icon-box {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
     border-radius: var(--r-md);
     background: var(--info-bg);
     border: 1px solid var(--info-border);
@@ -592,6 +908,18 @@
   background: var(--bg-subtle);
   border: 1px solid var(--border);
   color: var(--text-secondary);
+}
+
+.badge-subtle {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .empty-invoices-box {

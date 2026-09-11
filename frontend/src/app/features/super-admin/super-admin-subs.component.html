@@ -66,6 +66,10 @@
         <span class="tab-label">Feature Registry</span>
         <span class="tab-counter-badge">{{ registeredFeatures().length }}</span>
       </button>
+      <button class="tab-btn" [class.active]="activeTab() === 'payments'" (click)="setPaymentsTab()">
+        <span class="tab-label">Razorpay Transactions</span>
+        <span class="tab-counter-badge">{{ payments().length }}</span>
+      </button>
     </div>
 
     <div class="tab-actions-right">
@@ -382,6 +386,14 @@
                 <span>Edit Limits</span>
               </button>
               <button 
+                type="button" 
+                class="btn btn-secondary btn-icon-only" 
+                (click)="syncPlanRazorpay(p)" 
+                [disabled]="actionLoading()" 
+                title="Sync Plan with Razorpay">
+                <span class="material-symbols-outlined">sync</span>
+              </button>
+              <button 
                 class="btn btn-secondary btn-icon-only btn-delete-plan" 
                 (click)="confirmDeletePlan(p)" 
                 title="Delete Subscription Plan">
@@ -475,6 +487,99 @@
           icon="widgets"
           title="No platform features registered"
           subtitle="Click Register New Feature to define your first subscription-controlled module.">
+        </ss-empty>
+      }
+    </div>
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- TAB 4: RAZORPAY TRANSACTIONS & AUDIT LEDGER                               -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'payments') {
+    <div class="payments-ledger-container">
+      <div class="registry-header-card mb-4 ss-card p-4">
+        <div class="d-flex align-center justify-between flex-wrap gap-3">
+          <div>
+            <h3 class="fw-800 text-lg mb-1">Razorpay Payment Transactions & Audit Ledger</h3>
+            <p class="text-xs text-muted mb-0">Live transaction history of all customer payments, orders, and recurring subscription charges processed via Razorpay.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" (click)="loadPayments()" [disabled]="paymentsLoading()">
+            <span class="material-symbols-outlined" [class.spin-icon]="paymentsLoading()">refresh</span>
+            <span>Refresh Transactions</span>
+          </button>
+        </div>
+      </div>
+
+      @if (paymentsLoading()) {
+        <div class="p-4 ss-card">
+          <ss-skeleton height="40px" width="100%" class="mb-3"></ss-skeleton>
+          <ss-skeleton height="40px" width="100%" class="mb-3"></ss-skeleton>
+          <ss-skeleton height="40px" width="100%"></ss-skeleton>
+        </div>
+      } @else if (payments().length > 0) {
+        <div class="table-responsive-wrapper ss-card">
+          <table class="ss-table">
+            <thead>
+              <tr>
+                <th>TRANSACTION ID</th>
+                <th>ORGANIZATION</th>
+                <th>PLAN & CYCLE</th>
+                <th>AMOUNT</th>
+                <th>STATUS</th>
+                <th>GATEWAY REFS</th>
+                <th>DATE</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of payments(); track p.id) {
+                <tr>
+                  <td>
+                    <div class="d-flex align-center gap-2">
+                      <span class="material-symbols-outlined text-brand fs-18">receipt_long</span>
+                      <code class="fw-700 text-xs">#TXN-{{ p.id }}</code>
+                    </div>
+                  </td>
+                  <td>
+                    <strong class="text-primary">{{ p.orgName || 'Org #' + p.orgId }}</strong>
+                  </td>
+                  <td>
+                    <span class="fw-600">{{ p.planDisplayName || p.planName }}</span>
+                    <span class="badge badge-subtle ms-2">{{ p.billingCycle }}</span>
+                  </td>
+                  <td>
+                    <strong class="text-success">{{ p.amount | inrFormat }}</strong>
+                  </td>
+                  <td>
+                    <span class="badge" [ngClass]="p.status === 'SUCCESS' ? 'badge-success' : p.status === 'PENDING' ? 'badge-warning' : 'badge-danger'">
+                      {{ p.status }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="d-flex flex-column gap-1 text-xs font-mono">
+                      @if (p.razorpayOrderId) {
+                        <span title="Order ID"><span class="text-muted">Ord:</span> {{ p.razorpayOrderId }}</span>
+                      }
+                      @if (p.razorpayPaymentId) {
+                        <span title="Payment ID"><span class="text-muted">Pay:</span> {{ p.razorpayPaymentId }}</span>
+                      }
+                      @if (p.razorpaySubscriptionId) {
+                        <span title="Subscription ID"><span class="text-muted">Sub:</span> {{ p.razorpaySubscriptionId }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    <span class="text-xs text-muted">{{ (p.paidAt || p.createdAt) | ssDate }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <ss-empty
+          icon="payments"
+          title="No payment records found"
+          subtitle="Customer payments and subscription charges processed through Razorpay will appear here.">
         </ss-empty>
       }
     </div>

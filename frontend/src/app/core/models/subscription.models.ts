@@ -239,3 +239,73 @@ export interface UpdateSubscriptionFeatureDto {
   category: string;
   isActive: boolean;
 }
+
+// ── Razorpay Subscription & Payment DTOs ──────────────
+
+export interface CreateCheckoutSessionDto {
+  planId: number;
+  billingCycle: 'MONTHLY' | 'YEARLY';
+  confirmDowngrade?: boolean;
+}
+
+export interface RazorpayPrefillDto {
+  name?: string;
+  email?: string;
+  contact?: string;
+}
+
+export interface CheckoutSessionResponseDto {
+  keyId: string;
+  subscriptionId?: string;
+  orderId?: string;
+  planId: number;
+  planName: string;
+  planDisplayName: string;
+  amount: number;
+  amountSubunits: number;
+  currency: string;
+  billingCycle: 'MONTHLY' | 'YEARLY';
+  companyName: string;
+  prefill: RazorpayPrefillDto;
+  notes: Record<string, string>;
+  isFreeTrial: boolean;
+}
+
+export interface VerifyPaymentDto {
+  planId: number;
+  billingCycle: 'MONTHLY' | 'YEARLY';
+  razorpayPaymentId: string;
+  razorpaySubscriptionId?: string;
+  razorpayOrderId?: string;
+  razorpaySignature: string;
+}
+
+export interface SubscriptionPaymentDto {
+  id: number;
+  orgId: number;
+  orgName?: string;
+  subscriptionId?: number;
+  planId: number;
+  planName?: string;
+  planDisplayName?: string;
+  billingCycle: string;
+  amount: number;
+  currency: string;
+  status: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  razorpaySubscriptionId?: string;
+  paymentMethod?: string;
+  failureReason?: string;
+  paidAt?: string;
+  createdAt: string;
+}
+
+export interface SyncPlanRazorpayDto {
+  planId: number;
+  planName: string;
+  razorpayPlanIdMonthly?: string;
+  razorpayPlanIdYearly?: string;
+  message: string;
+}
+

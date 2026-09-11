@@ -22,6 +22,11 @@ import {
   SubscriptionFeatureDto,
   CreateSubscriptionFeatureDto,
   UpdateSubscriptionFeatureDto,
+  CreateCheckoutSessionDto,
+  CheckoutSessionResponseDto,
+  VerifyPaymentDto,
+  SubscriptionPaymentDto,
+  SyncPlanRazorpayDto,
 } from '../../models/subscription.models';
 import { AuthService } from '../auth.service';
 
@@ -346,6 +351,57 @@ export class SubscriptionService {
     return this.getMyUsage().pipe(
       map(() => true),
       catchError(() => of(false))
+    );
+  }
+
+  // ── Razorpay Integration ──────────────────────────────────────
+
+  loadRazorpayScript(): Promise<boolean> {
+    return new Promise((resolve) => {
+      if (typeof window !== 'undefined' && (window as any).Razorpay) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  }
+
+  createCheckoutSession(dto: CreateCheckoutSessionDto): Observable<CheckoutSessionResponseDto> {
+    return this.http.post<ApiResponse<CheckoutSessionResponseDto>>(`${BASE}/subscriptions/checkout`, dto).pipe(
+      map((res: any) => (res && res.data !== undefined ? res.data : res))
+    );
+  }
+
+  verifyPayment(dto: VerifyPaymentDto): Observable<SubscriptionResponseDto> {
+    return this.http.post<ApiResponse<SubscriptionResponseDto>>(`${BASE}/subscriptions/verify-payment`, dto).pipe(
+      map((res: any) => (res && res.data !== undefined ? res.data : res)),
+      tap(() => {
+        // Automatically refresh usage and active features on successful payment verification
+        this.getMyUsage(true).subscribe({ error: () => {} });
+      })
+    );
+  }
+
+  getMyPayments(): Observable<SubscriptionPaymentDto[]> {
+    return this.http.get<ApiResponse<SubscriptionPaymentDto[]>>(`${BASE}/subscriptions/payments/mine`).pipe(
+      map((res: any) => (res && res.data !== undefined ? res.data : res))
+    );
+  }
+
+  getAllPayments(): Observable<SubscriptionPaymentDto[]> {
+    return this.http.get<ApiResponse<SubscriptionPaymentDto[]>>(`${BASE}/subscriptions/payments/all`).pipe(
+      map((res: any) => (res && res.data !== undefined ? res.data : res))
+    );
+  }
+
+  syncPlanRazorpay(planId: number): Observable<SyncPlanRazorpayDto> {
+    return this.http.post<ApiResponse<SyncPlanRazorpayDto>>(`${BASE}/subscriptions/plans/${planId}/sync-razorpay`, {}).pipe(
+      map((res: any) => (res && res.data !== undefined ? res.data : res))
     );
   }
 }

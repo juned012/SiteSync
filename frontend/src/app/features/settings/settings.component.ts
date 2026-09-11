@@ -104,6 +104,15 @@ export class SettingsComponent implements OnInit {
     return u?.maxStorageFormatted || formatStorage(u?.maxStorageMB || 500);
   });
 
+  storageRemainingFormatted = computed(() => {
+    const u = this.usageData();
+    if (u?.remainingStorageFormatted) return u.remainingStorageFormatted;
+    const maxBytes = (u?.maxStorageMB || 500) * 1024 * 1024;
+    const usedBytes = u?.currentStorageBytes || 0;
+    const remBytes = Math.max(0, maxBytes - usedBytes);
+    return formatBytesToStorage(remBytes);
+  });
+
   parsedFeatures = computed<string[]>(() => {
     const u = this.usageData();
     const raw = u?.features || this.subData()?.planFeatures;

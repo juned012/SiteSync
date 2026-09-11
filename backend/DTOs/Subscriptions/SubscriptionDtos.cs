@@ -46,6 +46,9 @@ public class SubscriptionPlanResponseDto
     public decimal PriceMonthly { get; set; }
     public decimal PriceYearly { get; set; }
     public string BillingCycle { get; set; } = string.Empty;
+    public string Currency { get; set; } = "INR";
+    public string? RazorpayPlanIdMonthly { get; set; }
+    public string? RazorpayPlanIdYearly { get; set; }
     public bool IsActive { get; set; }
     public int TrialDays { get; set; }
     public int SubscriberCount { get; set; }
@@ -136,6 +139,9 @@ public class SubscriptionResponseDto
     public bool HasUsedTrial { get; set; }
     public bool IsTrialEligible { get; set; }
     public string BillingCycle { get; set; } = "MONTHLY";
+    public string? RazorpaySubscriptionId { get; set; }
+    public string? RazorpayCustomerId { get; set; }
+    public DateTime? NextBillingDate { get; set; }
     public DateTime CreatedAt { get; set; }
 
     // Current usage (for Admin view)

@@ -27,6 +27,7 @@ import {
   SubscriptionFeatureDto,
   CreateSubscriptionFeatureDto,
   UpdateSubscriptionFeatureDto,
+  SubscriptionPaymentDto,
 } from "../../core/models/domain.models";
 import {
   BadgeComponent,
@@ -69,15 +70,17 @@ export class SuperAdminSubsComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   // ── Tab & State ─────────────────────────────────────
-  activeTab = signal<"subscribers" | "plans" | "features">("subscribers");
+  activeTab = signal<"subscribers" | "plans" | "features" | "payments">("subscribers");
   loading = signal(true);
   subscribersLoading = signal(true);
   featuresLoading = signal(false);
+  paymentsLoading = signal(false);
   actionLoading = signal(false);
 
   plans = signal<SubscriptionPlanResponseDto[]>([]);
   subscribers = signal<SubscriptionDetailDto[]>([]);
   registeredFeatures = signal<SubscriptionFeatureDto[]>([]);
+  payments = signal<SubscriptionPaymentDto[]>([]);
   selectedPlanFeatures = signal<string[]>([]);
   analytics = signal<PlatformAnalyticsDto | null>(null);
 
@@ -294,6 +297,42 @@ export class SuperAdminSubsComponent implements OnInit {
         this.toast.error(err?.error?.message || "Failed to load platform features.");
         this.featuresLoading.set(false);
       },
+    });
+  }
+
+  setPaymentsTab() {
+    this.activeTab.set('payments');
+    if (this.payments().length === 0) {
+      this.loadPayments();
+    }
+  }
+
+  loadPayments() {
+    this.paymentsLoading.set(true);
+    this.subSvc.getAllPayments().subscribe({
+      next: (data) => {
+        this.payments.set(data || []);
+        this.paymentsLoading.set(false);
+      },
+      error: (err: any) => {
+        this.toast.error(err?.error?.message || "Failed to load payment records.");
+        this.paymentsLoading.set(false);
+      }
+    });
+  }
+
+  syncPlanRazorpay(plan: SubscriptionPlanResponseDto) {
+    this.actionLoading.set(true);
+    this.subSvc.syncPlanRazorpay(plan.id).subscribe({
+      next: (res) => {
+        this.actionLoading.set(false);
+        this.toast.success(`Plan '${plan.displayName}' synced with Razorpay! (Monthly: ${res.razorpayPlanIdMonthly || 'N/A'}, Yearly: ${res.razorpayPlanIdYearly || 'N/A'})`);
+        this.loadPlans();
+      },
+      error: (err: any) => {
+        this.actionLoading.set(false);
+        this.toast.error(err?.error?.message || "Failed to synchronize plan with Razorpay.");
+      }
     });
   }
 

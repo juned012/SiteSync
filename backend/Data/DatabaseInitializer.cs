@@ -302,6 +302,74 @@ public static class DatabaseInitializer
                 appConn.Execute("CREATE INDEX IF NOT EXISTS IX_BillingInvoices_SubscriptionId ON BillingInvoices(SubscriptionId);");
                 appConn.Execute("CREATE UNIQUE INDEX IF NOT EXISTS UQ_BillingInvoices_InvoiceNumber ON BillingInvoices(InvoiceNumber) WHERE InvoiceNumber IS NOT NULL;");
 
+                // ── Razorpay Payment & Subscription Schema Migration ───────────
+                appConn.Execute(@"
+                    -- SubscriptionPlans Razorpay mappings
+                    ALTER TABLE SubscriptionPlans ADD COLUMN IF NOT EXISTS RazorpayPlanIdMonthly VARCHAR(100) NULL;
+                    ALTER TABLE SubscriptionPlans ADD COLUMN IF NOT EXISTS RazorpayPlanIdYearly VARCHAR(100) NULL;
+                    ALTER TABLE SubscriptionPlans ADD COLUMN IF NOT EXISTS Currency VARCHAR(10) NOT NULL DEFAULT 'INR';
+
+                    -- Subscriptions Razorpay mappings
+                    ALTER TABLE Subscriptions ADD COLUMN IF NOT EXISTS RazorpaySubscriptionId VARCHAR(100) NULL;
+                    ALTER TABLE Subscriptions ADD COLUMN IF NOT EXISTS RazorpayCustomerId VARCHAR(100) NULL;
+                    ALTER TABLE Subscriptions ADD COLUMN IF NOT EXISTS BillingCycle VARCHAR(20) NOT NULL DEFAULT 'MONTHLY';
+                    ALTER TABLE Subscriptions ADD COLUMN IF NOT EXISTS NextBillingDate TIMESTAMPTZ NULL;
+                    CREATE INDEX IF NOT EXISTS IX_Subscriptions_RazorpaySubscriptionId ON Subscriptions(RazorpaySubscriptionId) WHERE RazorpaySubscriptionId IS NOT NULL;
+
+                    -- Update status check to include PAYMENT_FAILED
+                    ALTER TABLE Subscriptions DROP CONSTRAINT IF EXISTS subscriptions_status_check;
+                    ALTER TABLE Subscriptions ADD CONSTRAINT subscriptions_status_check
+                        CHECK (Status IN ('ACTIVE','EXPIRED','CANCELLED','TRIAL','SUSPENDED','PAYMENT_FAILED'));
+
+                    -- BillingInvoices Razorpay fields
+                    ALTER TABLE BillingInvoices ADD COLUMN IF NOT EXISTS RazorpayPaymentId VARCHAR(100) NULL;
+                    ALTER TABLE BillingInvoices ADD COLUMN IF NOT EXISTS RazorpaySubscriptionId VARCHAR(100) NULL;
+                    ALTER TABLE BillingInvoices ADD COLUMN IF NOT EXISTS RazorpayOrderId VARCHAR(100) NULL;
+                    CREATE INDEX IF NOT EXISTS IX_BillingInvoices_RazorpayPaymentId ON BillingInvoices(RazorpayPaymentId) WHERE RazorpayPaymentId IS NOT NULL;
+
+                    -- SubscriptionPayments ledger
+                    CREATE TABLE IF NOT EXISTS SubscriptionPayments (
+                        Id                      SERIAL PRIMARY KEY,
+                        OrgId                   INT            NOT NULL REFERENCES Organizations(Id) ON DELETE CASCADE,
+                        SubscriptionId          INT            NULL REFERENCES Subscriptions(Id) ON DELETE SET NULL,
+                        PlanId                  INT            NOT NULL REFERENCES SubscriptionPlans(Id),
+                        BillingCycle            VARCHAR(20)    NOT NULL DEFAULT 'MONTHLY',
+                        Amount                  DECIMAL(12,2)  NOT NULL DEFAULT 0,
+                        Currency                VARCHAR(10)    NOT NULL DEFAULT 'INR',
+                        Status                  VARCHAR(50)    NOT NULL DEFAULT 'PENDING'
+                                                    CHECK (Status IN ('PENDING','SUCCESS','FAILED')),
+                        RazorpayOrderId         VARCHAR(100)   NULL,
+                        RazorpayPaymentId       VARCHAR(100)   NULL,
+                        RazorpaySubscriptionId  VARCHAR(100)   NULL,
+                        RazorpaySignature       VARCHAR(255)   NULL,
+                        PaymentMethod           VARCHAR(50)    NULL,
+                        FailureReason           TEXT           NULL,
+                        Metadata                TEXT           NULL,
+                        PaidAt                  TIMESTAMPTZ    NULL,
+                        CreatedAt               TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        UpdatedAt               TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    );
+                    CREATE INDEX IF NOT EXISTS IX_SubscriptionPayments_OrgId ON SubscriptionPayments(OrgId);
+                    CREATE INDEX IF NOT EXISTS IX_SubscriptionPayments_RazorpayPaymentId ON SubscriptionPayments(RazorpayPaymentId) WHERE RazorpayPaymentId IS NOT NULL;
+                    CREATE INDEX IF NOT EXISTS IX_SubscriptionPayments_RazorpaySubscriptionId ON SubscriptionPayments(RazorpaySubscriptionId) WHERE RazorpaySubscriptionId IS NOT NULL;
+
+                    -- RazorpayWebhookEvents idempotency ledger
+                    CREATE TABLE IF NOT EXISTS RazorpayWebhookEvents (
+                        Id                      SERIAL PRIMARY KEY,
+                        EventId                 VARCHAR(100)   NOT NULL UNIQUE,
+                        EventType               VARCHAR(100)   NOT NULL,
+                        RazorpayEntityId        VARCHAR(100)   NULL,
+                        ProcessingStatus        VARCHAR(50)    NOT NULL DEFAULT 'RECEIVED'
+                                                    CHECK (ProcessingStatus IN ('RECEIVED','PROCESSED','IGNORED','FAILED')),
+                        ErrorMessage            TEXT           NULL,
+                        Payload                 TEXT           NOT NULL,
+                        ReceivedAt              TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        ProcessedAt             TIMESTAMPTZ    NULL
+                    );
+                    CREATE UNIQUE INDEX IF NOT EXISTS UQ_RazorpayWebhookEvents_EventId ON RazorpayWebhookEvents(EventId);
+                    CREATE INDEX IF NOT EXISTS IX_RazorpayWebhookEvents_EventType ON RazorpayWebhookEvents(EventType);
+                ");
+
                 // Create SubscriptionFeatures table
                 appConn.Execute(@"
                     CREATE TABLE IF NOT EXISTS SubscriptionFeatures (

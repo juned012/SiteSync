@@ -53,4 +53,24 @@ public interface ISubscriptionRepository
     Task<(bool Allowed, Guid? ReservationId, long CurrentBytes, long MaxBytes, string Message)> EnforceAndReserveStorageQuotaAsync(int orgId, long additionalBytes, TimeSpan? duration = null);
     Task ReleaseStorageReservationAsync(Guid reservationId);
     Task PurgeExpiredReservationsAsync(int? orgId = null);
+
+    // ── Razorpay Integration Mappings ──────────────────────
+    Task<bool> UpdatePlanRazorpayIdsAsync(int planId, string? monthlyPlanId, string? yearlyPlanId);
+    Task<bool> UpdateSubscriptionRazorpayDetailsAsync(int subscriptionId, string razorpaySubscriptionId, string? customerId, string? billingCycle, DateTime? nextBillingDate);
+    Task<Subscription?> GetSubscriptionByRazorpayIdAsync(string razorpaySubscriptionId);
+
+    // ── Razorpay Payment Transactions ──────────────────────
+    Task<int> CreateSubscriptionPaymentAsync(SubscriptionPayment payment);
+    Task<bool> UpdateSubscriptionPaymentStatusAsync(int id, string status, string? paymentId, string? method, string? failureReason, DateTime? paidAt);
+    Task<SubscriptionPayment?> GetSubscriptionPaymentByIdAsync(int id);
+    Task<SubscriptionPayment?> GetSubscriptionPaymentByRazorpayPaymentIdAsync(string razorpayPaymentId);
+    Task<SubscriptionPayment?> GetSubscriptionPaymentByRazorpayOrderIdAsync(string razorpayOrderId);
+    Task<IEnumerable<SubscriptionPayment>> GetSubscriptionPaymentsByOrgAsync(int orgId);
+    Task<IEnumerable<SubscriptionPayment>> GetAllSubscriptionPaymentsAsync();
+
+    // ── Razorpay Webhook Idempotency Ledger ────────────────
+    Task<RazorpayWebhookEvent?> GetWebhookEventByEventIdAsync(string eventId);
+    Task<int> CreateWebhookEventAsync(RazorpayWebhookEvent webhookEvent);
+    Task<bool> UpdateWebhookEventStatusAsync(string eventId, string status, string? errorMessage);
 }
+
