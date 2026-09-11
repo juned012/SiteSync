@@ -240,12 +240,22 @@ export class EmployeesComponent implements OnInit {
     this.loadUsers();
   }
 
+  private searchTimer?: any;
+
   onSearch(term: string) {
     this.searchTerm.set(term);
-    this.loadUsers();
+    clearTimeout(this.searchTimer);
+    if (!term) {
+      this.loadUsers();
+      return;
+    }
+    this.searchTimer = setTimeout(() => {
+      this.loadUsers();
+    }, 280);
   }
 
   clearSearch() {
+    clearTimeout(this.searchTimer);
     this.searchTerm.set("");
     this.loadUsers();
   }

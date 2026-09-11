@@ -27,9 +27,17 @@ public class DailyReportRepository : IDailyReportRepository
     {
         using var conn = _db.Create();
         var sql = BaseSelect + " WHERE dr.OrgId = @OrgId" + BuildWhere(filter) + " ORDER BY dr.ReportDate DESC";
-        var offset = (filter.Page - 1) * filter.PageSize;
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
-        return await conn.QueryAsync<DailyReport>(sql, new { OrgId = orgId, filter.ProjectId, filter.StartDate, filter.EndDate, filter.SubmittedBy });
+        var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
+        sql += " LIMIT @PageSize OFFSET @Offset";
+        return await conn.QueryAsync<DailyReport>(sql, new { 
+            OrgId = orgId, 
+            filter.ProjectId, 
+            filter.StartDate, 
+            filter.EndDate, 
+            filter.SubmittedBy,
+            PageSize = filter.PageSize,
+            Offset = offset
+        });
     }
 
     public async Task<int> GetCountAsync(int orgId, DailyReportFilterDto filter)

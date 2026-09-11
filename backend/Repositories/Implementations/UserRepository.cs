@@ -288,8 +288,7 @@ public class UserRepository : IUserRepository
 
         if (paginated)
         {
-            var offset = (f.Page - 1) * f.PageSize;
-            sql += $" LIMIT {f.PageSize} OFFSET {offset}";
+            sql += " LIMIT @PageSize OFFSET @Offset";
         }
 
         return sql;

@@ -119,13 +119,20 @@ export class NotificationsComponent implements OnInit {
   });
 
   ngOnInit() {
-    this.loadProjects();
+    if (!this.auth.isSuperAdmin()) {
+      this.loadProjects();
+    }
     this.loadAllData();
   }
 
   loadProjects() {
+    if (this.auth.isSuperAdmin()) {
+      this.projects.set([]);
+      return;
+    }
     this.projectSvc.getAll({ pageSize: 100 }).subscribe({
       next: (res) => this.projects.set(res.data || []),
+      error: () => this.projects.set([]),
     });
   }
 

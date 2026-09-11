@@ -176,9 +176,18 @@ export class ExpensesComponent implements OnInit {
     this.loadExpenses();
   }
 
+  private searchTimer?: any;
+
   onSearch(term: string) {
     this.searchTerm.set(term);
-    this.loadExpenses();
+    clearTimeout(this.searchTimer);
+    if (!term) {
+      this.loadExpenses();
+      return;
+    }
+    this.searchTimer = setTimeout(() => {
+      this.loadExpenses();
+    }, 280);
   }
 
   openCreateModal() {

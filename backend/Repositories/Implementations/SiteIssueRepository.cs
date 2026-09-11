@@ -28,9 +28,16 @@ public class SiteIssueRepository : ISiteIssueRepository
     {
         using var conn = _db.Create();
         var sql = BaseSelect + " WHERE si.OrgId = @OrgId" + BuildWhere(filter) + " ORDER BY si.CreatedAt DESC";
-        var offset = (filter.Page - 1) * filter.PageSize;
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
-        return await conn.QueryAsync<SiteIssue>(sql, new { OrgId = orgId, filter.ProjectId, filter.Status, filter.Priority });
+        var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
+        sql += " LIMIT @PageSize OFFSET @Offset";
+        return await conn.QueryAsync<SiteIssue>(sql, new { 
+            OrgId = orgId, 
+            filter.ProjectId, 
+            filter.Status, 
+            filter.Priority,
+            PageSize = filter.PageSize,
+            Offset = offset
+        });
     }
 
     public async Task<int> GetCountAsync(int orgId, IssueFilterDto filter)

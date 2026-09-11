@@ -20,10 +20,24 @@ export class NotificationService {
   private _changed$ = new Subject<void>();
   readonly changed$ = this._changed$.asObservable();
 
-  refreshUnreadCount(): void {
+  private lastUnreadRefresh = 0;
+  private unreadRefreshInFlight = false;
+
+  refreshUnreadCount(force = false): void {
+    const now = Date.now();
+    if (!force && (this.unreadRefreshInFlight || now - this.lastUnreadRefresh < 10000)) {
+      return;
+    }
+    this.unreadRefreshInFlight = true;
+    this.lastUnreadRefresh = now;
     this.getUnreadCount().subscribe({
-      next: (count) => this._unreadCount.set(count || 0),
-      error: () => {},
+      next: (count) => {
+        this._unreadCount.set(count || 0);
+        this.unreadRefreshInFlight = false;
+      },
+      error: () => {
+        this.unreadRefreshInFlight = false;
+      },
     });
   }
 

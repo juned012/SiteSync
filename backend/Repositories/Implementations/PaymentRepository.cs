@@ -28,9 +28,18 @@ public class PaymentRepository : IPaymentRepository
     {
         using var conn = _db.Create();
         var sql = BaseSelect + " WHERE py.OrgId = @OrgId" + BuildWhere(filter) + " ORDER BY py.PaymentDate DESC";
-        var offset = (filter.Page - 1) * filter.PageSize;
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
-        return await conn.QueryAsync<Payment>(sql, new { OrgId = orgId, filter.UserId, filter.ProjectId, filter.PaymentType, filter.StartDate, filter.EndDate });
+        var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
+        sql += " LIMIT @PageSize OFFSET @Offset";
+        return await conn.QueryAsync<Payment>(sql, new { 
+            OrgId = orgId, 
+            filter.UserId, 
+            filter.ProjectId, 
+            filter.PaymentType, 
+            filter.StartDate, 
+            filter.EndDate,
+            PageSize = filter.PageSize,
+            Offset = offset
+        });
     }
 
     public async Task<int> GetCountAsync(int orgId, PaymentFilterDto filter)

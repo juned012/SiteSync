@@ -20,10 +20,9 @@ public class MaterialRepository : IMaterialRepository
     public async Task<IEnumerable<Material>> GetByFilterAsync(int orgId, MaterialFilterDto filter)
     {
         using var conn = _db.Create();
-        var sql = "SELECT * FROM Materials WHERE OrgId = @OrgId" + BuildWhere(filter) + " ORDER BY Name";
         var offset = (filter.Page - 1) * filter.PageSize;
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
-        return await conn.QueryAsync<Material>(sql, new { OrgId = orgId, filter.Category, filter.IsActive, filter.Search });
+        var sql = "SELECT * FROM Materials WHERE OrgId = @OrgId" + BuildWhere(filter) + " ORDER BY Name LIMIT @PageSize OFFSET @Offset";
+        return await conn.QueryAsync<Material>(sql, new { OrgId = orgId, filter.Category, filter.IsActive, filter.Search, PageSize = filter.PageSize, Offset = offset });
     }
 
     public async Task<int> GetCountAsync(int orgId, MaterialFilterDto filter)
@@ -178,9 +177,15 @@ public class MaterialRequestRepository : IMaterialRequestRepository
         if (filter.ProjectId.HasValue) sql += " AND mr.ProjectId = @ProjectId";
         if (!string.IsNullOrEmpty(filter.Status)) sql += " AND mr.Status = @Status";
         sql += " ORDER BY mr.CreatedAt DESC";
-        var offset = (filter.Page - 1) * filter.PageSize;
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
-        return await conn.QueryAsync<MaterialRequest>(sql, new { OrgId = orgId, filter.ProjectId, filter.Status });
+        var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
+        sql += " LIMIT @PageSize OFFSET @Offset";
+        return await conn.QueryAsync<MaterialRequest>(sql, new { 
+            OrgId = orgId, 
+            filter.ProjectId, 
+            filter.Status,
+            PageSize = filter.PageSize,
+            Offset = offset
+        });
     }
 
     public async Task<int> GetCountAsync(int orgId, MaterialRequestFilterDto filter)

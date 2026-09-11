@@ -204,9 +204,18 @@ export class MaterialsComponent implements OnInit {
     this.loadMaterials();
   }
 
+  private searchTimer?: any;
+
   onSearch(term: string) {
     this.searchTerm.set(term);
-    this.loadMaterials();
+    clearTimeout(this.searchTimer);
+    if (!term) {
+      this.loadMaterials();
+      return;
+    }
+    this.searchTimer = setTimeout(() => {
+      this.loadMaterials();
+    }, 280);
   }
 
   generateRandomMaterialCode(): string {

@@ -98,12 +98,12 @@
               <span class="material-symbols-outlined col-icon" [style.color]="col.color">{{ col.icon }}</span>
               <span class="column-title">{{ col.title }}</span>
             </div>
-            <span class="column-count">{{ getTasksByStatus(col.key).length }}</span>
+            <span class="column-count">{{ (tasksByStatus()[col.key] || []).length }}</span>
           </div>
 
           <!-- Column Tasks Cards -->
           <div class="column-cards-list custom-scroll">
-            @for (t of getTasksByStatus(col.key); track t.id) {
+            @for (t of tasksByStatus()[col.key] || []; track t.id) {
               <div class="kanban-card" (click)="openEditModal(t)">
                 <div class="kanban-card-top">
                   <span class="task-project-tag">{{ t.projectName }}</span>

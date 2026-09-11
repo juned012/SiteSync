@@ -29,9 +29,18 @@ public class TaskRepository : ITaskRepository
     {
         using var conn = _db.Create();
         var sql = BaseSelect + " WHERE t.OrgId = @OrgId" + BuildWhere(filter) + " ORDER BY t.CreatedAt DESC";
-        var offset = (filter.Page - 1) * filter.PageSize;
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
-        return await conn.QueryAsync<TaskItem>(sql, new { OrgId = orgId, filter.ProjectId, filter.AssignedTo, filter.Status, filter.Priority, filter.Search });
+        var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
+        sql += " LIMIT @PageSize OFFSET @Offset";
+        return await conn.QueryAsync<TaskItem>(sql, new { 
+            OrgId = orgId, 
+            filter.ProjectId, 
+            filter.AssignedTo, 
+            filter.Status, 
+            filter.Priority, 
+            filter.Search,
+            PageSize = filter.PageSize,
+            Offset = offset
+        });
     }
 
     public async Task<int> GetCountAsync(int orgId, TaskFilterDto filter)

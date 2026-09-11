@@ -38,9 +38,7 @@ public class OrganizationRepository : IOrganizationRepository
     public async Task<IEnumerable<Organization>> GetAllAsync(OrganizationFilterDto filter)
     {
         using var conn = _db.Create();
-        var sql = BaseSelect + BuildWhere(filter) + " ORDER BY o.CreatedAt DESC";
-        var offset = (filter.Page - 1) * filter.PageSize;
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
+        var sql = BaseSelect + BuildWhere(filter) + " ORDER BY o.CreatedAt DESC LIMIT @PageSize OFFSET @Offset";
         return await conn.QueryAsync<Organization>(sql, filter);
     }
 

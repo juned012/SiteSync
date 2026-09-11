@@ -346,9 +346,18 @@ export class SuperAdminOrgsComponent implements OnInit {
     this.loadOrgs();
   }
 
+  private searchTimer?: any;
+
   onSearch(term: string) {
     this.searchTerm.set(term);
-    this.loadOrgs();
+    clearTimeout(this.searchTimer);
+    if (!term) {
+      this.loadOrgs();
+      return;
+    }
+    this.searchTimer = setTimeout(() => {
+      this.loadOrgs();
+    }, 280);
   }
 
   toggleOrgStatus(org: OrganizationResponseDto) {

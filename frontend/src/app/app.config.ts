@@ -4,6 +4,8 @@ import {
   provideRouter,
   withComponentInputBinding,
   withViewTransitions,
+  withPreloading,
+  PreloadAllModules,
 } from "@angular/router";
 import {
   provideHttpClient,
@@ -18,7 +20,12 @@ import { jwtInterceptor } from "@core/interceptors/jwtinterceptor";
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      withViewTransitions(),
+      withPreloading(PreloadAllModules)
+    ),
     provideHttpClient(
       withInterceptors([jwtInterceptor, apiInterceptor]),
       withFetch(),

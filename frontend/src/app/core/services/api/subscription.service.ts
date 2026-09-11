@@ -1,7 +1,7 @@
 // src/app/core/services/api/subscription.service.ts
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map, tap, of, catchError } from 'rxjs';
+import { Observable, map, tap, of, catchError, finalize, shareReplay } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ApiResponse } from '../../models/common.models';
 import {
@@ -156,9 +156,15 @@ export class SubscriptionService {
     );
   }
 
-  getMyUsage(): Observable<SubscriptionUsageDto> {
+  private usageInFlight$: Observable<SubscriptionUsageDto> | null = null;
+
+  getMyUsage(force = false): Observable<SubscriptionUsageDto> {
+    if (!force && this.usageInFlight$) {
+      return this.usageInFlight$;
+    }
+
     this.isSubscriptionLoading.set(true);
-    return this.http.get<ApiResponse<SubscriptionUsageDto>>(`${BASE}/subscriptions/mine/usage`).pipe(
+    const obs$ = this.http.get<ApiResponse<SubscriptionUsageDto>>(`${BASE}/subscriptions/mine/usage`).pipe(
       map((res: any) => (res && res.data !== undefined ? res.data : res)),
       tap((usage: SubscriptionUsageDto) => {
         if (usage) {
@@ -172,8 +178,15 @@ export class SubscriptionService {
         this.isSubscriptionLoading.set(false);
         this.isSubscriptionLoaded.set(true);
         throw err;
-      })
+      }),
+      finalize(() => {
+        this.usageInFlight$ = null;
+      }),
+      shareReplay(1)
     );
+
+    this.usageInFlight$ = obs$;
+    return obs$;
   }
 
   getMyBillingHistory(): Observable<BillingInvoiceDto[]> {

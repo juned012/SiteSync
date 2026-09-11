@@ -112,6 +112,7 @@ public class AssignUserToProjectDto
 
 public class ProjectFilterDto
 {
+    public int? OrgId { get; set; }
     public string? Status { get; set; }
     public string? Search { get; set; }
     public int Page { get; set; } = 1;

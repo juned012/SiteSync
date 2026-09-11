@@ -176,9 +176,27 @@ export class TasksComponent implements OnInit {
       });
   }
 
-  // Filter Tasks by Kanban status column
+  // Memoized tasks grouping by status column for high-efficiency O(1) template lookups
+  tasksByStatus = computed(() => {
+    const map: Record<string, TaskResponseDto[]> = {
+      TODO: [],
+      IN_PROGRESS: [],
+      BLOCKED: [],
+      COMPLETED: [],
+    };
+    for (const t of this.tasks()) {
+      if (map[t.status]) {
+        map[t.status].push(t);
+      } else {
+        map[t.status] = [t];
+      }
+    }
+    return map;
+  });
+
+  // Filter Tasks by Kanban status column (delegates to memoized signal for 100% backward compatibility)
   getTasksByStatus(status: string): TaskResponseDto[] {
-    return this.tasks().filter((t) => t.status === status);
+    return this.tasksByStatus()[status] || [];
   }
 
   onProjectFilter(val: string) {
@@ -191,9 +209,18 @@ export class TasksComponent implements OnInit {
     this.loadTasks();
   }
 
+  private searchTimer?: any;
+
   onSearch(term: string) {
     this.searchTerm.set(term);
-    this.loadTasks();
+    clearTimeout(this.searchTimer);
+    if (!term) {
+      this.loadTasks();
+      return;
+    }
+    this.searchTimer = setTimeout(() => {
+      this.loadTasks();
+    }, 280);
   }
 
   openCreateModal() {

@@ -139,9 +139,18 @@ export class DocumentsComponent implements OnInit {
     this.loadDocuments();
   }
 
+  private searchTimer?: any;
+
   onSearch(term: string) {
     this.searchTerm.set(term);
-    this.loadDocuments();
+    clearTimeout(this.searchTimer);
+    if (!term) {
+      this.loadDocuments();
+      return;
+    }
+    this.searchTimer = setTimeout(() => {
+      this.loadDocuments();
+    }, 280);
   }
 
   // Blocked / dangerous file extensions

@@ -347,6 +347,11 @@ export class SubscriptionPlansComponent implements OnInit {
   }
 
   fetchCurrentStatus(): void {
+    if (this.auth.isSuperAdmin()) {
+      this.loading.set(false);
+      return;
+    }
+
     this.subService.getMyUsage().subscribe({
       next: (usage) => {
         this.subUsage.set(usage);

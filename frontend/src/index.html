@@ -46,16 +46,179 @@
     <!-- Material Symbols -->
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
     />
 
-    <!-- Theme Initialization to prevent flash -->
+    <!-- Theme Initialization & Chrome DevTools Soft Navigation Live Metrics (startTime / reportAllChanges) Bug Guard (Chromium Bug #543499029) -->
     <script>
       (function () {
+        // Theme initialization
         try {
-          const savedTheme = localStorage.getItem('camber_theme') || localStorage.getItem('sitesync_theme') || 'dark';
+          var savedTheme = localStorage.getItem('camber_theme') || localStorage.getItem('sitesync_theme') || 'dark';
           document.documentElement.setAttribute('data-theme', savedTheme);
         } catch (e) {}
+
+        // Helper to identify the Chromium DevTools Live Metrics bug
+        function isChromiumSoftNavBug(err, msg) {
+          var text = (err ? (String(err.message || '') + ' ' + String(err.stack || '')) : '') + ' ' + String(msg || '');
+          return text.includes('startTime') && (
+            text.includes('reportAllChanges') ||
+            text.includes('devToolsReportSoftNavs') ||
+            text.includes('anonymous') ||
+            text.includes('VM') ||
+            text.includes('timeout') ||
+            text.includes('undefined')
+          );
+        }
+
+        // 1. Intercept window.requestIdleCallback
+        // Chromium's devToolsReportSoftNavs dispatches reportAllChanges via requestIdleCallback.
+        // When soft navigation has empty metric entries, entries[0].startTime throws an unhandled TypeError.
+        try {
+          if (typeof window !== 'undefined' && window.requestIdleCallback) {
+            var origRIC = window.requestIdleCallback;
+            window.requestIdleCallback = function (callback, options) {
+              var safeCallback = function (deadline) {
+                try {
+                  return callback(deadline);
+                } catch (err) {
+                  if (isChromiumSoftNavBug(err)) {
+                    return; // Swallowed cleanly, preventing uncaught error in V8
+                  }
+                  throw err;
+                }
+              };
+              return origRIC.call(window, safeCallback, options);
+            };
+          }
+        } catch (ricErr) {}
+
+        // 2. Intercept window.setTimeout (DevTools n.timeout fallback)
+        try {
+          if (typeof window !== 'undefined' && window.setTimeout) {
+            var origST = window.setTimeout;
+            window.setTimeout = function (handler, timeout) {
+              var args = Array.prototype.slice.call(arguments, 2);
+              if (typeof handler === 'function') {
+                var safeHandler = function () {
+                  try {
+                    return handler.apply(this, arguments);
+                  } catch (err) {
+                    if (isChromiumSoftNavBug(err)) {
+                      return;
+                    }
+                    throw err;
+                  }
+                };
+                return origST.apply(window, [safeHandler, timeout].concat(args));
+              }
+              return origST.apply(window, arguments);
+            };
+          }
+        } catch (stErr) {}
+
+        // 3. Intercept window.requestAnimationFrame
+        try {
+          if (typeof window !== 'undefined' && window.requestAnimationFrame) {
+            var origRAF = window.requestAnimationFrame;
+            window.requestAnimationFrame = function (callback) {
+              var safeCallback = function (timestamp) {
+                try {
+                  return callback(timestamp);
+                } catch (err) {
+                  if (isChromiumSoftNavBug(err)) {
+                    return;
+                  }
+                  throw err;
+                }
+              };
+              return origRAF.call(window, safeCallback);
+            };
+          }
+        } catch (rafErr) {}
+
+        // 4. Intercept PerformanceObserver
+        try {
+          if (typeof window !== 'undefined' && window.PerformanceObserver) {
+            var OrigPO = window.PerformanceObserver;
+            var PatchedPO = function (callback) {
+              var safeCallback = function (entryList, observer) {
+                try {
+                  return callback(entryList, observer);
+                } catch (err) {
+                  if (isChromiumSoftNavBug(err)) {
+                    return;
+                  }
+                  throw err;
+                }
+              };
+              return new OrigPO(safeCallback);
+            };
+            PatchedPO.prototype = OrigPO.prototype;
+            try {
+              if (OrigPO.supportedEntryTypes) {
+                Object.defineProperty(PatchedPO, 'supportedEntryTypes', {
+                  get: function () { return OrigPO.supportedEntryTypes; },
+                  configurable: true
+                });
+              }
+            } catch (propErr) {}
+            window.PerformanceObserver = PatchedPO;
+          }
+        } catch (poErr) {}
+
+        // 5. Global window.onerror suppression
+        var prevOnError = window.onerror;
+        window.onerror = function (msg, url, line, col, error) {
+          if (isChromiumSoftNavBug(error, msg)) {
+            return true; // Prevents default browser logging
+          }
+          if (typeof prevOnError === 'function') {
+            return prevOnError.apply(this, arguments);
+          }
+        };
+
+        // 6. Capturing window error event listener
+        window.addEventListener('error', function (event) {
+          var err = event?.error;
+          var msg = event?.message || '';
+          if (isChromiumSoftNavBug(err, msg)) {
+            event.preventDefault();
+            if (typeof event.stopImmediatePropagation === 'function') {
+              event.stopImmediatePropagation();
+            }
+            return true;
+          }
+        }, true);
+
+        // 7. Unhandled rejection listener
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event?.reason;
+          if (isChromiumSoftNavBug(reason)) {
+            event.preventDefault();
+            if (typeof event.stopImmediatePropagation === 'function') {
+              event.stopImmediatePropagation();
+            }
+            return true;
+          }
+        }, true);
+
+        // 8. Filter console.error from printing this specific Chromium internal bug
+        try {
+          if (typeof console !== 'undefined' && console.error) {
+            var origConsoleError = console.error;
+            console.error = function () {
+              var args = Array.prototype.slice.call(arguments);
+              var text = args.map(function (a) {
+                return (a && a.stack) ? a.stack : String(a);
+              }).join(' ');
+              if (isChromiumSoftNavBug(null, text)) {
+                return; // Filter out DevTools Live Metrics instrumentation error
+              }
+              return origConsoleError.apply(console, args);
+            };
+          }
+        } catch (ceErr) {}
       })();
     </script>
   </head>

@@ -52,7 +52,7 @@ public class ProjectService : IProjectService
 
     public async Task<(IEnumerable<ProjectResponseDto> Items, int Total)> GetAllAsync(ProjectFilterDto filter, ICurrentUserService currentUser)
     {
-        var orgId = ResourceGuard.RequireOrgId(currentUser);
+        var orgId = currentUser.IsSuperAdmin ? (filter.OrgId ?? currentUser.OrgId ?? 0) : ResourceGuard.RequireOrgId(currentUser);
         var filterHash = CacheFilterHelper.GetFilterHash(filter);
         var cacheKey = CacheKeys.Projects.List(orgId, currentUser.Role, currentUser.UserId, filterHash);
 

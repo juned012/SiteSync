@@ -89,6 +89,15 @@ public static class DatabaseInitializer
                     UPDATE Users SET Email = LOWER(TRIM(Email)) WHERE Email IS NOT NULL AND Email <> '';
                     CREATE UNIQUE INDEX IF NOT EXISTS UQ_Users_NormalizedEmail ON Users(LOWER(TRIM(Email))) WHERE Email IS NOT NULL AND Email <> '';
                 ");
+
+                // High-performance query indexes
+                appConn.Execute("CREATE INDEX IF NOT EXISTS IX_ProjectAssignments_ProjectId ON ProjectAssignments(ProjectId);");
+                appConn.Execute("CREATE INDEX IF NOT EXISTS IX_Attendance_OrgId_Date ON Attendance(OrgId, Date);");
+                appConn.Execute("CREATE INDEX IF NOT EXISTS IX_Tasks_OrgId_Status ON Tasks(OrgId, Status);");
+                appConn.Execute("CREATE INDEX IF NOT EXISTS IX_Expenses_OrgId_Date ON Expenses(OrgId, Date);");
+                appConn.Execute("CREATE INDEX IF NOT EXISTS IX_Materials_OrgId_IsActive ON Materials(OrgId, IsActive);");
+                appConn.Execute("CREATE INDEX IF NOT EXISTS IX_MaterialRequests_OrgId_Status ON MaterialRequests(OrgId, Status);");
+                appConn.Execute("CREATE INDEX IF NOT EXISTS IX_SiteIssues_OrgId_Status ON SiteIssues(OrgId, Status);");
             }
             catch { }
 

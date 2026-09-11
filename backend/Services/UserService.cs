@@ -84,11 +84,14 @@ public class UserService : IUserService
                 var total = await _users.GetCountAsync(filter);
                 var userDtos = items.Select(u => UserMapper.ToResponse(u)).ToList();
 
+                var userIds = userDtos.Select(u => u.Id).Distinct().ToList();
+                var projectLookup = await _projects.GetProjectsByUserIdsAsync(userIds);
+
                 foreach (var u in userDtos)
                 {
-                    var assigned = (await _projects.GetByUserAssignmentAsync(u.Id)).ToList();
-                    u.AssignedProjects = assigned.Select(p => p.Name).ToList();
-                    u.AssignedProjectIds = assigned.Select(p => p.Id).ToList();
+                    var assigned = projectLookup[u.Id];
+                    u.AssignedProjects = assigned.Select(p => p.ProjectName).ToList();
+                    u.AssignedProjectIds = assigned.Select(p => p.ProjectId).ToList();
                 }
 
                 return (Items: userDtos, Total: total);

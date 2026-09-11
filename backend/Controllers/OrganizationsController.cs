@@ -40,6 +40,9 @@ public class OrganizationsController : ControllerBase
     [Authorize(Policy = Policies.AdminOrAbove)]
     public async Task<IActionResult> GetMyOrg()
     {
+        if (_currentUser.IsSuperAdmin)
+            return Ok(ApiResponse<OrganizationResponseDto?>.Ok(null, "Super Admin is a platform administrator without an assigned contractor organization."));
+
         var org = await _orgService.GetMyOrgAsync(_currentUser);
         return Ok(ApiResponse<OrganizationResponseDto>.Ok(org));
     }

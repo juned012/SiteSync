@@ -1,4 +1,3 @@
-// src/app/features/subscription/locked-feature.component.ts
 import {
   Component,
   OnInit,
@@ -6,9 +5,11 @@ import {
   inject,
   signal,
   computed,
+  DestroyRef,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { CommonModule } from "@angular/common";
-import { ActivatedRoute, Router } from "@angular/router";
+import { ActivatedRoute, Router, Params } from "@angular/router";
 import { AuthService } from "../../core/services/auth.service";
 import { SubscriptionService } from "../../core/services/api/subscription.service";
 import { BRAND_CONFIG } from "../../core/constants/brand.constants";
@@ -35,6 +36,7 @@ export class LockedFeatureComponent implements OnInit {
   readonly brand = BRAND_CONFIG;
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
   auth = inject(AuthService);
   subSvc = inject(SubscriptionService);
 
@@ -256,14 +258,19 @@ export class LockedFeatureComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe((params) => {
-      if (params["feature"]) {
-        this.featureKey.set(params["feature"]);
-      }
-    });
+    this.route.queryParams
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params: Params) => {
+        if (params["feature"]) {
+          this.featureKey.set(params["feature"]);
+        }
+      });
 
     // Ensure subscription usage is loaded to show correct current plan
-    this.subSvc.ensureFeaturesLoaded().subscribe();
+    this.subSvc
+      .ensureFeaturesLoaded()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
   goToUpgrade(): void {

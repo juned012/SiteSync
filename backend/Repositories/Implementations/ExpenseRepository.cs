@@ -27,9 +27,18 @@ public class ExpenseRepository : IExpenseRepository
     {
         using var conn = _db.Create();
         var sql = BaseSelect + " WHERE e.OrgId = @OrgId" + BuildWhere(filter) + " ORDER BY e.Date DESC";
-        var offset = (filter.Page - 1) * filter.PageSize;
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
-        return await conn.QueryAsync<Expense>(sql, new { OrgId = orgId, filter.ProjectId, filter.Category, filter.StartDate, filter.EndDate, filter.Search });
+        var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
+        sql += " LIMIT @PageSize OFFSET @Offset";
+        return await conn.QueryAsync<Expense>(sql, new { 
+            OrgId = orgId, 
+            filter.ProjectId, 
+            filter.Category, 
+            filter.StartDate, 
+            filter.EndDate, 
+            filter.Search,
+            PageSize = filter.PageSize,
+            Offset = offset
+        });
     }
 
     public async Task<int> GetCountAsync(int orgId, ExpenseFilterDto filter)

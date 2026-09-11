@@ -7,13 +7,27 @@ using SiteSync.API.Repositories.Interfaces;
 using SiteSync.API.Repositories.Implementations;
 using SiteSync.API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.IdentityModel.Tokens;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Serialization;
 
 Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Configure dynamic port and URL binding:
+var portEnv = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(portEnv))
+{
+    builder.WebHost.UseUrls($"http://*:{portEnv}");
+}
+else if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")) &&
+         builder.Configuration["Urls"] == null)
+{
+    builder.WebHost.UseUrls("http://localhost:8080;http://127.0.0.1:8080");
+}
 
 // ══════════════════════════════════════════════════════════════
 //  CORS (Development & Local Origins)
@@ -81,6 +95,33 @@ builder.Services.AddControllers()
         opts.JsonSerializerOptions.Converters.Add(new SiteSync.API.Common.JsonConverters.UtcDateTimeConverter());
         opts.JsonSerializerOptions.Converters.Add(new SiteSync.API.Common.JsonConverters.NullableUtcDateTimeConverter());
     });
+
+// ══════════════════════════════════════════════════════════════
+//  Response Compression (Brotli + Gzip)
+// ══════════════════════════════════════════════════════════════
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[]
+    {
+        "application/json",
+        "application/javascript",
+        "text/css",
+        "text/plain"
+    });
+});
+
+builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
+});
+
+builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+{
+    options.Level = CompressionLevel.Fastest;
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -225,6 +266,10 @@ builder.Services.AddHostedService<SubscriptionExpirationService>();
 var app = builder.Build();
 
 // ── Middleware Pipeline ─────────────────────────────────────
+app.UseResponseCompression();
+app.UseMiddleware<ExceptionMiddleware>();
+
+app.UseRouting();
 app.UseCors("AllowFrontend");
 
 // ── Security Headers Middleware ─────────────────────────────
@@ -245,7 +290,7 @@ app.Use(async (context, next) =>
     await next();
 });
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("EnableSwagger", true))
 {
     app.UseSwagger();
     app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "SiteSync API v1"));
@@ -255,7 +300,6 @@ else
     app.UseHsts();
 }
 
-app.UseMiddleware<ExceptionMiddleware>();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();

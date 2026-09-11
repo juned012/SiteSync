@@ -28,9 +28,18 @@ public class DocumentRepository : IDocumentRepository
                     FROM Documents d LEFT JOIN Projects p ON p.Id = d.ProjectId
                     LEFT JOIN Users u ON u.Id = d.UploadedBy
                     {whereOrg}" + BuildWhere(filter) + " ORDER BY d.CreatedAt DESC";
-        var offset = (filter.Page - 1) * filter.PageSize;
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
-        return await conn.QueryAsync<Document>(sql, new { OrgId = orgId, filter.ProjectId, filter.Category, filter.RelatedEntity, filter.RelatedEntityId, filter.Search });
+        var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
+        sql += " LIMIT @PageSize OFFSET @Offset";
+        return await conn.QueryAsync<Document>(sql, new { 
+            OrgId = orgId, 
+            filter.ProjectId, 
+            filter.Category, 
+            filter.RelatedEntity, 
+            filter.RelatedEntityId, 
+            filter.Search,
+            PageSize = filter.PageSize,
+            Offset = offset
+        });
     }
 
     public async Task<int> GetCountAsync(int orgId, DocumentFilterDto filter)

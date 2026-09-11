@@ -119,7 +119,7 @@ public class SubscriptionsController : ControllerBase
     public async Task<IActionResult> GetMySubscription()
     {
         if (_currentUser.IsSuperAdmin)
-            return Forbid();
+            return Ok(ApiResponse<SubscriptionResponseDto?>.Ok(null, "Super Admin has universal platform oversight without an organization subscription."));
 
         var orgId = _currentUser.OrgId ?? throw new BadRequestException("User has no organization context");
         var sub = await _subscriptionService.GetMySubscriptionAsync(orgId);
@@ -130,7 +130,7 @@ public class SubscriptionsController : ControllerBase
     public async Task<IActionResult> GetMyUsage()
     {
         if (_currentUser.IsSuperAdmin)
-            return Forbid();
+            return Ok(ApiResponse<SubscriptionUsageDto?>.Ok(null, "Super Admin has universal platform access."));
 
         var orgId = _currentUser.OrgId ?? throw new BadRequestException("User has no organization context");
         var usage = await _subscriptionService.GetOrgUsageWithLimitsAsync(orgId);
@@ -142,7 +142,7 @@ public class SubscriptionsController : ControllerBase
     public async Task<IActionResult> GetMyBillingHistory()
     {
         if (_currentUser.IsSuperAdmin)
-            return Forbid();
+            return Ok(ApiResponse<IEnumerable<BillingInvoiceDto>>.Ok(Array.Empty<BillingInvoiceDto>()));
 
         var orgId = _currentUser.OrgId ?? throw new BadRequestException("User has no organization context");
         var history = await _subscriptionService.GetBillingHistoryAsync(orgId);
@@ -154,7 +154,7 @@ public class SubscriptionsController : ControllerBase
     public async Task<IActionResult> GetMySubscriptionHistory()
     {
         if (_currentUser.IsSuperAdmin)
-            return Forbid();
+            return Ok(ApiResponse<IEnumerable<SubscriptionResponseDto>>.Ok(Array.Empty<SubscriptionResponseDto>()));
 
         var orgId = _currentUser.OrgId ?? throw new BadRequestException("User has no organization context");
         var history = await _subscriptionService.GetSubscriptionHistoryAsync(orgId);

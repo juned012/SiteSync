@@ -2,11 +2,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   signal,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { CommonModule } from "@angular/common";
 import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
@@ -38,6 +40,7 @@ export class RegisterComponent implements OnInit {
   theme = inject(ThemeService);
   private toast = inject(ToastService);
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
 
   loading = signal(false);
   error = signal("");
@@ -135,9 +138,11 @@ export class RegisterComponent implements OnInit {
       this.auth.redirectByRole(this.auth.role()!);
     }
 
-    this.form.get("password")?.valueChanges.subscribe((val) => {
-      this.passwordValue.set(val || "");
-    });
+    this.form.get("password")?.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((val) => {
+        this.passwordValue.set(val || "");
+      });
   }
 
   toggleShowPassword() {

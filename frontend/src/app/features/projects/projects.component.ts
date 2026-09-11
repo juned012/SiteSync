@@ -206,9 +206,18 @@ export class ProjectsComponent implements OnInit {
     this.loadProjects();
   }
 
+  private searchTimer?: any;
+
   onSearch(term: string) {
     this.searchTerm.set(term);
-    this.loadProjects();
+    clearTimeout(this.searchTimer);
+    if (!term) {
+      this.loadProjects();
+      return;
+    }
+    this.searchTimer = setTimeout(() => {
+      this.loadProjects();
+    }, 280);
   }
 
   openCreateModal() {

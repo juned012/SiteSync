@@ -22,10 +22,19 @@ public class AttendanceRepository : IAttendanceRepository
                     LEFT JOIN Users m ON m.Id = a.MarkedBy
                     WHERE a.OrgId = @OrgId" + BuildWhere(filter) + @"
                     ORDER BY a.Date DESC, u.FullName";
-        var offset = (filter.Page - 1) * filter.PageSize;
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
+        var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
+        sql += " LIMIT @PageSize OFFSET @Offset";
         return await conn.QueryAsync<AttendanceRecord>(sql,
-            new { OrgId = orgId, filter.UserId, filter.ProjectId, filter.StartDate, filter.EndDate, filter.Status });
+            new { 
+                OrgId = orgId, 
+                filter.UserId, 
+                filter.ProjectId, 
+                filter.StartDate, 
+                filter.EndDate, 
+                filter.Status,
+                PageSize = filter.PageSize,
+                Offset = offset
+            });
     }
 
     public async Task<int> GetCountAsync(int orgId, AttendanceFilterDto filter)
@@ -65,12 +74,33 @@ public class AttendanceRepository : IAttendanceRepository
 
     public async Task<int> BulkUpsertAsync(IEnumerable<AttendanceRecord> records)
     {
-        var count = 0;
-        foreach (var r in records)
+        var list = records?.ToList();
+        if (list == null || list.Count == 0) return 0;
+
+        using var conn = _db.Create();
+        if (conn.State != System.Data.ConnectionState.Open) conn.Open();
+        using var tx = conn.BeginTransaction();
+        try
         {
-            if (await UpsertAsync(r)) count++;
+            const string sql = @"
+                INSERT INTO Attendance (OrgId, UserId, ProjectId, Date, Status, HoursWorked, MarkedBy, Notes)
+                VALUES (@OrgId, @UserId, @ProjectId, @Date, @Status, @HoursWorked, @MarkedBy, @Notes)
+                ON CONFLICT (UserId, Date) DO UPDATE SET
+                    Status = EXCLUDED.Status,
+                    HoursWorked = EXCLUDED.HoursWorked,
+                    ProjectId = EXCLUDED.ProjectId,
+                    MarkedBy = EXCLUDED.MarkedBy,
+                    Notes = EXCLUDED.Notes";
+
+            var rows = await conn.ExecuteAsync(sql, list, tx);
+            tx.Commit();
+            return rows;
         }
-        return count;
+        catch
+        {
+            tx.Rollback();
+            throw;
+        }
     }
 
     public async Task<AttendanceSummaryDto> GetSummaryAsync(int orgId, int userId, DateTime startDate, DateTime endDate)

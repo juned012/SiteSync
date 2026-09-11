@@ -381,28 +381,34 @@ CREATE INDEX IF NOT EXISTS IX_Projects_OrgId ON Projects(OrgId);
 CREATE INDEX IF NOT EXISTS IX_Projects_Status ON Projects(Status);
 
 CREATE INDEX IF NOT EXISTS IX_ProjectAssignments_UserId ON ProjectAssignments(UserId);
+CREATE INDEX IF NOT EXISTS IX_ProjectAssignments_ProjectId ON ProjectAssignments(ProjectId);
 
 CREATE INDEX IF NOT EXISTS IX_Attendance_OrgId ON Attendance(OrgId);
 CREATE INDEX IF NOT EXISTS IX_Attendance_Date ON Attendance(Date);
 CREATE INDEX IF NOT EXISTS IX_Attendance_UserId ON Attendance(UserId);
+CREATE INDEX IF NOT EXISTS IX_Attendance_OrgId_Date ON Attendance(OrgId, Date);
 
 CREATE INDEX IF NOT EXISTS IX_Tasks_OrgId ON Tasks(OrgId);
 CREATE INDEX IF NOT EXISTS IX_Tasks_ProjectId ON Tasks(ProjectId);
 CREATE INDEX IF NOT EXISTS IX_Tasks_AssignedTo ON Tasks(AssignedTo);
 CREATE INDEX IF NOT EXISTS IX_Tasks_Status ON Tasks(Status);
+CREATE INDEX IF NOT EXISTS IX_Tasks_OrgId_Status ON Tasks(OrgId, Status);
 
 CREATE INDEX IF NOT EXISTS IX_Expenses_OrgId ON Expenses(OrgId);
 CREATE INDEX IF NOT EXISTS IX_Expenses_ProjectId ON Expenses(ProjectId);
 CREATE INDEX IF NOT EXISTS IX_Expenses_Date ON Expenses(Date);
+CREATE INDEX IF NOT EXISTS IX_Expenses_OrgId_Date ON Expenses(OrgId, Date);
 
 CREATE INDEX IF NOT EXISTS IX_Payments_OrgId ON Payments(OrgId);
 CREATE INDEX IF NOT EXISTS IX_Payments_UserId ON Payments(UserId);
 CREATE INDEX IF NOT EXISTS IX_Payments_Date ON Payments(PaymentDate);
 
 CREATE INDEX IF NOT EXISTS IX_Materials_OrgId ON Materials(OrgId);
+CREATE INDEX IF NOT EXISTS IX_Materials_OrgId_IsActive ON Materials(OrgId, IsActive);
 
 CREATE INDEX IF NOT EXISTS IX_MaterialRequests_OrgId ON MaterialRequests(OrgId);
 CREATE INDEX IF NOT EXISTS IX_MaterialRequests_Status ON MaterialRequests(Status);
+CREATE INDEX IF NOT EXISTS IX_MaterialRequests_OrgId_Status ON MaterialRequests(OrgId, Status);
 
 CREATE INDEX IF NOT EXISTS IX_DailyReports_OrgId ON DailyReports(OrgId);
 CREATE INDEX IF NOT EXISTS IX_DailyReports_ProjectId ON DailyReports(ProjectId);
@@ -411,6 +417,7 @@ CREATE INDEX IF NOT EXISTS IX_DailyReports_Date ON DailyReports(ReportDate);
 CREATE INDEX IF NOT EXISTS IX_SiteIssues_OrgId ON SiteIssues(OrgId);
 CREATE INDEX IF NOT EXISTS IX_SiteIssues_ProjectId ON SiteIssues(ProjectId);
 CREATE INDEX IF NOT EXISTS IX_SiteIssues_Status ON SiteIssues(Status);
+CREATE INDEX IF NOT EXISTS IX_SiteIssues_OrgId_Status ON SiteIssues(OrgId, Status);
 
 CREATE INDEX IF NOT EXISTS IX_Documents_OrgId ON Documents(OrgId);
 CREATE INDEX IF NOT EXISTS IX_Documents_ProjectId ON Documents(ProjectId);

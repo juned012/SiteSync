@@ -19,15 +19,27 @@ public class DashboardRepository : IDashboardRepository
         using var conn = _db.Create();
         var d = new SuperAdminDashboardDto();
 
-        d.TotalOrganizations = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Organizations");
-        d.ActiveOrganizations = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Organizations WHERE Status = 'ACTIVE'");
-        d.SuspendedOrganizations = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Organizations WHERE Status = 'SUSPENDED'");
-        d.TotalAdmins = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Users WHERE Role IN ('COMPANY_OWNER', 'ADMIN')");
-        d.TotalUsers = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Users WHERE Role != 'SUPER_ADMIN'");
-        d.ActiveUsers = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Users WHERE IsActive = TRUE AND Role != 'SUPER_ADMIN'");
-        d.ActiveProjects = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Projects WHERE Status = 'ACTIVE'");
-        d.ActiveSubscriptions = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Subscriptions WHERE Status = 'ACTIVE'");
-        d.TrialSubscriptions = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Subscriptions WHERE Status = 'TRIAL'");
+        var counts = await conn.QuerySingleAsync<dynamic>(@"
+            SELECT 
+                (SELECT COUNT(*) FROM Organizations) AS TotalOrganizations,
+                (SELECT COUNT(*) FROM Organizations WHERE Status = 'ACTIVE') AS ActiveOrganizations,
+                (SELECT COUNT(*) FROM Organizations WHERE Status = 'SUSPENDED') AS SuspendedOrganizations,
+                (SELECT COUNT(*) FROM Users WHERE Role IN ('COMPANY_OWNER', 'ADMIN')) AS TotalAdmins,
+                (SELECT COUNT(*) FROM Users WHERE Role != 'SUPER_ADMIN') AS TotalUsers,
+                (SELECT COUNT(*) FROM Users WHERE IsActive = TRUE AND Role != 'SUPER_ADMIN') AS ActiveUsers,
+                (SELECT COUNT(*) FROM Projects WHERE Status = 'ACTIVE') AS ActiveProjects,
+                (SELECT COUNT(*) FROM Subscriptions WHERE Status = 'ACTIVE') AS ActiveSubscriptions,
+                (SELECT COUNT(*) FROM Subscriptions WHERE Status = 'TRIAL') AS TrialSubscriptions");
+
+        d.TotalOrganizations = (int)(counts.totalorganizations ?? 0);
+        d.ActiveOrganizations = (int)(counts.activeorganizations ?? 0);
+        d.SuspendedOrganizations = (int)(counts.suspendedorganizations ?? 0);
+        d.TotalAdmins = (int)(counts.totaladmins ?? 0);
+        d.TotalUsers = (int)(counts.totalusers ?? 0);
+        d.ActiveUsers = (int)(counts.activeusers ?? 0);
+        d.ActiveProjects = (int)(counts.activeprojects ?? 0);
+        d.ActiveSubscriptions = (int)(counts.activesubscriptions ?? 0);
+        d.TrialSubscriptions = (int)(counts.trialsubscriptions ?? 0);
 
         d.RecentActivities = (await conn.QueryAsync<RecentActivityDto>(@"
             SELECT al.Id, al.Action, al.Entity, al.EntityId, al.Details, 
@@ -66,32 +78,43 @@ public class DashboardRepository : IDashboardRepository
         var monthStart = new DateTime(today.Year, today.Month, 1);
         var d = new AdminDashboardDto();
 
-        d.TotalProjects = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Projects WHERE OrgId = @O", new { O = orgId });
-        d.ActiveProjects = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Projects WHERE OrgId = @O AND Status = 'ACTIVE'", new { O = orgId });
-        d.CompletedProjects = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Projects WHERE OrgId = @O AND Status = 'COMPLETED'", new { O = orgId });
-        d.TotalEmployees = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Users WHERE OrgId = @O AND Role != 'SUPER_ADMIN'", new { O = orgId });
-        d.TotalLabourers = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Users WHERE OrgId = @O AND Role = 'LABOUR'", new { O = orgId });
-        d.PresentToday = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Attendance WHERE OrgId = @O AND Date = @D AND Status IN ('PRESENT','LATE','HALF_DAY')", new { O = orgId, D = today });
-        d.AbsentToday = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Attendance WHERE OrgId = @O AND Date = @D AND Status = 'ABSENT'", new { O = orgId, D = today });
-        d.TotalExpenses = await conn.ExecuteScalarAsync<decimal>("SELECT COALESCE(SUM(Amount),0) FROM Expenses WHERE OrgId = @O", new { O = orgId });
-        d.MonthlyExpenses = await conn.ExecuteScalarAsync<decimal>("SELECT COALESCE(SUM(Amount),0) FROM Expenses WHERE OrgId = @O AND Date >= @M", new { O = orgId, M = monthStart });
-        d.TotalBudget = await conn.ExecuteScalarAsync<decimal>("SELECT COALESCE(SUM(Budget),0) FROM Projects WHERE OrgId = @O", new { O = orgId });
+        var counts = await conn.QuerySingleAsync<dynamic>(@"
+            SELECT
+                (SELECT COUNT(*) FROM Projects WHERE OrgId = @O) AS TotalProjects,
+                (SELECT COUNT(*) FROM Projects WHERE OrgId = @O AND Status = 'ACTIVE') AS ActiveProjects,
+                (SELECT COUNT(*) FROM Projects WHERE OrgId = @O AND Status = 'COMPLETED') AS CompletedProjects,
+                (SELECT COUNT(*) FROM Users WHERE OrgId = @O AND Role != 'SUPER_ADMIN') AS TotalEmployees,
+                (SELECT COUNT(*) FROM Users WHERE OrgId = @O AND Role = 'LABOUR') AS TotalLabourers,
+                (SELECT COUNT(*) FROM Attendance WHERE OrgId = @O AND Date = @D AND Status IN ('PRESENT','LATE','HALF_DAY')) AS PresentToday,
+                (SELECT COUNT(*) FROM Attendance WHERE OrgId = @O AND Date = @D AND Status = 'ABSENT') AS AbsentToday,
+                (SELECT COALESCE(SUM(Amount),0) FROM Expenses WHERE OrgId = @O) AS TotalExpenses,
+                (SELECT COALESCE(SUM(Amount),0) FROM Expenses WHERE OrgId = @O AND Date >= @M) AS MonthlyExpenses,
+                (SELECT COALESCE(SUM(Budget),0) FROM Projects WHERE OrgId = @O) AS TotalBudget,
+                (SELECT COUNT(*) FROM MaterialRequests WHERE OrgId = @O AND Status = 'PENDING') AS PendingMaterialRequests,
+                (SELECT COUNT(*) FROM SiteIssues WHERE OrgId = @O AND Priority = 'CRITICAL' AND Status IN ('OPEN','IN_PROGRESS')) AS CriticalIssues,
+                (SELECT COUNT(*) FROM Materials WHERE OrgId = @O AND IsActive = TRUE AND AvailableQty <= MinStockLevel AND MinStockLevel > 0) AS LowStockMaterials,
+                (SELECT COALESCE(SUM(u.DailyWage * CASE WHEN a.Status IN ('PRESENT','LATE') THEN 1.0 WHEN a.Status = 'HALF_DAY' THEN 0.5 ELSE 0.0 END), 0)
+                 FROM Attendance a INNER JOIN Users u ON u.Id = a.UserId WHERE a.OrgId = @O AND a.Date >= @M) AS TotalEarnedWages,
+                (SELECT COALESCE(SUM(Amount), 0) FROM Payments WHERE OrgId = @O AND PaymentDate >= @M AND PaymentType != 'DEDUCTION') AS TotalPaidWages",
+            new { O = orgId, D = today, M = monthStart });
+
+        d.TotalProjects = (int)(counts.totalprojects ?? 0);
+        d.ActiveProjects = (int)(counts.activeprojects ?? 0);
+        d.CompletedProjects = (int)(counts.completedprojects ?? 0);
+        d.TotalEmployees = (int)(counts.totalemployees ?? 0);
+        d.TotalLabourers = (int)(counts.totallabourers ?? 0);
+        d.PresentToday = (int)(counts.presenttoday ?? 0);
+        d.AbsentToday = (int)(counts.absenttoday ?? 0);
+        d.TotalExpenses = (decimal)(counts.totalexpenses ?? 0m);
+        d.MonthlyExpenses = (decimal)(counts.monthlyexpenses ?? 0m);
+        d.TotalBudget = (decimal)(counts.totalbudget ?? 0m);
         d.ActualExpenses = d.TotalExpenses;
-        d.PendingMaterialRequests = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM MaterialRequests WHERE OrgId = @O AND Status = 'PENDING'", new { O = orgId });
-        d.CriticalIssues = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM SiteIssues WHERE OrgId = @O AND Priority = 'CRITICAL' AND Status IN ('OPEN','IN_PROGRESS')", new { O = orgId });
-        d.LowStockMaterials = await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Materials WHERE OrgId = @O AND IsActive = TRUE AND AvailableQty <= MinStockLevel AND MinStockLevel > 0", new { O = orgId });
+        d.PendingMaterialRequests = (int)(counts.pendingmaterialrequests ?? 0);
+        d.CriticalIssues = (int)(counts.criticalissues ?? 0);
+        d.LowStockMaterials = (int)(counts.lowstockmaterials ?? 0);
 
-        var totalEarnedWages = await conn.ExecuteScalarAsync<decimal>(@"
-            SELECT COALESCE(SUM(u.DailyWage * CASE WHEN a.Status IN ('PRESENT','LATE') THEN 1.0 WHEN a.Status = 'HALF_DAY' THEN 0.5 ELSE 0.0 END), 0)
-            FROM Attendance a
-            INNER JOIN Users u ON u.Id = a.UserId
-            WHERE a.OrgId = @O AND a.Date >= @M", new { O = orgId, M = monthStart });
-
-        var totalPaidWages = await conn.ExecuteScalarAsync<decimal>(@"
-            SELECT COALESCE(SUM(Amount), 0)
-            FROM Payments
-            WHERE OrgId = @O AND PaymentDate >= @M AND PaymentType != 'DEDUCTION'", new { O = orgId, M = monthStart });
-
+        decimal totalEarnedWages = (decimal)(counts.totalearnedwages ?? 0m);
+        decimal totalPaidWages = (decimal)(counts.totalpaidwages ?? 0m);
         d.PendingPayments = Math.Max(0, totalEarnedWages - totalPaidWages);
 
         d.ProjectProgress = (await conn.QueryAsync<ProjectProgressDto>(@"
@@ -150,36 +173,23 @@ public class DashboardRepository : IDashboardRepository
 
         d.AssignedProjects = assignedProjectIds.Count;
 
-        d.TodayTasks = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM Tasks 
-            WHERE OrgId = @O AND Status IN ('TODO','IN_PROGRESS')", new { O = orgId });
-
-        d.PendingTasks = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM Tasks 
-            WHERE OrgId = @O AND Status IN ('TODO','IN_PROGRESS')", new { O = orgId });
-
-        d.OverdueTasks = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM Tasks 
-            WHERE OrgId = @O AND Status != 'COMPLETED' AND DueDate < @D",
+        var counts = await conn.QuerySingleAsync<dynamic>(@"
+            SELECT
+                (SELECT COUNT(*) FROM Tasks WHERE OrgId = @O AND Status IN ('TODO','IN_PROGRESS')) AS PendingTasks,
+                (SELECT COUNT(*) FROM Tasks WHERE OrgId = @O AND Status != 'COMPLETED' AND DueDate < @D) AS OverdueTasks,
+                (SELECT COUNT(*) FROM Attendance WHERE OrgId = @O AND Date = @D AND Status IN ('PRESENT','LATE','HALF_DAY')) AS TeamPresent,
+                (SELECT COUNT(*) FROM Attendance WHERE OrgId = @O AND Date = @D AND Status = 'ABSENT') AS TeamAbsent,
+                (SELECT COUNT(*) FROM MaterialRequests WHERE OrgId = @O AND Status = 'PENDING') AS PendingMaterialRequests,
+                (SELECT COUNT(*) FROM SiteIssues WHERE OrgId = @O AND Status IN ('OPEN','IN_PROGRESS')) AS OpenIssues",
             new { O = orgId, D = today });
 
-        d.TeamPresent = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM Attendance 
-            WHERE OrgId = @O AND Date = @D AND Status IN ('PRESENT','LATE','HALF_DAY')",
-            new { O = orgId, D = today });
-
-        d.TeamAbsent = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM Attendance 
-            WHERE OrgId = @O AND Date = @D AND Status = 'ABSENT'",
-            new { O = orgId, D = today });
-
-        d.PendingMaterialRequests = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM MaterialRequests 
-            WHERE OrgId = @O AND Status = 'PENDING'", new { O = orgId });
-
-        d.OpenIssues = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM SiteIssues 
-            WHERE OrgId = @O AND Status IN ('OPEN','IN_PROGRESS')", new { O = orgId });
+        d.TodayTasks = (int)(counts.pendingtasks ?? 0);
+        d.PendingTasks = (int)(counts.pendingtasks ?? 0);
+        d.OverdueTasks = (int)(counts.overduetasks ?? 0);
+        d.TeamPresent = (int)(counts.teampresent ?? 0);
+        d.TeamAbsent = (int)(counts.teamabsent ?? 0);
+        d.PendingMaterialRequests = (int)(counts.pendingmaterialrequests ?? 0);
+        d.OpenIssues = (int)(counts.openissues ?? 0);
 
         d.ProjectProgress = (await conn.QueryAsync<ProjectProgressDto>(@"
             SELECT p.Id AS ProjectId, p.Name AS ProjectName, p.Progress, p.Status, p.Budget,
@@ -221,22 +231,18 @@ public class DashboardRepository : IDashboardRepository
 
         d.AssignedSites = assignedCount > 0 ? assignedCount : await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Projects WHERE OrgId = @O AND Status = 'ACTIVE'", new { O = orgId });
 
-        d.PendingTasks = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM Tasks 
-            WHERE OrgId = @O AND Status IN ('TODO','IN_PROGRESS')", new { O = orgId });
-
-        d.CompletedTasksToday = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM Tasks 
-            WHERE OrgId = @O AND Status = 'COMPLETED' AND CAST(UpdatedAt AS DATE) = @D",
+        var counts = await conn.QuerySingleAsync<dynamic>(@"
+            SELECT
+                (SELECT COUNT(*) FROM Tasks WHERE OrgId = @O AND Status IN ('TODO','IN_PROGRESS')) AS PendingTasks,
+                (SELECT COUNT(*) FROM Tasks WHERE OrgId = @O AND Status = 'COMPLETED' AND CAST(UpdatedAt AS DATE) = @D) AS CompletedTasksToday,
+                (SELECT COUNT(*) FROM SiteIssues WHERE OrgId = @O AND Status IN ('OPEN','IN_PROGRESS')) AS OpenIssues,
+                (SELECT COUNT(*) FROM MaterialRequests WHERE OrgId = @O AND Status = 'PENDING') AS PendingMaterialRequests",
             new { O = orgId, D = today });
 
-        d.OpenIssues = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM SiteIssues 
-            WHERE OrgId = @O AND Status IN ('OPEN','IN_PROGRESS')", new { O = orgId });
-
-        d.PendingMaterialRequests = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM MaterialRequests 
-            WHERE OrgId = @O AND Status = 'PENDING'", new { O = orgId });
+        d.PendingTasks = (int)(counts.pendingtasks ?? 0);
+        d.CompletedTasksToday = (int)(counts.completedtaskstoday ?? 0);
+        d.OpenIssues = (int)(counts.openissues ?? 0);
+        d.PendingMaterialRequests = (int)(counts.pendingmaterialrequests ?? 0);
 
         d.TodayAttendance = (await conn.QueryAsync<LabourAttendanceDto>(@"
             SELECT a.UserId, u.FullName AS UserName, a.Status

@@ -6,7 +6,9 @@ import {
   signal,
   computed,
   ChangeDetectionStrategy,
+  DestroyRef,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { CommonModule } from "@angular/common";
 import { ReactiveFormsModule, FormsModule, FormBuilder, Validators } from "@angular/forms";
 import { SubscriptionService } from "../../core/services/api.services";
@@ -63,6 +65,7 @@ export class SuperAdminSubsComponent implements OnInit {
   private subSvc = inject(SubscriptionService);
   private toast = inject(ToastService);
   private fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
 
   // ── Tab & State ─────────────────────────────────────
   activeTab = signal<"subscribers" | "plans" | "features">("subscribers");
@@ -226,9 +229,12 @@ export class SuperAdminSubsComponent implements OnInit {
   });
 
   ngOnInit() {
-    this.changePlanForm.get("planId")?.valueChanges.subscribe((id) => {
-      this.selectedPlanIdSignal.set(Number(id));
-    });
+    this.changePlanForm
+      .get("planId")
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((id) => {
+        this.selectedPlanIdSignal.set(Number(id));
+      });
     this.loadAll();
   }
 

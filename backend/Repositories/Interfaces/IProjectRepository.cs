@@ -36,4 +36,5 @@ public interface IProjectRepository
     Task<bool> IsUserAssignedAsync(int projectId, int userId);
     Task<string> GenerateNextProjectCodeAsync(int orgId);
     Task<ProjectDependencySummary> GetDependencySummaryAsync(int projectId);
+    Task<ILookup<int, (int ProjectId, string ProjectName)>> GetProjectsByUserIdsAsync(IEnumerable<int> userIds);
 }

@@ -37,7 +37,9 @@ public class AuditLogRepository : IAuditLogRepository
                      ORDER BY {orderBy} {orderDir}, al.Id DESC";
 
         var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
+        parameters.Add("Limit", filter.PageSize);
+        parameters.Add("Offset", offset);
+        sql += " LIMIT @Limit OFFSET @Offset";
 
         return await conn.QueryAsync<AuditLog>(sql, parameters);
     }

@@ -28,17 +28,16 @@ public class ProjectRepository : IProjectRepository
     {
         using var conn = _db.Create();
         filter ??= new ProjectFilterDto();
-        var sql = BaseSelect + " WHERE p.OrgId = @OrgId" + BuildWhere(filter) + " ORDER BY p.CreatedAt DESC";
         var offset = (filter.Page - 1) * filter.PageSize;
-        sql += $" LIMIT {filter.PageSize} OFFSET {offset}";
-        return await conn.QueryAsync<Project>(sql, new { OrgId = orgId, filter.Status, filter.Search });
+        var sql = BaseSelect + " WHERE (@OrgId <= 0 OR p.OrgId = @OrgId)" + BuildWhere(filter) + " ORDER BY p.CreatedAt DESC LIMIT @PageSize OFFSET @Offset";
+        return await conn.QueryAsync<Project>(sql, new { OrgId = orgId, filter.Status, filter.Search, PageSize = filter.PageSize, Offset = offset });
     }
 
     public async Task<int> GetCountByOrgAsync(int orgId, ProjectFilterDto? filter = null)
     {
         using var conn = _db.Create();
         filter ??= new ProjectFilterDto();
-        var sql = "SELECT COUNT(*) FROM Projects p WHERE p.OrgId = @OrgId" + BuildWhere(filter);
+        var sql = "SELECT COUNT(*) FROM Projects p WHERE (@OrgId <= 0 OR p.OrgId = @OrgId)" + BuildWhere(filter);
         return await conn.ExecuteScalarAsync<int>(sql, new { OrgId = orgId, filter.Status, filter.Search });
     }
 
@@ -225,6 +224,22 @@ public class ProjectRepository : IProjectRepository
                 (SELECT COUNT(*) FROM ProjectAssignments WHERE ProjectId = @Id) AS TeamAssignmentCount";
 
         return await conn.QuerySingleAsync<ProjectDependencySummary>(sql, new { Id = projectId });
+    }
+
+    public async Task<ILookup<int, (int ProjectId, string ProjectName)>> GetProjectsByUserIdsAsync(IEnumerable<int> userIds)
+    {
+        var idList = userIds?.Distinct().ToList();
+        if (idList == null || idList.Count == 0)
+            return Enumerable.Empty<(int, (int, string))>().ToLookup(x => x.Item1, x => x.Item2);
+
+        using var conn = _db.Create();
+        var rows = await conn.QueryAsync<(int UserId, int ProjectId, string ProjectName)>(@"
+            SELECT pa.UserId, p.Id AS ProjectId, p.Name AS ProjectName
+            FROM ProjectAssignments pa
+            INNER JOIN Projects p ON p.Id = pa.ProjectId
+            WHERE pa.UserId = ANY(@UserIds)", new { UserIds = idList.ToArray() });
+
+        return rows.ToLookup(r => r.UserId, r => (r.ProjectId, r.ProjectName));
     }
 
     private static string BuildWhere(ProjectFilterDto f)
