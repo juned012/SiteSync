@@ -56,6 +56,24 @@ public class DailyReportFilterDto
     public DateTime? StartDate { get; set; }
     public DateTime? EndDate { get; set; }
     public int? SubmittedBy { get; set; }
+    public string? Search { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 25;
+}
+
+public class ReportSummaryFilterDto
+{
+    [Required]
+    public string Type { get; set; } = "projects"; // projects | wages | expenses | attendance | materials
+    public int? ProjectId { get; set; }
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
+    public string? Search { get; set; }
+}
+
+public class ReportSummaryResponseDto
+{
+    public string Type { get; set; } = "projects";
+    public object Data { get; set; } = Array.Empty<object>();
+    public int TotalCount { get; set; }
 }

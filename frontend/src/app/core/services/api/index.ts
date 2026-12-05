@@ -8,7 +8,7 @@ export * from './task.service';
 export * from './expense.service';
 export * from './payment.service';
 export * from './material.service';
-export * from './daily-report.service';
+export * from './report.service';
 export * from './site-issue.service';
 export * from './document.service';
 export * from './notification.service';

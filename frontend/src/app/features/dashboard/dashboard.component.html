@@ -269,7 +269,7 @@
         <span class="material-symbols-outlined arrow">chevron_right</span>
       </div>
 
-      <div class="alert-kpi-card" [class.warning-glow]="d.pendingMaterialRequests > 0" (click)="navigateTo('/material-requests')">
+      <div class="alert-kpi-card" [class.warning-glow]="d.pendingMaterialRequests > 0" (click)="navigateTo('/materials', { tab: 'requests' })">
         <div class="alert-kpi-icon-box warning">
           <span class="material-symbols-outlined">move_to_inbox</span>
         </div>
@@ -433,7 +433,7 @@
       <ss-kpi label="Assigned Projects" [value]="md.assignedProjects" icon="construction" iconColor="var(--brand-amber)" iconBg="var(--brand-amber-subtle)" [clickable]="true" (clicked)="navigateTo('/projects')"></ss-kpi>
       <ss-kpi label="Today's Tasks" [value]="md.todayTasks" icon="task_alt" iconColor="var(--info)" iconBg="var(--info-subtle)" [subtext]="md.pendingTasks + ' pending, ' + md.overdueTasks + ' overdue'" [clickable]="true" (clicked)="navigateTo('/tasks')"></ss-kpi>
       <ss-kpi label="Team Attendance" [value]="md.teamPresent" icon="badge" iconColor="var(--success)" iconBg="var(--success-subtle)" [subtext]="md.teamAbsent + ' absent today'" [clickable]="true" (clicked)="navigateTo('/attendance')"></ss-kpi>
-      <ss-kpi label="Pending Reviews" [value]="md.pendingMaterialRequests + md.openIssues" icon="notifications_active" iconColor="var(--danger)" iconBg="var(--danger-subtle)" [subtext]="md.pendingMaterialRequests + ' requests, ' + md.openIssues + ' issues'" [clickable]="true" (clicked)="navigateTo('/material-requests')"></ss-kpi>
+      <ss-kpi label="Pending Reviews" [value]="md.pendingMaterialRequests + md.openIssues" icon="notifications_active" iconColor="var(--danger)" iconBg="var(--danger-subtle)" [subtext]="md.pendingMaterialRequests + ' requests, ' + md.openIssues + ' issues'" [clickable]="true" (clicked)="navigateTo('/materials', { tab: 'requests' })"></ss-kpi>
     </div>
 
     <div class="dashboard-grid-2">
@@ -471,12 +471,12 @@
           <h3 class="card-title">Management Shortcuts</h3>
         </div>
         <div class="manager-shortcuts-grid">
-          <button class="shortcut-card" routerLink="/material-requests">
+          <button class="shortcut-card" routerLink="/materials" [queryParams]="{ tab: 'requests' }">
             <span class="material-symbols-outlined icon">move_to_inbox</span>
             <span class="title">Review Material Requests</span>
             <span class="sub">{{ md.pendingMaterialRequests }} pending</span>
           </button>
-          <button class="shortcut-card" routerLink="/daily-reports">
+          <button class="shortcut-card" routerLink="/reports" [queryParams]="{ tab: 'daily' }">
             <span class="material-symbols-outlined icon">history_edu</span>
             <span class="title">Daily Progress Reports</span>
             <span class="sub">Inspect site reports</span>
@@ -509,10 +509,10 @@
         <button class="btn btn-primary supervisor-btn" routerLink="/attendance">
           <span>Log Crew Attendance</span>
         </button>
-        <button class="btn btn-secondary supervisor-btn" routerLink="/daily-reports">
+        <button class="btn btn-secondary supervisor-btn" routerLink="/reports" [queryParams]="{ tab: 'daily' }">
           <span>Create Daily Report</span>
         </button>
-        <button class="btn btn-secondary supervisor-btn" routerLink="/material-requests">
+        <button class="btn btn-secondary supervisor-btn" routerLink="/materials" [queryParams]="{ tab: 'requests' }">
           <span>Request Materials</span>
         </button>
         <button class="btn btn-secondary supervisor-btn" routerLink="/site-issues">

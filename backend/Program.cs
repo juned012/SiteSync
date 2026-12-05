@@ -266,7 +266,7 @@ builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<IExpenseService, ExpenseService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IMaterialService, MaterialService>();
-builder.Services.AddScoped<IDailyReportService, DailyReportService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<ISiteIssueService, SiteIssueService>();
 builder.Services.AddScoped<ICloudinaryService, CloudinaryService>();
 builder.Services.AddScoped<IFileCompressorService, FileCompressorService>();

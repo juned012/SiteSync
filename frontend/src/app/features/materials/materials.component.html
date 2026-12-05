@@ -1,19 +1,53 @@
 <!-- src/app/features/materials/materials.component.html -->
 <div class="materials-page animate-page">
 
-  <!-- Header Controls & Filters -->
+  <!-- Unified Header Tabs & Actions -->
   <div class="page-actions-header">
     <div class="header-filters-left">
-      <!-- Tabs Switcher -->
       <div class="tabs-nav-row">
-        <button class="tab-btn" [class.active]="activeTab() === 'stock'" (click)="activeTab.set('stock')">
+        <button class="tab-btn" [class.active]="activeTab() === 'stock'" (click)="setTab('stock')">
+          <span class="material-symbols-outlined">inventory_2</span>
           <span>Stock Inventory ({{ materials().length }})</span>
         </button>
-        <button class="tab-btn" [class.active]="activeTab() === 'movements'" (click)="activeTab.set('movements')">
+        <button class="tab-btn" [class.active]="activeTab() === 'requests'" (click)="setTab('requests')">
+          <span class="material-symbols-outlined">move_to_inbox</span>
+          <span>Material Requests ({{ requests().length }})</span>
+          @if (pendingRequestsCount() > 0) {
+            <span class="tab-count-pill">{{ pendingRequestsCount() }}</span>
+          }
+        </button>
+        <button class="tab-btn" [class.active]="activeTab() === 'movements'" (click)="setTab('movements')">
+          <span class="material-symbols-outlined">swap_horiz</span>
           <span>Movements In / Out ({{ movements().length }})</span>
         </button>
       </div>
+    </div>
 
+    <div class="header-actions-right">
+      @if (auth.isSupervisorOrAbove()) {
+        <button class="btn btn-secondary" (click)="openMovementModal()">
+          <span class="material-symbols-outlined">swap_horiz</span>
+          <span>Stock In / Out</span>
+        </button>
+        <button class="btn btn-secondary" (click)="openCreateRequestModal()">
+          <span class="material-symbols-outlined">move_to_inbox</span>
+          <span>Request Material</span>
+        </button>
+      }
+      @if (auth.isManagerOrAbove()) {
+        <button class="btn btn-primary" (click)="openCreateModal()">
+          <span class="material-symbols-outlined">add</span>
+          <span>Add Material</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 1. STOCK INVENTORY TAB                                                    -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'stock') {
+    <div class="toolbar-filters-row">
       <!-- Search Input -->
       <div class="input-icon-wrapper search-box">
         <span class="material-symbols-outlined input-icon">search</span>
@@ -31,61 +65,45 @@
         }
       </div>
 
-      <!-- Category Filter Pills -->
+      <!-- Category & Low Stock Filter Pills -->
       <div class="filter-pills-row">
-        <button class="filter-pill" [class.active]="selectedCategory() === ''" (click)="onCategoryFilter('')">All</button>
+        <button class="filter-pill" [class.active]="selectedCategory() === '' && !lowStockOnly()" (click)="onCategoryFilter('')">All</button>
+        <button class="filter-pill filter-pill-warn" [class.active]="lowStockOnly()" (click)="toggleLowStockFilter()">
+          Low Stock ({{ lowStockCount() }})
+        </button>
         @for (c of categories.slice(0, 6); track c) {
           <button class="filter-pill" [class.active]="selectedCategory() === c" (click)="onCategoryFilter(c)">{{ c }}</button>
         }
       </div>
 
-      @if (hasActiveFilters()) {
-        <button class="btn btn-ghost btn-sm reset-filter-btn" (click)="resetFilters()" title="Reset Filters">
+      @if (hasActiveStockFilters()) {
+        <button class="btn btn-ghost btn-sm reset-filter-btn" (click)="resetStockFilters()" title="Reset Filters">
           <span class="material-symbols-outlined">filter_alt_off</span>
           <span>Reset</span>
         </button>
       }
     </div>
 
-    <div class="header-actions-right">
-      @if (auth.isManagerOrAbove()) {
-        <button class="btn btn-secondary" (click)="openMovementModal()">
-          <span>Stock In / Out</span>
-        </button>
-        <button class="btn btn-primary" (click)="openCreateModal()">
-          <span>Add Material</span>
-        </button>
-      }
-    </div>
-  </div>
-
-  <!-- Error State -->
-  @if (error()) {
-    <div class="alert alert-danger d-flex align-center gap-2">
-      <span class="material-symbols-outlined">error</span>
-      <span>{{ error() }}</span>
-    </div>
-  }
-
-  <!-- Loading State -->
-  @if (loading()) {
-    <div class="table-responsive">
-      <div class="p-4">
-        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
-        <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+    @if (error()) {
+      <div class="alert alert-danger d-flex align-center gap-2">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ error() }}</span>
       </div>
-    </div>
-  }
+    }
 
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
-  <!-- 1. INVENTORY STOCK TAB                                                    -->
-  <!-- ══════════════════════════════════════════════════════════════════════════ -->
-  @if (!loading() && activeTab() === 'stock') {
-    @if (materials().length === 0) {
+    @if (loading()) {
+      <div class="table-responsive">
+        <div class="p-4">
+          <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+          <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+          <ss-skeleton height="24px" width="100%"></ss-skeleton>
+        </div>
+      </div>
+    } @else if (materials().length === 0) {
       <ss-empty
         icon="inventory_2"
         title="No inventory materials found"
-        subtitle="Add materials to keep track of stock levels, minimum reorder thresholds, and movements."
+        subtitle="Add materials to keep track of stock levels, minimum reorder thresholds, and requisitions."
         [actionLabel]="auth.isManagerOrAbove() ? 'Add New Material' : ''"
         (action)="openCreateModal()"
       ></ss-empty>
@@ -140,13 +158,20 @@
                 </td>
                 <td style="text-align: right">
                   <div class="d-flex justify-end gap-1">
-                    @if (auth.isManagerOrAbove()) {
+                    @if (auth.isSupervisorOrAbove()) {
+                      <button class="btn-ghost btn-icon-sm" (click)="openCreateRequestModal(m)" title="Request This Material">
+                        <span class="material-symbols-outlined">move_to_inbox</span>
+                      </button>
                       <button class="btn-ghost btn-icon-sm" (click)="openMovementModal(m)" title="Record IN/OUT">
                         <span class="material-symbols-outlined">swap_horiz</span>
                       </button>
+                    }
+                    @if (auth.isManagerOrAbove()) {
                       <button class="btn-ghost btn-icon-sm" (click)="openEditModal(m)" title="Edit Material">
                         <span class="material-symbols-outlined">edit</span>
                       </button>
+                    }
+                    @if (auth.isAdmin()) {
                       <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteMaterial(m)" title="Delete Material">
                         <span class="material-symbols-outlined">delete</span>
                       </button>
@@ -162,14 +187,207 @@
   }
 
   <!-- ══════════════════════════════════════════════════════════════════════════ -->
-  <!-- 2. MOVEMENTS AUDIT TAB                                                    -->
+  <!-- 2. MATERIAL REQUESTS TAB                                                  -->
   <!-- ══════════════════════════════════════════════════════════════════════════ -->
-  @if (!loading() && activeTab() === 'movements') {
-    @if (movements().length === 0) {
+  @if (activeTab() === 'requests') {
+    <div class="toolbar-filters-row">
+      <!-- Project Site Filter -->
+      <div class="project-filter-wrap">
+        <ss-custom-select
+          class="project-filter-custom"
+          [options]="projects()"
+          [ngModel]="selectedRequestProjectId()"
+          (ngModelChange)="onRequestProjectFilter($event)"
+          placeholder="All Project Sites"
+          [allowEmptyOption]="true"
+          emptyOptionLabel="All Project Sites"
+          icon="construction"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="city"
+          badgeKey="status"
+          size="sm"
+        ></ss-custom-select>
+      </div>
+
+      <!-- Request Search -->
+      <div class="input-icon-wrapper search-box">
+        <span class="material-symbols-outlined input-icon">search</span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search requests, materials, sites..."
+          [value]="requestSearchTerm()"
+          (input)="onRequestSearch($any($event.target).value)"
+        />
+        @if (requestSearchTerm()) {
+          <button class="btn-clear-search" (click)="onRequestSearch('')" title="Clear search">
+            <span class="material-symbols-outlined">cancel</span>
+          </button>
+        }
+      </div>
+
+      <!-- Status Filter Pills -->
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedRequestStatus() === ''" (click)="onRequestStatusFilter('')">All</button>
+        <button class="filter-pill" [class.active]="selectedRequestStatus() === 'PENDING'" (click)="onRequestStatusFilter('PENDING')">Pending</button>
+        <button class="filter-pill" [class.active]="selectedRequestStatus() === 'APPROVED'" (click)="onRequestStatusFilter('APPROVED')">Approved</button>
+        <button class="filter-pill" [class.active]="selectedRequestStatus() === 'PARTIALLY_ISSUED'" (click)="onRequestStatusFilter('PARTIALLY_ISSUED')">Partial</button>
+        <button class="filter-pill" [class.active]="selectedRequestStatus() === 'ISSUED'" (click)="onRequestStatusFilter('ISSUED')">Issued</button>
+        <button class="filter-pill" [class.active]="selectedRequestStatus() === 'REJECTED'" (click)="onRequestStatusFilter('REJECTED')">Rejected</button>
+      </div>
+
+      @if (hasActiveRequestFilters()) {
+        <button class="btn btn-ghost btn-sm reset-filter-btn" (click)="resetRequestFilters()" title="Reset Filters">
+          <span class="material-symbols-outlined">filter_alt_off</span>
+          <span>Reset</span>
+        </button>
+      }
+    </div>
+
+    @if (requestsError()) {
+      <div class="alert alert-danger d-flex align-center gap-2">
+        <span class="material-symbols-outlined">error</span>
+        <span>{{ requestsError() }}</span>
+      </div>
+    }
+
+    @if (requestsLoading()) {
+      <div class="table-responsive">
+        <div class="p-4">
+          <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+          <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+        </div>
+      </div>
+    } @else if (requests().length === 0) {
+      <ss-empty
+        icon="move_to_inbox"
+        title="No material requisitions found"
+        subtitle="Site supervisors can submit material requests which managers approve and dispatch from inventory."
+        [actionLabel]="auth.isSupervisorOrAbove() ? 'Create Material Request' : ''"
+        (action)="openCreateRequestModal()"
+      ></ss-empty>
+    } @else {
+      <div class="table-responsive">
+        <table class="ss-table">
+          <thead>
+            <tr>
+              <th>Material Requested</th>
+              <th>Project Site</th>
+              <th>Requested Qty</th>
+              <th>Issued Qty</th>
+              <th>Reason / Requirement</th>
+              <th>Status</th>
+              <th>Requested By / Date</th>
+              <th>Review Remarks</th>
+              <th style="text-align: right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of requests(); track r.id) {
+              <tr>
+                <td>
+                  <div class="d-flex flex-column">
+                    <span class="fw-700">{{ r.materialName }}</span>
+                    <span class="text-xs text-muted font-mono">
+                      Requisition #{{ r.id }}@if (r.materialCode) { • {{ r.materialCode }} }
+                    </span>
+                  </div>
+                </td>
+                <td>{{ r.projectName }}</td>
+                <td>
+                  <span class="fw-700 font-mono text-primary">{{ r.requestedQty }}</span>
+                  @if (r.unit) {
+                    <span class="text-xs text-muted ml-1">{{ r.unit }}</span>
+                  }
+                </td>
+                <td>
+                  @if (r.issuedQty != null) {
+                    <span class="fw-700 text-success">{{ r.issuedQty }} {{ r.unit || '' }}</span>
+                  } @else {
+                    <span class="text-muted text-xs">—</span>
+                  }
+                </td>
+                <td>
+                  <span class="text-sm">{{ r.reason || '—' }}</span>
+                </td>
+                <td>
+                  <ss-badge [status]="r.status"></ss-badge>
+                </td>
+                <td>
+                  <div class="d-flex flex-column">
+                    <span class="fw-600">{{ r.requestedByName || 'Supervisor' }}</span>
+                    <span class="text-xs text-muted">{{ r.createdAt | ssDate:'short' }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="text-xs text-muted">{{ r.reviewRemarks || '—' }}</span>
+                </td>
+                <td style="text-align: right">
+                  <div class="d-flex justify-end gap-1">
+                    @if (canEditOrDeleteRequest(r)) {
+                      <button class="btn-ghost btn-icon-sm" (click)="openEditRequestModal(r)" title="Edit Request">
+                        <span class="material-symbols-outlined">edit</span>
+                      </button>
+                      <button class="btn-ghost btn-icon-sm text-danger" (click)="deleteRequest(r)" title="Delete Request">
+                        <span class="material-symbols-outlined">delete</span>
+                      </button>
+                    }
+                    @if (auth.isManagerOrAbove()) {
+                      <button class="btn btn-secondary btn-sm" (click)="openReviewModal(r)">
+                        <span>Review</span>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- 3. MOVEMENTS AUDIT TAB                                                    -->
+  <!-- ══════════════════════════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'movements') {
+    <div class="toolbar-filters-row">
+      <div class="input-icon-wrapper search-box">
+        <span class="material-symbols-outlined input-icon">search</span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search movements, materials, sites..."
+          [value]="movementSearchTerm()"
+          (input)="movementSearchTerm.set($any($event.target).value)"
+        />
+        @if (movementSearchTerm()) {
+          <button class="btn-clear-search" (click)="movementSearchTerm.set('')" title="Clear search">
+            <span class="material-symbols-outlined">cancel</span>
+          </button>
+        }
+      </div>
+
+      <div class="filter-pills-row">
+        <button class="filter-pill" [class.active]="selectedMovementType() === ''" (click)="selectedMovementType.set('')">All Movements</button>
+        <button class="filter-pill" [class.active]="selectedMovementType() === 'IN'" (click)="selectedMovementType.set('IN')">Stock In (+)</button>
+        <button class="filter-pill" [class.active]="selectedMovementType() === 'OUT'" (click)="selectedMovementType.set('OUT')">Stock Out (-)</button>
+      </div>
+    </div>
+
+    @if (movementsLoading()) {
+      <div class="table-responsive">
+        <div class="p-4">
+          <ss-skeleton height="24px" width="100%" class="mb-3"></ss-skeleton>
+          <ss-skeleton height="24px" width="100%"></ss-skeleton>
+        </div>
+      </div>
+    } @else if (filteredMovements().length === 0) {
       <ss-empty
         icon="history"
         title="No stock movements recorded"
-        subtitle="Stock inwards and outwards movements will appear here for auditing."
+        subtitle="Stock inwards and outwards movements (including approved material requisitions) will appear here for auditing."
       ></ss-empty>
     } @else {
       <div class="table-responsive">
@@ -186,7 +404,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (mv of movements(); track mv.id) {
+            @for (mv of filteredMovements(); track mv.id) {
               <tr>
                 <td>
                   <span class="fw-700">{{ mv.materialName || 'Material' }}</span>
@@ -274,7 +492,7 @@
       </div>
 
       <div class="form-group">
-        <label>Unit Price ($ / ₹) *</label>
+        <label>Unit Price (₹) *</label>
         <input type="number" class="form-control" formControlName="unitPrice" />
       </div>
     </div>
@@ -282,7 +500,7 @@
     <div class="form-grid-2">
       <div class="form-group">
         <label>Initial Available Quantity *</label>
-        <input type="number" class="form-control" formControlName="availableQuantity" />
+        <input type="number" class="form-control" formControlName="availableQty" />
       </div>
 
       <div class="form-group">
@@ -294,7 +512,7 @@
     <div class="form-grid-2">
       <div class="form-group">
         <label>Supplier / Vendor Name</label>
-        <input type="text" class="form-control" formControlName="supplierName" placeholder="e.g. Keystone Commercial Building Materials Inc." />
+        <input type="text" class="form-control" formControlName="supplier" placeholder="e.g. Keystone Commercial Building Materials Inc." />
       </div>
 
       <div class="form-group">
@@ -329,6 +547,13 @@
       </div>
 
       <div class="form-group">
+        <label>Material Code / SKU</label>
+        <input type="text" class="form-control font-mono" formControlName="materialCode" />
+      </div>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-group">
         <label>Category *</label>
         <ss-custom-select
           formControlName="category"
@@ -337,9 +562,7 @@
           icon="category"
         ></ss-custom-select>
       </div>
-    </div>
 
-    <div class="form-grid-3">
       <div class="form-group">
         <label>Unit of Measure *</label>
         <ss-custom-select
@@ -351,13 +574,25 @@
       </div>
 
       <div class="form-group">
+        <label>Unit Price (₹) *</label>
+        <input type="number" class="form-control" formControlName="unitPrice" />
+      </div>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-group">
         <label>Min Stock Level *</label>
         <input type="number" class="form-control" formControlName="minStockLevel" />
       </div>
 
       <div class="form-group">
-        <label>Unit Price (₹) *</label>
-        <input type="number" class="form-control" formControlName="unitPrice" />
+        <label>Supplier / Vendor Name</label>
+        <input type="text" class="form-control" formControlName="supplier" />
+      </div>
+
+      <div class="form-group">
+        <label>Storage Location</label>
+        <input type="text" class="form-control" formControlName="storageLocation" />
       </div>
     </div>
 
@@ -384,7 +619,7 @@
       <label>Material *</label>
       <ss-custom-select
         formControlName="materialId"
-        [options]="materials()"
+        [options]="allMaterials()"
         placeholder="Select Material SKU"
         valueKey="id"
         labelKey="name"
@@ -405,7 +640,7 @@
 
       <div class="form-group">
         <label>Quantity *</label>
-        <input type="number" class="form-control" formControlName="quantity" />
+        <input type="number" class="form-control" formControlName="quantity" step="0.01" />
       </div>
     </div>
 
@@ -425,8 +660,8 @@
     </div>
 
     <div class="form-group">
-      <label>Delivery Ticket / Invoice / Ref #</label>
-      <input type="text" class="form-control" formControlName="referenceNumber" placeholder="e.g. INV-2026-881" />
+      <label>Delivery Ticket / Invoice / Notes</label>
+      <input type="text" class="form-control" formControlName="notes" placeholder="e.g. INV-2026-881 or site dispatch note" />
     </div>
 
     <div class="modal-actions-clean mt-6">
@@ -437,6 +672,125 @@
           <span>Recording...</span>
         } @else {
           <span>Record Movement</span>
+        }
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- CREATE / EDIT MATERIAL REQUEST MODAL                                      -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="requestModalOpen()" [title]="editingRequest() ? 'Edit Material Requisition #' + editingRequest()?.id : 'Create Site Material Requisition'" size="md" (closed)="requestModalOpen.set(false)">
+  <form [formGroup]="requestForm" (ngSubmit)="submitRequestForm()">
+    <div class="form-group">
+      <label>Project / Site Destination *</label>
+      <ss-custom-select
+        formControlName="projectId"
+        [options]="projects()"
+        placeholder="Select Project / Site Destination"
+        valueKey="id"
+        labelKey="name"
+        subtextKey="city"
+        icon="construction"
+      ></ss-custom-select>
+      @if (projects().length === 0) {
+        <span class="text-xs text-muted mt-1 d-block">No projects found. Please create a project first.</span>
+      }
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label>Material SKU *</label>
+        <ss-custom-select
+          formControlName="materialId"
+          [options]="allMaterials()"
+          placeholder="Select Material SKU"
+          valueKey="id"
+          labelKey="name"
+          subtextKey="unit"
+          icon="inventory_2"
+        ></ss-custom-select>
+        @if (allMaterials().length === 0) {
+          <span class="text-xs text-muted mt-1 d-block">No inventory materials found. Add material in Inventory first.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label>Requested Quantity *</label>
+        <input type="number" class="form-control" formControlName="requestedQty" step="0.01" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Reason / Specific Site Area *</label>
+      <textarea class="form-control form-textarea" rows="3" formControlName="reason" placeholder="e.g. Required for structural slab pouring — Level 4 North Wing"></textarea>
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="requestModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="requestForm.invalid || actionLoading()">
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Saving...</span>
+        } @else {
+          <span>{{ editingRequest() ? 'Save Changes' : 'Submit Material Request' }}</span>
+        }
+      </button>
+    </div>
+  </form>
+</ss-modal>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- REVIEW MATERIAL REQUEST MODAL                                             -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<ss-modal [open]="reviewModalOpen()" [title]="'Review Request — ' + (selectedRequest()?.materialName || '')" size="md" (closed)="reviewModalOpen.set(false)">
+  @if (selectedRequest(); as req) {
+    <div class="req-preview-box mb-4">
+      <div class="d-flex justify-between align-center mb-1">
+        <span class="fw-700 text-sm">{{ req.projectName }}</span>
+        <span class="badge badge-neutral">{{ req.requestedQty }} {{ req.unit || 'Units' }} Required</span>
+      </div>
+      <div class="text-xs text-muted">
+        Requested by {{ req.requestedByName }} on {{ req.createdAt | ssDate }}
+        @if (getAvailableStockForRequest(req); as stock) {
+          • Available Stock: <strong>{{ stock }} {{ req.unit || '' }}</strong>
+        }
+      </div>
+      <div class="text-xs text-secondary mt-2"><strong>Reason:</strong> {{ req.reason || '—' }}</div>
+    </div>
+  }
+
+  <form [formGroup]="reviewForm" (ngSubmit)="submitReview()">
+    <div class="form-group">
+      <label>Workflow Decision *</label>
+      <ss-custom-select
+        formControlName="status"
+        [options]="reviewStatusOptions"
+        placeholder="Select Workflow Decision"
+      ></ss-custom-select>
+    </div>
+
+    @if (reviewForm.value.status === 'ISSUED' || reviewForm.value.status === 'PARTIALLY_ISSUED') {
+      <div class="form-group">
+        <label>Issued Quantity (Units dispatched from stock)</label>
+        <input type="number" class="form-control" formControlName="issuedQty" step="0.01" />
+      </div>
+    }
+
+    <div class="form-group">
+      <label>Manager Review Remarks</label>
+      <input type="text" class="form-control" formControlName="reviewRemarks" placeholder="e.g. Approved by Project Manager. Scheduled for dispatch by 08:00 tomorrow." />
+    </div>
+
+    <div class="modal-actions-clean mt-6">
+      <button type="button" class="btn btn-secondary" (click)="reviewModalOpen.set(false)">Cancel</button>
+      <button type="submit" class="btn btn-primary" [disabled]="reviewForm.invalid || actionLoading()">
+        @if (actionLoading()) {
+          <span class="material-symbols-outlined spin-icon">progress_activity</span>
+          <span>Saving...</span>
+        } @else {
+          <span>Save Decision</span>
         }
       </button>
     </div>

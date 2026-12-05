@@ -119,8 +119,8 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  navigateTo(path: string) {
-    this.router.navigate([path]);
+  navigateTo(path: string, queryParams?: Record<string, unknown>) {
+    this.router.navigate([path], queryParams ? { queryParams } : undefined);
   }
 
   getEntityIcon = getEntityIcon;

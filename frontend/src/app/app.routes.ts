@@ -141,12 +141,8 @@ export const routes: Routes = [
       },
       {
         path: "daily-reports",
-        canActivate: [roleGuard, featureGuard],
-        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR"], feature: "reports" },
-        loadComponent: () =>
-          import("./features/daily-reports/daily-reports.component").then(
-            (m) => m.DailyReportsComponent
-          ),
+        redirectTo: "reports",
+        pathMatch: "full",
       },
       {
         path: "expenses",
@@ -169,7 +165,7 @@ export const routes: Routes = [
       {
         path: "materials",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER"], feature: "materials" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR"], feature: "materials" },
         loadComponent: () =>
           import("./features/materials/materials.component").then(
             (m) => m.MaterialsComponent
@@ -177,12 +173,8 @@ export const routes: Routes = [
       },
       {
         path: "material-requests",
-        canActivate: [roleGuard, featureGuard],
-        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR"], feature: "materials" },
-        loadComponent: () =>
-          import(
-            "./features/material-requests/material-requests.component"
-          ).then((m) => m.MaterialRequestsComponent),
+        redirectTo: "materials",
+        pathMatch: "full",
       },
       {
         path: "site-issues",
@@ -214,7 +206,7 @@ export const routes: Routes = [
       {
         path: "reports",
         canActivate: [roleGuard, featureGuard],
-        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER"], feature: "analytics" },
+        data: { roles: ["COMPANY_OWNER", "ADMIN", "MANAGER", "SUPERVISOR"], feature: "reports" },
         loadComponent: () =>
           import("./features/reports/reports.component").then(
             (m) => m.ReportsComponent

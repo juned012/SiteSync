@@ -46,6 +46,8 @@ public static class MaterialMapper
         ProjectName = r.ProjectName,
         MaterialId = r.MaterialId,
         MaterialName = r.MaterialName,
+        MaterialCode = r.MaterialCode,
+        Unit = r.Unit,
         RequestedQty = r.RequestedQty,
         IssuedQty = r.IssuedQty,
         Reason = r.Reason,

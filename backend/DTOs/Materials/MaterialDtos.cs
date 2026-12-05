@@ -102,6 +102,8 @@ public class CreateMaterialRequestDto
     public string? Reason { get; set; }
 }
 
+public class UpdateMaterialRequestDto : CreateMaterialRequestDto { }
+
 public class ReviewMaterialRequestDto
 {
     [Required]
@@ -122,6 +124,8 @@ public class MaterialRequestResponseDto
     public string? ProjectName { get; set; }
     public int MaterialId { get; set; }
     public string? MaterialName { get; set; }
+    public string? MaterialCode { get; set; }
+    public string? Unit { get; set; }
     public decimal RequestedQty { get; set; }
     public decimal? IssuedQty { get; set; }
     public string? Reason { get; set; }
@@ -149,6 +153,7 @@ public class MaterialRequestFilterDto
 {
     public int? ProjectId { get; set; }
     public string? Status { get; set; }
+    public string? Search { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 25;
 }

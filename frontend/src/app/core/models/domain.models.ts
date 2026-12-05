@@ -9,7 +9,7 @@ export * from './task.models';
 export * from './expense.models';
 export * from './payment.models';
 export * from './material.models';
-export * from './daily-report.models';
+export * from './report.models';
 export * from './site-issue.models';
 export * from './document.models';
 export * from './notification.models';

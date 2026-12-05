@@ -12,17 +12,20 @@ namespace SiteSync.API.Services;
 public interface IMaterialService
 {
     Task<(IEnumerable<MaterialResponseDto> Items, int Total)> GetAllAsync(MaterialFilterDto filter, ICurrentUserService currentUser);
-    Task<MaterialResponseDto> GetByIdAsync(int id);
+    Task<MaterialResponseDto> GetByIdAsync(int id, ICurrentUserService currentUser);
     Task<MaterialResponseDto> CreateAsync(CreateMaterialDto dto, ICurrentUserService currentUser);
     Task<string> GetNextMaterialCodeAsync(ICurrentUserService currentUser);
     Task UpdateAsync(int id, UpdateMaterialDto dto, ICurrentUserService currentUser);
     Task DeleteAsync(int id, ICurrentUserService currentUser);
     Task RecordMovementAsync(StockMovementDto dto, ICurrentUserService currentUser);
-    Task<IEnumerable<StockMovementResponseDto>> GetMovementsAsync(int materialId);
+    Task<IEnumerable<StockMovementResponseDto>> GetMovementsAsync(int materialId, ICurrentUserService currentUser);
     Task<IEnumerable<StockMovementResponseDto>> GetAllMovementsAsync(ICurrentUserService currentUser);
     Task<IEnumerable<MaterialResponseDto>> GetLowStockAsync(ICurrentUserService currentUser);
     Task<(IEnumerable<MaterialRequestResponseDto> Items, int Total)> GetRequestsAsync(MaterialRequestFilterDto filter, ICurrentUserService currentUser);
+    Task<MaterialRequestResponseDto> GetRequestByIdAsync(int id, ICurrentUserService currentUser);
     Task<MaterialRequestResponseDto> CreateRequestAsync(CreateMaterialRequestDto dto, ICurrentUserService currentUser);
+    Task<MaterialRequestResponseDto> UpdateRequestAsync(int id, UpdateMaterialRequestDto dto, ICurrentUserService currentUser);
+    Task DeleteRequestAsync(int id, ICurrentUserService currentUser);
     Task ReviewRequestAsync(int id, ReviewMaterialRequestDto dto, ICurrentUserService currentUser);
 }
 
@@ -77,7 +80,7 @@ public class MaterialService : IMaterialService
         return (cached.Items, cached.Total);
     }
 
-    public async Task<MaterialResponseDto> GetByIdAsync(int id)
+    public async Task<MaterialResponseDto> GetByIdAsync(int id, ICurrentUserService currentUser)
     {
         var cacheKey = CacheKeys.Materials.ById(id);
         var m = await _cache.GetOrCreateAsync(
@@ -86,6 +89,7 @@ public class MaterialService : IMaterialService
             CacheDurations.Operational,
             CacheDurations.OperationalSliding) ?? throw new NotFoundException("Material", id);
 
+        ResourceGuard.EnsureOrgAccess(m.OrgId, currentUser, "Material");
         return MaterialMapper.ToResponse(m);
     }
 
@@ -139,6 +143,10 @@ public class MaterialService : IMaterialService
     public async Task UpdateAsync(int id, UpdateMaterialDto dto, ICurrentUserService currentUser)
     {
         var m = await _materials.GetByIdAsync(id) ?? throw new NotFoundException("Material", id);
+        ResourceGuard.EnsureOrgAccess(m.OrgId, currentUser, "Material");
+
+        if (!currentUser.IsSuperAdmin)
+            await _enforcement.EnforceFeatureAccessAsync(m.OrgId, "materials");
 
         var diffs = new Dictionary<string, object>();
         AuditPayloadBuilder.AddDiffIfChanged(diffs, "Name", m.Name, dto.Name);
@@ -187,6 +195,11 @@ public class MaterialService : IMaterialService
     public async Task DeleteAsync(int id, ICurrentUserService currentUser)
     {
         var m = await _materials.GetByIdAsync(id) ?? throw new NotFoundException("Material", id);
+        ResourceGuard.EnsureOrgAccess(m.OrgId, currentUser, "Material");
+
+        if (!currentUser.IsSuperAdmin)
+            await _enforcement.EnforceFeatureAccessAsync(m.OrgId, "materials");
+
         await _materials.DeleteAsync(id);
 
         _cache.Remove(CacheKeys.Materials.ById(id));
@@ -213,12 +226,17 @@ public class MaterialService : IMaterialService
     {
         var material = await _materials.GetByIdAsync(dto.MaterialId)
             ?? throw new NotFoundException("Material", dto.MaterialId);
+        ResourceGuard.EnsureOrgAccess(material.OrgId, currentUser, "Material");
 
         if (!currentUser.IsSuperAdmin)
             await _enforcement.EnforceFeatureAccessAsync(material.OrgId, "materials");
 
+        var movementType = dto.MovementType?.Trim().ToUpperInvariant();
+        if (movementType != AppConstants.StockMovementType.In && movementType != AppConstants.StockMovementType.Out)
+            throw new BadRequestException("MovementType must be 'IN' or 'OUT'.");
+
         var oldQty = material.AvailableQty;
-        var newQty = dto.MovementType == "IN"
+        var newQty = movementType == AppConstants.StockMovementType.In
             ? material.AvailableQty + dto.Quantity
             : material.AvailableQty - dto.Quantity;
 
@@ -229,7 +247,7 @@ public class MaterialService : IMaterialService
         {
             MaterialId = dto.MaterialId,
             ProjectId = dto.ProjectId,
-            MovementType = dto.MovementType,
+            MovementType = movementType,
             Quantity = dto.Quantity,
             Notes = dto.Notes,
             MovedBy = currentUser.UserId
@@ -263,8 +281,11 @@ public class MaterialService : IMaterialService
         });
     }
 
-    public async Task<IEnumerable<StockMovementResponseDto>> GetMovementsAsync(int materialId)
+    public async Task<IEnumerable<StockMovementResponseDto>> GetMovementsAsync(int materialId, ICurrentUserService currentUser)
     {
+        var material = await _materials.GetByIdAsync(materialId) ?? throw new NotFoundException("Material", materialId);
+        ResourceGuard.EnsureOrgAccess(material.OrgId, currentUser, "Material");
+
         return await _cache.GetOrCreateAsync(
             CacheKeys.Materials.Movements(materialId),
             async () => (await _materials.GetMovementsAsync(materialId)).Select(MaterialMapper.ToMovementResponse).ToList(),
@@ -312,12 +333,23 @@ public class MaterialService : IMaterialService
         return (cached.Items, cached.Total);
     }
 
+    public async Task<MaterialRequestResponseDto> GetRequestByIdAsync(int id, ICurrentUserService currentUser)
+    {
+        var req = await _requests.GetByIdAsync(id) ?? throw new NotFoundException("MaterialRequest", id);
+        ResourceGuard.EnsureOrgAccess(req.OrgId, currentUser, "MaterialRequest");
+        return MaterialMapper.ToRequestResponse(req);
+    }
+
     public async Task<MaterialRequestResponseDto> CreateRequestAsync(CreateMaterialRequestDto dto, ICurrentUserService currentUser)
     {
         var orgId = ResourceGuard.RequireOrgId(currentUser);
 
         if (!currentUser.IsSuperAdmin)
             await _enforcement.EnforceFeatureAccessAsync(orgId, "materials");
+
+        var material = await _materials.GetByIdAsync(dto.MaterialId)
+            ?? throw new NotFoundException("Material", dto.MaterialId);
+        ResourceGuard.EnsureOrgAccess(material.OrgId, currentUser, "Material");
 
         var request = new MaterialRequest
         {
@@ -330,7 +362,7 @@ public class MaterialService : IMaterialService
             RequestedBy = currentUser.UserId
         };
         var id = await _requests.CreateAsync(request);
-        _cache.RemoveByPrefix(CacheKeys.Materials.OrgPrefix(orgId));
+        InvalidateRequestCaches(orgId);
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -340,7 +372,7 @@ public class MaterialService : IMaterialService
             Entity = "MaterialRequests",
             EntityId = id,
             Details = AuditPayloadBuilder.Build(
-                summary: $"Submitted material request for {dto.RequestedQty} units of material #{dto.MaterialId}",
+                summary: $"Submitted material request for {dto.RequestedQty} {material.Unit} of '{material.Name}'",
                 payload: dto
             )
         });
@@ -351,7 +383,7 @@ public class MaterialService : IMaterialService
             OrgId = orgId,
             UserId = currentUser.UserId,
             Title = "Material Request Submitted 📦",
-            Message = $"Your request for {dto.RequestedQty} units for Project #{dto.ProjectId} was submitted successfully.",
+            Message = $"Your request for {dto.RequestedQty} {material.Unit} of {material.Name} was submitted successfully.",
             Type = AppConstants.NotificationType.MaterialRequest,
             ReferenceEntity = "MaterialRequest",
             ReferenceId = id
@@ -361,28 +393,148 @@ public class MaterialService : IMaterialService
         return MaterialMapper.ToRequestResponse(created!);
     }
 
+    public async Task<MaterialRequestResponseDto> UpdateRequestAsync(int id, UpdateMaterialRequestDto dto, ICurrentUserService currentUser)
+    {
+        var req = await _requests.GetByIdAsync(id) ?? throw new NotFoundException("MaterialRequest", id);
+        ResourceGuard.EnsureOrgAccess(req.OrgId, currentUser, "MaterialRequest");
+        ResourceGuard.EnsureSelfOrManager(req.RequestedBy, currentUser, "edit this material request");
+
+        if (!currentUser.IsSuperAdmin)
+            await _enforcement.EnforceFeatureAccessAsync(req.OrgId, "materials");
+
+        if (!string.Equals(req.Status, AppConstants.MaterialRequestStatus.Pending, StringComparison.OrdinalIgnoreCase))
+            throw new BadRequestException("Only pending material requests can be edited.");
+
+        var material = await _materials.GetByIdAsync(dto.MaterialId)
+            ?? throw new NotFoundException("Material", dto.MaterialId);
+        ResourceGuard.EnsureOrgAccess(material.OrgId, currentUser, "Material");
+
+        var diffs = new Dictionary<string, object>();
+        AuditPayloadBuilder.AddDiffIfChanged(diffs, "ProjectId", req.ProjectId, dto.ProjectId);
+        AuditPayloadBuilder.AddDiffIfChanged(diffs, "MaterialId", req.MaterialId, dto.MaterialId);
+        AuditPayloadBuilder.AddDiffIfChanged(diffs, "RequestedQty", req.RequestedQty, dto.RequestedQty);
+        AuditPayloadBuilder.AddDiffIfChanged(diffs, "Reason", req.Reason, dto.Reason);
+
+        req.ProjectId = dto.ProjectId;
+        req.MaterialId = dto.MaterialId;
+        req.RequestedQty = dto.RequestedQty;
+        req.Reason = dto.Reason;
+
+        await _requests.UpdateAsync(req);
+        InvalidateRequestCaches(req.OrgId);
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = currentUser.OrgId ?? req.OrgId,
+            UserId = currentUser.UserId,
+            Action = AppConstants.AuditAction.Updated,
+            Entity = "MaterialRequests",
+            EntityId = id,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"Updated material request #{id} for '{material.Name}'",
+                payload: dto,
+                diffs: diffs
+            )
+        });
+
+        var updated = await _requests.GetByIdAsync(id);
+        return MaterialMapper.ToRequestResponse(updated!);
+    }
+
+    public async Task DeleteRequestAsync(int id, ICurrentUserService currentUser)
+    {
+        var req = await _requests.GetByIdAsync(id) ?? throw new NotFoundException("MaterialRequest", id);
+        ResourceGuard.EnsureOrgAccess(req.OrgId, currentUser, "MaterialRequest");
+        ResourceGuard.EnsureSelfOrManager(req.RequestedBy, currentUser, "delete this material request");
+
+        if (!currentUser.IsSuperAdmin)
+            await _enforcement.EnforceFeatureAccessAsync(req.OrgId, "materials");
+
+        var isManagerOrAbove = currentUser.IsManager || currentUser.IsCompanyOwner || currentUser.IsSuperAdmin;
+        if (!isManagerOrAbove && !string.Equals(req.Status, AppConstants.MaterialRequestStatus.Pending, StringComparison.OrdinalIgnoreCase))
+            throw new BadRequestException("Only pending material requests can be cancelled.");
+
+        await _requests.DeleteAsync(id);
+        InvalidateRequestCaches(req.OrgId);
+
+        await _audit.CreateAsync(new AuditLog
+        {
+            OrgId = currentUser.OrgId ?? req.OrgId,
+            UserId = currentUser.UserId,
+            Action = AppConstants.AuditAction.Deleted,
+            Entity = "MaterialRequests",
+            EntityId = id,
+            Details = AuditPayloadBuilder.Build(
+                summary: $"Deleted material request #{id} ({req.MaterialName})",
+                previousState: req
+            )
+        });
+    }
+
     public async Task ReviewRequestAsync(int id, ReviewMaterialRequestDto dto, ICurrentUserService currentUser)
     {
         var req = await _requests.GetByIdAsync(id) ?? throw new NotFoundException("MaterialRequest", id);
+        ResourceGuard.EnsureOrgAccess(req.OrgId, currentUser, "MaterialRequest");
 
-        var issuedQty = dto.IssuedQty ?? (dto.Status == AppConstants.MaterialRequestStatus.Approved ? req.RequestedQty : (decimal?)null);
-        var issuedDate = dto.Status == AppConstants.MaterialRequestStatus.Approved ? DateTime.UtcNow : (DateTime?)null;
+        if (!currentUser.IsSuperAdmin)
+            await _enforcement.EnforceFeatureAccessAsync(req.OrgId, "materials");
 
-        await _requests.UpdateStatusAsync(id, dto.Status, currentUser.UserId, dto.ReviewRemarks, issuedQty, issuedDate);
-        _cache.RemoveByPrefix(CacheKeys.Materials.OrgPrefix(req.OrgId));
+        var status = dto.Status?.Trim().ToUpperInvariant() ?? string.Empty;
+        var validStatuses = new[]
+        {
+            AppConstants.MaterialRequestStatus.Approved,
+            AppConstants.MaterialRequestStatus.Rejected,
+            AppConstants.MaterialRequestStatus.PartiallyIssued,
+            AppConstants.MaterialRequestStatus.Issued
+        };
 
-        // If approved and issued, record outgoing stock movement automatically
-        if (dto.Status == AppConstants.MaterialRequestStatus.Approved && issuedQty.HasValue && issuedQty.Value > 0)
+        if (!validStatuses.Contains(status))
+            throw new BadRequestException($"Invalid review status '{dto.Status}'.");
+
+        var previouslyIssued = req.IssuedQty ?? 0m;
+        decimal? issuedQty = req.IssuedQty;
+        DateTime? issuedDate = req.IssuedDate;
+
+        if (status == AppConstants.MaterialRequestStatus.Rejected)
+        {
+            issuedQty = null;
+            issuedDate = null;
+        }
+        else if (status == AppConstants.MaterialRequestStatus.Issued || status == AppConstants.MaterialRequestStatus.PartiallyIssued)
+        {
+            issuedQty = dto.IssuedQty ?? (status == AppConstants.MaterialRequestStatus.Issued ? req.RequestedQty : (decimal?)null);
+            if (!issuedQty.HasValue || issuedQty.Value <= 0)
+                throw new BadRequestException("Issued quantity must be greater than zero when issuing materials.");
+            issuedDate = DateTime.UtcNow;
+        }
+        else if (status == AppConstants.MaterialRequestStatus.Approved)
+        {
+            if (dto.IssuedQty.HasValue && dto.IssuedQty.Value > 0)
+            {
+                issuedQty = dto.IssuedQty.Value;
+                issuedDate = DateTime.UtcNow;
+            }
+        }
+
+        // Deduct only incremental issued quantity to prevent double-deduction across workflow transitions
+        var deltaToDeduct = (issuedQty ?? 0m) - previouslyIssued;
+        if ((status == AppConstants.MaterialRequestStatus.Issued ||
+             status == AppConstants.MaterialRequestStatus.PartiallyIssued ||
+             (status == AppConstants.MaterialRequestStatus.Approved && issuedQty.HasValue && issuedQty.Value > 0)) &&
+            deltaToDeduct > 0)
         {
             await RecordMovementAsync(new StockMovementDto
             {
                 MaterialId = req.MaterialId,
                 ProjectId = req.ProjectId,
-                MovementType = "OUT",
-                Quantity = issuedQty.Value,
-                Notes = $"Auto-deducted for approved Material Request #{id}"
+                MovementType = AppConstants.StockMovementType.Out,
+                Quantity = deltaToDeduct,
+                Notes = $"Auto-deducted for Material Request #{id} ({status})"
             }, currentUser);
         }
+
+        await _requests.UpdateStatusAsync(id, status, currentUser.UserId, dto.ReviewRemarks, issuedQty, issuedDate);
+        InvalidateRequestCaches(req.OrgId);
 
         await _audit.CreateAsync(new AuditLog
         {
@@ -392,8 +544,8 @@ public class MaterialService : IMaterialService
             Entity = "MaterialRequests",
             EntityId = id,
             Details = AuditPayloadBuilder.Build(
-                summary: $"Reviewed material request #{id} -> {dto.Status}",
-                payload: new { dto.Status, dto.ReviewRemarks, IssuedQty = issuedQty }
+                summary: $"Reviewed material request #{id} -> {status}",
+                payload: new { Status = status, dto.ReviewRemarks, IssuedQty = issuedQty }
             )
         });
 
@@ -402,11 +554,19 @@ public class MaterialService : IMaterialService
         {
             OrgId = req.OrgId,
             UserId = req.RequestedBy,
-            Title = $"Material Request {dto.Status} 📦",
-            Message = $"Your request for {req.RequestedQty} {req.MaterialName} was {dto.Status.ToLower()} by {currentUser.FullName}. {dto.ReviewRemarks}",
+            Title = $"Material Request {status} 📦",
+            Message = $"Your request for {req.RequestedQty} {req.MaterialName} was {status.ToLower()} by {currentUser.FullName}. {dto.ReviewRemarks}",
             Type = AppConstants.NotificationType.MaterialApproval,
             ReferenceEntity = "MaterialRequest",
             ReferenceId = id
         });
+    }
+
+    private void InvalidateRequestCaches(int orgId)
+    {
+        _cache.RemoveByPrefix(CacheKeys.Materials.OrgPrefix(orgId));
+        _cache.Remove(CacheKeys.Dashboard.Admin(orgId));
+        _cache.RemoveByPrefix($"{CacheKeys.Dashboard.Prefix}manager:{orgId}:");
+        _cache.RemoveByPrefix($"{CacheKeys.Dashboard.Prefix}supervisor:{orgId}:");
     }
 }

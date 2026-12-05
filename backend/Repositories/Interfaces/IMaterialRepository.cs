@@ -26,6 +26,8 @@ public interface IMaterialRequestRepository
     Task<IEnumerable<MaterialRequest>> GetByFilterAsync(int orgId, MaterialRequestFilterDto filter);
     Task<int> GetCountAsync(int orgId, MaterialRequestFilterDto filter);
     Task<int> CreateAsync(MaterialRequest request);
+    Task<bool> UpdateAsync(MaterialRequest request);
     Task<bool> UpdateStatusAsync(int id, string status, int? reviewedBy, string? remarks, decimal? issuedQty, DateTime? issuedDate);
+    Task<bool> DeleteAsync(int id);
     Task<int> GetPendingCountAsync(int orgId);
 }

@@ -414,14 +414,17 @@ CREATE INDEX IF NOT EXISTS IX_Payments_Date ON Payments(PaymentDate);
 
 CREATE INDEX IF NOT EXISTS IX_Materials_OrgId ON Materials(OrgId);
 CREATE INDEX IF NOT EXISTS IX_Materials_OrgId_IsActive ON Materials(OrgId, IsActive);
+CREATE INDEX IF NOT EXISTS IX_StockMovements_MaterialId ON StockMovements(MaterialId);
 
 CREATE INDEX IF NOT EXISTS IX_MaterialRequests_OrgId ON MaterialRequests(OrgId);
+CREATE INDEX IF NOT EXISTS IX_MaterialRequests_MaterialId ON MaterialRequests(MaterialId);
 CREATE INDEX IF NOT EXISTS IX_MaterialRequests_Status ON MaterialRequests(Status);
 CREATE INDEX IF NOT EXISTS IX_MaterialRequests_OrgId_Status ON MaterialRequests(OrgId, Status);
 
 CREATE INDEX IF NOT EXISTS IX_DailyReports_OrgId ON DailyReports(OrgId);
 CREATE INDEX IF NOT EXISTS IX_DailyReports_ProjectId ON DailyReports(ProjectId);
 CREATE INDEX IF NOT EXISTS IX_DailyReports_Date ON DailyReports(ReportDate);
+CREATE INDEX IF NOT EXISTS IX_DailyReports_OrgId_Date ON DailyReports(OrgId, ReportDate DESC);
 
 CREATE INDEX IF NOT EXISTS IX_SiteIssues_OrgId ON SiteIssues(OrgId);
 CREATE INDEX IF NOT EXISTS IX_SiteIssues_ProjectId ON SiteIssues(ProjectId);

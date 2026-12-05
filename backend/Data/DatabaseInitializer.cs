@@ -97,7 +97,10 @@ public static class DatabaseInitializer
                 appConn.Execute("CREATE INDEX IF NOT EXISTS IX_Tasks_OrgId_Status ON Tasks(OrgId, Status);");
                 appConn.Execute("CREATE INDEX IF NOT EXISTS IX_Expenses_OrgId_Date ON Expenses(OrgId, Date);");
                 appConn.Execute("CREATE INDEX IF NOT EXISTS IX_Materials_OrgId_IsActive ON Materials(OrgId, IsActive);");
+                appConn.Execute("CREATE INDEX IF NOT EXISTS IX_StockMovements_MaterialId ON StockMovements(MaterialId);");
                 appConn.Execute("CREATE INDEX IF NOT EXISTS IX_MaterialRequests_OrgId_Status ON MaterialRequests(OrgId, Status);");
+                appConn.Execute("CREATE INDEX IF NOT EXISTS IX_MaterialRequests_MaterialId ON MaterialRequests(MaterialId);");
+                appConn.Execute("CREATE INDEX IF NOT EXISTS IX_DailyReports_OrgId_Date ON DailyReports(OrgId, ReportDate DESC);");
                 appConn.Execute("CREATE INDEX IF NOT EXISTS IX_SiteIssues_OrgId_Status ON SiteIssues(OrgId, Status);");
             }
             catch { }

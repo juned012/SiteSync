@@ -7,7 +7,8 @@ import { ApiResponse, PagedResponse } from '../../models/common.models';
 import {
   MaterialResponseDto, CreateMaterialDto, UpdateMaterialDto,
   StockMovementDto, StockMovementResponseDto, MaterialRequestResponseDto,
-  CreateMaterialRequestDto, ReviewMaterialRequestDto, MaterialFilterDto, MaterialRequestFilterDto,
+  CreateMaterialRequestDto, UpdateMaterialRequestDto, ReviewMaterialRequestDto,
+  MaterialFilterDto, MaterialRequestFilterDto,
 } from '../../models/material.models';
 
 const BASE = environment.apiUrl;
@@ -82,13 +83,32 @@ export class MaterialService {
     let params = new HttpParams();
     if (filter.projectId) params = params.set('projectId', filter.projectId.toString());
     if (filter.status) params = params.set('status', filter.status);
+    if (filter.search) params = params.set('search', filter.search);
     if (filter.page) params = params.set('page', filter.page.toString());
     if (filter.pageSize) params = params.set('pageSize', filter.pageSize.toString());
     return this.http.get<PagedResponse<MaterialRequestResponseDto>>(`${BASE}/materials/requests`, { params });
   }
 
+  getRequestById(id: number): Observable<MaterialRequestResponseDto> {
+    return this.http.get<ApiResponse<MaterialRequestResponseDto>>(`${BASE}/materials/requests/${id}`).pipe(
+      map((res: any) => (res && res.data !== undefined ? res.data : res))
+    );
+  }
+
   createRequest(dto: CreateMaterialRequestDto): Observable<MaterialRequestResponseDto> {
     return this.http.post<ApiResponse<MaterialRequestResponseDto>>(`${BASE}/materials/requests`, dto).pipe(
+      map((res: any) => (res && res.data !== undefined ? res.data : res))
+    );
+  }
+
+  updateRequest(id: number, dto: UpdateMaterialRequestDto): Observable<MaterialRequestResponseDto> {
+    return this.http.put<ApiResponse<MaterialRequestResponseDto>>(`${BASE}/materials/requests/${id}`, dto).pipe(
+      map((res: any) => (res && res.data !== undefined ? res.data : res))
+    );
+  }
+
+  deleteRequest(id: number): Observable<string> {
+    return this.http.delete<ApiResponse<string>>(`${BASE}/materials/requests/${id}`).pipe(
       map((res: any) => (res && res.data !== undefined ? res.data : res))
     );
   }

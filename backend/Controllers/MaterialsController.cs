@@ -56,7 +56,7 @@ public class MaterialsController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {
-        var material = await _materialService.GetByIdAsync(id);
+        var material = await _materialService.GetByIdAsync(id, _currentUser);
         return Ok(ApiResponse<MaterialResponseDto>.Ok(material));
     }
 
@@ -89,7 +89,7 @@ public class MaterialsController : ControllerBase
     [HttpGet("{id:int}/movements")]
     public async Task<IActionResult> GetMovements(int id)
     {
-        var movements = await _materialService.GetMovementsAsync(id);
+        var movements = await _materialService.GetMovementsAsync(id, _currentUser);
         return Ok(ApiResponse<IEnumerable<StockMovementResponseDto>>.Ok(movements));
     }
 
@@ -110,12 +110,35 @@ public class MaterialsController : ControllerBase
         return Ok(PagedResponse<MaterialRequestResponseDto>.Create(items, total, filter.Page, filter.PageSize));
     }
 
+    [HttpGet("requests/{id:int}")]
+    public async Task<IActionResult> GetRequestById(int id)
+    {
+        var request = await _materialService.GetRequestByIdAsync(id, _currentUser);
+        return Ok(ApiResponse<MaterialRequestResponseDto>.Ok(request));
+    }
+
     [HttpPost("requests")]
     [Authorize(Policy = Policies.SupervisorOrAbove)]
     public async Task<IActionResult> CreateRequest([FromBody] CreateMaterialRequestDto dto)
     {
         var request = await _materialService.CreateRequestAsync(dto, _currentUser);
         return StatusCode(201, ApiResponse<MaterialRequestResponseDto>.Ok(request, "Request submitted"));
+    }
+
+    [HttpPut("requests/{id:int}")]
+    [Authorize(Policy = Policies.SupervisorOrAbove)]
+    public async Task<IActionResult> UpdateRequest(int id, [FromBody] UpdateMaterialRequestDto dto)
+    {
+        var request = await _materialService.UpdateRequestAsync(id, dto, _currentUser);
+        return Ok(ApiResponse<MaterialRequestResponseDto>.Ok(request, "Request updated"));
+    }
+
+    [HttpDelete("requests/{id:int}")]
+    [Authorize(Policy = Policies.SupervisorOrAbove)]
+    public async Task<IActionResult> DeleteRequest(int id)
+    {
+        await _materialService.DeleteRequestAsync(id, _currentUser);
+        return Ok(ApiResponse<string>.Ok("", "Request deleted"));
     }
 
     [HttpPatch("requests/{id:int}/review")]

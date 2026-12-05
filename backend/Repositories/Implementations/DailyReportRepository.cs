@@ -26,7 +26,7 @@ public class DailyReportRepository : IDailyReportRepository
     public async Task<IEnumerable<DailyReport>> GetByFilterAsync(int orgId, DailyReportFilterDto filter)
     {
         using var conn = _db.Create();
-        var sql = BaseSelect + " WHERE dr.OrgId = @OrgId" + BuildWhere(filter) + " ORDER BY dr.ReportDate DESC";
+        var sql = BaseSelect + " WHERE dr.OrgId = @OrgId" + BuildWhere(filter) + " ORDER BY dr.ReportDate DESC, dr.Id DESC";
         var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
         sql += " LIMIT @PageSize OFFSET @Offset";
         return await conn.QueryAsync<DailyReport>(sql, new { 
@@ -35,6 +35,7 @@ public class DailyReportRepository : IDailyReportRepository
             filter.StartDate, 
             filter.EndDate, 
             filter.SubmittedBy,
+            Search = filter.Search?.Trim(),
             PageSize = filter.PageSize,
             Offset = offset
         });
@@ -43,8 +44,20 @@ public class DailyReportRepository : IDailyReportRepository
     public async Task<int> GetCountAsync(int orgId, DailyReportFilterDto filter)
     {
         using var conn = _db.Create();
-        var sql = "SELECT COUNT(*) FROM DailyReports dr WHERE dr.OrgId = @OrgId" + BuildWhere(filter);
-        return await conn.ExecuteScalarAsync<int>(sql, new { OrgId = orgId, filter.ProjectId, filter.StartDate, filter.EndDate, filter.SubmittedBy });
+        var sql = @"
+            SELECT COUNT(*)
+            FROM DailyReports dr
+            INNER JOIN Projects p ON p.Id = dr.ProjectId
+            INNER JOIN Users u ON u.Id = dr.SubmittedBy
+            WHERE dr.OrgId = @OrgId" + BuildWhere(filter);
+        return await conn.ExecuteScalarAsync<int>(sql, new {
+            OrgId = orgId,
+            filter.ProjectId,
+            filter.StartDate,
+            filter.EndDate,
+            filter.SubmittedBy,
+            Search = filter.Search?.Trim()
+        });
     }
 
     public async Task<int> CreateAsync(DailyReport report)
@@ -62,7 +75,8 @@ public class DailyReportRepository : IDailyReportRepository
     {
         using var conn = _db.Create();
         return await conn.ExecuteAsync(@"
-            UPDATE DailyReports SET WorkCompleted = @WorkCompleted, WorkInProgress = @WorkInProgress,
+            UPDATE DailyReports SET ProjectId = @ProjectId, ReportDate = @ReportDate,
+                WorkCompleted = @WorkCompleted, WorkInProgress = @WorkInProgress,
                 LabourCount = @LabourCount, AttendanceSummary = @AttendanceSummary,
                 MaterialsUsed = @MaterialsUsed, Issues = @Issues, Delays = @Delays,
                 Weather = @Weather, PlannedWork = @PlannedWork, UpdatedAt = CURRENT_TIMESTAMP
@@ -82,6 +96,20 @@ public class DailyReportRepository : IDailyReportRepository
         if (f.StartDate.HasValue) w += " AND dr.ReportDate >= @StartDate";
         if (f.EndDate.HasValue) w += " AND dr.ReportDate <= @EndDate";
         if (f.SubmittedBy.HasValue) w += " AND dr.SubmittedBy = @SubmittedBy";
+        if (!string.IsNullOrWhiteSpace(f.Search))
+        {
+            w += @" AND (
+                p.Name ILIKE '%' || @Search || '%'
+                OR u.FullName ILIKE '%' || @Search || '%'
+                OR COALESCE(dr.WorkCompleted, '') ILIKE '%' || @Search || '%'
+                OR COALESCE(dr.WorkInProgress, '') ILIKE '%' || @Search || '%'
+                OR COALESCE(dr.MaterialsUsed, '') ILIKE '%' || @Search || '%'
+                OR COALESCE(dr.Issues, '') ILIKE '%' || @Search || '%'
+                OR COALESCE(dr.Delays, '') ILIKE '%' || @Search || '%'
+                OR COALESCE(dr.PlannedWork, '') ILIKE '%' || @Search || '%'
+                OR COALESCE(dr.Weather, '') ILIKE '%' || @Search || '%'
+            )";
+        }
         return w;
     }
 }

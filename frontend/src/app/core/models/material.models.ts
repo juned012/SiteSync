@@ -62,6 +62,8 @@ export interface CreateMaterialRequestDto {
   reason?: string;
 }
 
+export interface UpdateMaterialRequestDto extends CreateMaterialRequestDto {}
+
 export interface ReviewMaterialRequestDto {
   status: 'APPROVED' | 'REJECTED' | 'ISSUED' | 'PARTIALLY_ISSUED';
   issuedQty?: number;
@@ -75,6 +77,8 @@ export interface MaterialRequestResponseDto {
   projectName?: string;
   materialId: number;
   materialName?: string;
+  materialCode?: string;
+  unit?: string;
   requestedQty: number;
   issuedQty?: number;
   reason?: string;
@@ -100,6 +104,7 @@ export interface MaterialFilterDto {
 export interface MaterialRequestFilterDto {
   projectId?: number;
   status?: string;
+  search?: string;
   page?: number;
   pageSize?: number;
 }

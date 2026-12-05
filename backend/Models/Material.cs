@@ -57,6 +57,8 @@ public class MaterialRequest
 
     // Joined
     public string? MaterialName { get; set; }
+    public string? MaterialCode { get; set; }
+    public string? Unit { get; set; }
     public string? ProjectName { get; set; }
     public string? RequestedByName { get; set; }
     public string? ReviewedByName { get; set; }

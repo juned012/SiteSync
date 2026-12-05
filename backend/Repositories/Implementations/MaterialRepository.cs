@@ -156,8 +156,8 @@ public class MaterialRequestRepository : IMaterialRequestRepository
     public MaterialRequestRepository(IDbConnectionFactory db) => _db = db;
 
     private const string BaseSelect = @"
-        SELECT mr.*, m.Name AS MaterialName, p.Name AS ProjectName,
-               rb.FullName AS RequestedByName, rv.FullName AS ReviewedByName
+        SELECT mr.*, m.Name AS MaterialName, m.MaterialCode AS MaterialCode, m.Unit AS Unit,
+               p.Name AS ProjectName, rb.FullName AS RequestedByName, rv.FullName AS ReviewedByName
         FROM MaterialRequests mr
         INNER JOIN Materials m ON m.Id = mr.MaterialId
         INNER JOIN Projects p ON p.Id = mr.ProjectId
@@ -170,19 +170,35 @@ public class MaterialRequestRepository : IMaterialRequestRepository
         return await conn.QueryFirstOrDefaultAsync<MaterialRequest>(BaseSelect + " WHERE mr.Id = @Id", new { Id = id });
     }
 
+    private static string BuildRequestWhere(MaterialRequestFilterDto filter)
+    {
+        var w = "";
+        if (filter.ProjectId.HasValue) w += " AND mr.ProjectId = @ProjectId";
+        if (!string.IsNullOrEmpty(filter.Status)) w += " AND mr.Status = @Status";
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            w += @" AND (
+                m.Name ILIKE '%' || @Search || '%'
+                OR COALESCE(m.MaterialCode, '') ILIKE '%' || @Search || '%'
+                OR p.Name ILIKE '%' || @Search || '%'
+                OR COALESCE(mr.Reason, '') ILIKE '%' || @Search || '%'
+                OR rb.FullName ILIKE '%' || @Search || '%'
+            )";
+        }
+        return w;
+    }
+
     public async Task<IEnumerable<MaterialRequest>> GetByFilterAsync(int orgId, MaterialRequestFilterDto filter)
     {
         using var conn = _db.Create();
-        var sql = BaseSelect + " WHERE mr.OrgId = @OrgId";
-        if (filter.ProjectId.HasValue) sql += " AND mr.ProjectId = @ProjectId";
-        if (!string.IsNullOrEmpty(filter.Status)) sql += " AND mr.Status = @Status";
-        sql += " ORDER BY mr.CreatedAt DESC";
+        var sql = BaseSelect + " WHERE mr.OrgId = @OrgId" + BuildRequestWhere(filter) + " ORDER BY mr.CreatedAt DESC";
         var offset = Math.Max(0, (filter.Page - 1) * filter.PageSize);
         sql += " LIMIT @PageSize OFFSET @Offset";
         return await conn.QueryAsync<MaterialRequest>(sql, new { 
             OrgId = orgId, 
             filter.ProjectId, 
             filter.Status,
+            Search = filter.Search?.Trim(),
             PageSize = filter.PageSize,
             Offset = offset
         });
@@ -191,10 +207,20 @@ public class MaterialRequestRepository : IMaterialRequestRepository
     public async Task<int> GetCountAsync(int orgId, MaterialRequestFilterDto filter)
     {
         using var conn = _db.Create();
-        var sql = "SELECT COUNT(*) FROM MaterialRequests mr WHERE mr.OrgId = @OrgId";
-        if (filter.ProjectId.HasValue) sql += " AND mr.ProjectId = @ProjectId";
-        if (!string.IsNullOrEmpty(filter.Status)) sql += " AND mr.Status = @Status";
-        return await conn.ExecuteScalarAsync<int>(sql, new { OrgId = orgId, filter.ProjectId, filter.Status });
+        var sql = @"
+            SELECT COUNT(*)
+            FROM MaterialRequests mr
+            INNER JOIN Materials m ON m.Id = mr.MaterialId
+            INNER JOIN Projects p ON p.Id = mr.ProjectId
+            INNER JOIN Users rb ON rb.Id = mr.RequestedBy
+            WHERE mr.OrgId = @OrgId" + BuildRequestWhere(filter);
+        return await conn.ExecuteScalarAsync<int>(sql, new
+        {
+            OrgId = orgId,
+            filter.ProjectId,
+            filter.Status,
+            Search = filter.Search?.Trim()
+        });
     }
 
     public async Task<int> CreateAsync(MaterialRequest request)
@@ -206,6 +232,16 @@ public class MaterialRequestRepository : IMaterialRequestRepository
             RETURNING Id", request);
     }
 
+    public async Task<bool> UpdateAsync(MaterialRequest request)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteAsync(@"
+            UPDATE MaterialRequests
+            SET ProjectId = @ProjectId, MaterialId = @MaterialId, RequestedQty = @RequestedQty,
+                Reason = @Reason, UpdatedAt = CURRENT_TIMESTAMP
+            WHERE Id = @Id", request) > 0;
+    }
+
     public async Task<bool> UpdateStatusAsync(int id, string status, int? reviewedBy, string? remarks, decimal? issuedQty, DateTime? issuedDate)
     {
         using var conn = _db.Create();
@@ -215,6 +251,12 @@ public class MaterialRequestRepository : IMaterialRequestRepository
                 UpdatedAt = CURRENT_TIMESTAMP
             WHERE Id = @Id",
             new { Id = id, Status = status, ReviewedBy = reviewedBy, Remarks = remarks, IssuedQty = issuedQty, IssuedDate = issuedDate }) > 0;
+    }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        using var conn = _db.Create();
+        return await conn.ExecuteAsync("DELETE FROM MaterialRequests WHERE Id = @Id", new { Id = id }) > 0;
     }
 
     public async Task<int> GetPendingCountAsync(int orgId)

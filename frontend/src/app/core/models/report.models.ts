@@ -1,4 +1,4 @@
-// src/app/core/models/daily-report.models.ts
+// src/app/core/models/report.models.ts
 
 export interface DailyReportResponseDto {
   id: number;
@@ -41,6 +41,23 @@ export interface DailyReportFilterDto {
   startDate?: string;
   endDate?: string;
   submittedBy?: number;
+  search?: string;
   page?: number;
   pageSize?: number;
+}
+
+export type ReportSummaryType = 'projects' | 'wages' | 'expenses' | 'attendance' | 'materials';
+
+export interface ReportSummaryFilterDto {
+  type: ReportSummaryType;
+  projectId?: number;
+  startDate?: string;
+  endDate?: string;
+  search?: string;
+}
+
+export interface ReportSummaryResponseDto<T = unknown> {
+  type: ReportSummaryType;
+  data: T[];
+  totalCount: number;
 }
