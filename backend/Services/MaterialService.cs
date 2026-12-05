@@ -268,7 +268,7 @@ public class MaterialService : IMaterialService
 
         await _audit.CreateAsync(new AuditLog
         {
-            OrgId = currentUser.OrgId,
+            OrgId = currentUser.OrgId ?? material.OrgId,
             UserId = currentUser.UserId,
             Action = AppConstants.AuditAction.StockMovement,
             Entity = "Materials",
