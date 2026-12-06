@@ -21,6 +21,7 @@ interface FeatureDetail {
   badge: string;
   minPlan: string;
   description: string;
+  restrictionMessage: string;
   benefits: string[];
 }
 
@@ -50,12 +51,14 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Basic, Professional & Enterprise",
       minPlan: "Basic",
       description:
-        "Assign daily construction tasks, track real-time field progress, manage work orders, and verify crew execution.",
+        "Assign daily construction tasks, track field progress, and verify work completed by your crew.",
+      restrictionMessage:
+        "Tasks & Work Orders is not included in your {plan} plan. Upgrade your subscription to assign work orders and track daily task progress.",
       benefits: [
-        "Create, prioritize, and assign daily work orders to crews and supervisors",
-        "Track live task completion rates with status boards and checklists",
-        "Manage subtasks, field deadlines, and supervisor sign-offs",
-        "Integrated linking with site progress reports and workforce turnout",
+        "Create and assign daily tasks to crews and site supervisors.",
+        "Track live task progress with simple status updates and checklists.",
+        "Manage subtasks, deadlines, and supervisor sign-offs.",
+        "Link tasks directly with daily reports and worker turnout.",
       ],
     },
     attendance: {
@@ -65,12 +68,14 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Basic, Professional & Enterprise",
       minPlan: "Basic",
       description:
-        "Digital crew check-in, shift tracking, overtime records, and daily turnout tracking for accurate wage computation.",
+        "Mark daily crew attendance, track shift hours, and record overtime for accurate wage payouts.",
+      restrictionMessage:
+        "Your {plan} plan does not include Workforce Attendance. Upgrade your plan to record daily crew attendance and shift hours.",
       benefits: [
-        "Daily digital crew attendance with one-click bulk check-in",
-        "Shift hours, half-day tracking, and overtime hour computations",
-        "Real-time visibility into active on-site workforce headcount",
-        "Direct automated integration with labor payroll and payments",
+        "Mark daily crew attendance with quick bulk check-in.",
+        "Track shift hours, half days, and overtime automatically.",
+        "See live headcount across all active construction sites.",
+        "Connect attendance records directly to labor wage calculations.",
       ],
     },
     projects: {
@@ -80,12 +85,14 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Basic, Professional & Enterprise",
       minPlan: "Basic",
       description:
-        "Centralized multi-site operational control, phase milestones, client specifications, and workforce allocations.",
+        "Manage construction sites, project budgets, milestones, and assigned teams in one place.",
+      restrictionMessage:
+        "Projects & Site Management is not included in your {plan} plan. Upgrade your subscription to manage sites, budgets, and assigned teams.",
       benefits: [
-        "Multi-project lifecycle setup, geo-location, and status tracking",
-        "Phase breakdown, milestone scheduling, and deliverables management",
-        "Site supervisor and field crew workforce allocations",
-        "Unified site document repository and real-time activity stream",
+        "Set up construction sites with locations, budgets, and status tracking.",
+        "Track project progress, schedules, and key milestones.",
+        "Assign supervisors and workers to specific project sites.",
+        "Keep site activity and project files organized together.",
       ],
     },
     reports: {
@@ -95,12 +102,14 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Professional & Enterprise",
       minPlan: "Professional",
       description:
-        "Comprehensive site progress tracking with weather logs, execution narratives, workforce turnout, and photo documentation.",
+        "Log daily site work, weather conditions, crew attendance, and progress photos from the field.",
+      restrictionMessage:
+        "Your {plan} plan does not include Daily Progress Reports. Upgrade your subscription to submit and review daily site reports.",
       benefits: [
-        "Digital site diaries and multi-section progress reporting",
-        "Supervisor-to-manager submission and approval workflows",
-        "Automated PDF export for client distribution and audits",
-        "Historical worklogs with photo evidence and sign-offs",
+        "Create structured daily site reports with weather and work logs.",
+        "Review and approve supervisor submissions from the field.",
+        "Export daily progress reports as PDFs for clients and records.",
+        "Keep a complete history of daily work and site photos.",
       ],
     },
     materials: {
@@ -110,12 +119,14 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Professional & Enterprise",
       minPlan: "Professional",
       description:
-        "End-to-end inventory control, material requisitions, stock receipts, and consumption tracking for all job sites.",
+        "Track site material stock, approve material requests, and monitor inventory usage across projects.",
+      restrictionMessage:
+        "Materials & Inventory Management is not available on your {plan} plan. Upgrade your subscription to track stock and manage material requests.",
       benefits: [
-        "Real-time stock level monitoring across multiple store rooms",
-        "Material request approvals and dispatch tracking",
-        "Low-stock alerts to prevent costly project work stoppages",
-        "Usage ledger and wastage analytics per project",
+        "Monitor live material stock levels across project sites.",
+        "Review, approve, and track site material requests.",
+        "Get low-stock alerts before work is delayed on site.",
+        "Track material deliveries, issues, and usage per project.",
       ],
     },
     documents: {
@@ -125,12 +136,14 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Professional & Enterprise",
       minPlan: "Professional",
       description:
-        "Centralized, version-controlled " + BRAND_CONFIG.vaultName + " for architectural blueprints, structural drawings, contracts, and permits.",
+        "Store architectural drawings, blueprints, contracts, and site permits securely in one place.",
+      restrictionMessage:
+        "Your {plan} plan does not include Drawings & Engineering Vault. Upgrade your plan to store and share drawings and project documents.",
       benefits: [
-        "Instant site access to CAD files, structural revisions, and drawings",
-        "Granular folder organization per project and phase",
-        "Revision tracking to ensure crews build with approved specs",
-        "Secure digital compliance storage with full download encryption",
+        "Share blueprints, drawings, and project files with your site team.",
+        "Organize documents cleanly into project folders.",
+        "Keep track of drawing revisions so crews use the latest files.",
+        "Store contracts, permits, and compliance files safely in the cloud.",
       ],
     },
     expenses: {
@@ -140,12 +153,14 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Basic, Professional & Enterprise",
       minPlan: "Basic",
       description:
-        "Site-level expenditure tracking, petty cash management, fuel receipts, and categorized budget monitoring.",
+        "Record daily site expenses, manage petty cash, upload bills, and monitor project budgets.",
+      restrictionMessage:
+        "Site Expenses & Budgeting is not included in your {plan} plan. Upgrade your plan to record site expenses and track project spending.",
       benefits: [
-        "Receipt image uploads with instantaneous mobile submission",
-        "Categorized expense ledgers by vendor, material, and site",
-        "Budget threshold notifications and variance analysis",
-        "Complete export for accounting reconciliations and tax filing",
+        "Upload expense bills and receipts directly from the site.",
+        "Organize spending by category, vendor, and project.",
+        "Compare site spending against your project budget.",
+        "Keep clean expense records for accounts and reviews.",
       ],
     },
     payments: {
@@ -155,12 +170,14 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Basic, Professional & Enterprise",
       minPlan: "Basic",
       description:
-        "Automated wage computations, weekly payouts, pay stubs, advances, and payment records.",
+        "Calculate worker wages, track advance payments, and record payroll payouts clearly.",
+      restrictionMessage:
+        "Your {plan} plan does not include Labor Wages & Payroll. Upgrade your subscription to manage worker wages and payouts.",
       benefits: [
-        "Attendance-linked daily and overtime wage calculations",
-        "Direct wage payment tracking with transaction proofs",
-        "Advance payment ledgers and worker settlement summaries",
-        "Labor payroll compliance records and batch receipts",
+        "Calculate daily wages from attendance and overtime records.",
+        "Record wage payouts with payment modes and reference numbers.",
+        "Track worker advance payments and pending balances.",
+        "View clear payment history and summaries for every worker.",
       ],
     },
     issues: {
@@ -171,6 +188,8 @@ export class LockedFeatureComponent implements OnInit {
       minPlan: "Enterprise",
       description:
         "Report safety issues, track incidents, and manage corrective actions.",
+      restrictionMessage:
+        "Your {plan} plan does not include Site Hazards & Incident Logging. Upgrade your plan to unlock this feature for your team.",
       benefits: [
         "Quickly report serious safety issues to senior managers.",
         "Track issue severity and deadlines for fixing problems.",
@@ -185,12 +204,14 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Enterprise",
       minPlan: "Enterprise",
       description:
-        "Executive business intelligence, cross-project margin analytics, burn rates, and workforce productivity insights.",
+        "View cross-project cost summaries, budget trends, and workforce productivity reports.",
+      restrictionMessage:
+        "Advanced Reports & Analytics is not included in your {plan} plan. Upgrade your subscription to view project and workforce analytics.",
       benefits: [
-        "Cross-project KPI dashboards and margin health charts",
-        "Vendor cost trends and material consumption forecasts",
-        "Workforce productivity heatmaps and attendance ratios",
-        "Executive PDF export for board and investor reporting",
+        "Compare budgets, expenses, and progress across all projects.",
+        "Spot spending trends and material costs early.",
+        "Review workforce attendance and productivity patterns.",
+        "Export summary reports for management reviews.",
       ],
     },
     audit: {
@@ -200,12 +221,14 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Enterprise",
       minPlan: "Enterprise",
       description:
-        "Immutable enterprise-grade audit trail recording every entity change, role action, and security event.",
+        "Track every important update, user action, and security change across your company workspace.",
+      restrictionMessage:
+        "Your {plan} plan does not include Audit Trail & Compliance Logs. Upgrade your subscription to view workspace activity and audit logs.",
       benefits: [
-        "Complete chronological activity audit with diff snapshots",
-        "User accountability with IP address and timestamp forensic records",
-        "Compliance readiness for ISO and regulatory audits",
-        "Tamper-proof storage of sensitive corporate events",
+        "Review a timeline of all key changes made across projects.",
+        "See which user performed each action, along with time and IP details.",
+        "Keep reliable records for internal reviews and compliance checks.",
+        "Protect important workspace history in a tamper-resistant log.",
       ],
     },
   };
@@ -213,23 +236,30 @@ export class LockedFeatureComponent implements OnInit {
   featureInfo = computed(() => {
     const rawKey = this.featureKey() || "feature";
     const key = rawKey.toLowerCase().trim();
+    const fallbackName = key.toUpperCase() + " Module";
     return (
       this.featureCatalog[key] || {
         key,
-        name: key.toUpperCase() + " Module",
+        name: fallbackName,
         icon: "lock",
         badge: "Premium Upgrade",
         minPlan: "Higher Tier",
         description:
-          "This specialized module is not enabled in your organization's current subscription tier.",
+          "This module is not included in your current subscription plan.",
+        restrictionMessage: `${fallbackName} is not included in your {plan} plan. Upgrade your subscription to access it.`,
         benefits: [
-          "Enhanced operational workflows and specialized site tooling",
-          "Automated cloud data synchronization and team access",
-          "Role-based permission integration and field controls",
-          "Priority operational performance and support",
+          "Access specialized tools for your construction projects.",
+          "Sync project updates across your field and office teams.",
+          "Manage permissions cleanly by team role.",
+          "Unlock full module capabilities in your workspace.",
         ],
       }
     );
+  });
+
+  ownerPlanMessage = computed(() => {
+    const template = this.featureInfo().restrictionMessage;
+    return template.replace("{plan}", this.currentPlanName());
   });
 
   hasActiveSubscription = computed(() => {

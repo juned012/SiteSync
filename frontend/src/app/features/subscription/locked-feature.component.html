@@ -1,14 +1,6 @@
 <!-- src/app/features/subscription/locked-feature.component.html -->
 <div class="locked-page-container animate-page">
   <div class="locked-card ss-card">
-    
-    <!-- Top Restriction Pill -->
-    @if (featureInfo().key !== 'issues') {
-      <div class="locked-pill-header">
-        <span class="material-symbols-outlined lock-pill-icon">lock</span>
-        <span>Subscription Access Restricted</span>
-      </div>
-    }
 
     <!-- Feature Hero Block -->
     <div class="feature-hero">
@@ -44,17 +36,15 @@
       <p class="plan-explanation">
         @if (auth.isCompanyOwner()) {
           @if (!hasActiveSubscription()) {
-            Your organization does not currently have an active subscription. Subscribe to a plan to unlock <strong>{{ featureInfo().name }}</strong> and equip your team with full site operational capabilities.
-          } @else if (featureInfo().key === 'issues') {
-            Your <strong>{{ currentPlanName() }}</strong> plan does not include <strong>{{ featureInfo().name }}</strong>. Upgrade your plan to unlock this feature for your team.
+            Your organization does not have an active plan. Choose a plan to unlock <strong>{{ featureInfo().name }}</strong> for your team.
           } @else {
-            Your company is currently subscribed to the <strong>{{ currentPlanName() }}</strong> tier, which does not include access to <strong>{{ featureInfo().name }}</strong>. Upgrade your subscription to activate this module and all its features for your entire team.
+            {{ ownerPlanMessage() }}
           }
         } @else {
           @if (!hasActiveSubscription()) {
-            Your organization does not currently have an active subscription. Please ask your <strong>Company Owner</strong> to activate a subscription plan for your team.
+            Your organization does not have an active plan. Ask your <strong>Company Owner</strong> to activate a plan to access <strong>{{ featureInfo().name }}</strong>.
           } @else {
-            Your organization is currently on the <strong>{{ currentPlanName() }}</strong> tier. This module is not enabled in your company's active subscription. Please ask your <strong>Company Owner</strong> to upgrade the organization's plan.
+            <strong>{{ featureInfo().name }}</strong> is not included in your <strong>{{ currentPlanName() }}</strong> plan. Ask your <strong>Company Owner</strong> to upgrade the plan for access.
           }
         }
       </p>
@@ -88,7 +78,7 @@
         <div class="subordinate-notice">
           <span class="material-symbols-outlined info-icon">admin_panel_settings</span>
           <div class="notice-text">
-            <strong>Company Owner Action Required:</strong> Team member accounts inherit company-wide subscription access. Contact your <strong>Company Owner</strong> to request access or upgrade your organization's subscription plan.
+            <strong>Company Owner Action Required:</strong> Ask your <strong>Company Owner</strong> to upgrade the subscription plan to unlock <strong>{{ featureInfo().name }}</strong>.
           </div>
         </div>
       }
