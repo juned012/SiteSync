@@ -525,8 +525,8 @@ export const COUNTRIES: CountryInfo[] = [
         }
       </div>
 
-      <!-- Real-Time User-Friendly Feedback & Format Helper -->
-      @if (showFeedback) {
+      <!-- Real-Time User-Friendly Feedback -->
+      @if (showFeedback && (hasError() || (localNumber().length > 0 && isValidNumber()))) {
         <div class="phone-helper-wrap">
           @if (hasError()) {
             <span class="phone-error-text">
@@ -537,11 +537,6 @@ export const COUNTRIES: CountryInfo[] = [
             <span class="phone-success-text">
               <span class="material-symbols-outlined helper-icon">verified</span>
               Valid {{ selectedCountry().name }} mobile (Saved as: {{ selectedCountry().dialCode }}{{ localNumber() }})
-            </span>
-          } @else {
-            <span class="phone-hint-text">
-              <span class="c-hint-flag">{{ selectedCountry().flag }}</span>
-              Enter {{ selectedCountry().maxLength }} digits (without {{ selectedCountry().dialCode }}). e.g. {{ selectedCountry().sample }}
             </span>
           }
         </div>

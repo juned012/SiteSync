@@ -154,7 +154,7 @@ import { strongPasswordValidator, generateSecurePassword as createSecurePwd } fr
       <ss-modal [open]="resetPwModalOpen()" [title]="'Admin Reset Password for ' + (selectedUser()?.fullName || '')" size="md" (closed)="resetPwModalOpen.set(false)">
         <form [formGroup]="resetPwForm" (ngSubmit)="submitResetPw()">
           <div class="form-group">
-            <label>New Password (Auto-Generated) *</label>
+            <label>New Password *</label>
             <div class="input-with-action">
               <input [type]="showResetPassword() ? 'text' : 'password'" class="form-control font-mono cursor-default" formControlName="newPassword" readonly placeholder="Generating password..." />
               <div class="input-action-buttons">

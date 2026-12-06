@@ -353,7 +353,7 @@
       </div>
 
       <div class="form-group">
-        <label>Username * (Login Identifier)</label>
+        <label>Username *</label>
         <input type="text" class="form-control" formControlName="username" placeholder="e.g. alex.wright" />
       </div>
     </div>
@@ -371,7 +371,7 @@
       </div>
 
       <div class="form-group">
-        <label>Daily Wage Rate ($ / ₹) *</label>
+        <label>Daily Wage Rate *</label>
         <input type="number" class="form-control" formControlName="dailyWage" placeholder="e.g. 650" />
       </div>
     </div>
@@ -424,7 +424,7 @@
 
     <div class="form-grid-2">
       <div class="form-group">
-        <label>Initial Login Password * (Auto-Generated)</label>
+        <label>Initial Login Password *</label>
         <div class="input-with-action">
           <input
             [type]="showCreatePassword() ? 'text' : 'password'"
@@ -628,7 +628,7 @@
   (closed)="resetPwModalOpen.set(false)">
   <form [formGroup]="resetPwForm" (ngSubmit)="submitResetPw()">
     <div class="form-group">
-      <label>New Password (Auto-Generated) *</label>
+      <label>New Password *</label>
       <div class="input-with-action">
         <input
           [type]="showResetPassword() ? 'text' : 'password'"
