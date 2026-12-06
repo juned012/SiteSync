@@ -39,10 +39,10 @@
             <div class="plan-tag-label">CURRENT ACTIVE SUBSCRIPTION</div>
             <div class="d-flex align-center gap-2 flex-wrap">
               <h2 class="plan-title-heading">{{ currentPlanName() }}</h2>
-              <ss-badge [status]="subUsage()?.status || 'ACTIVE'"></ss-badge>
-              @if (isTrialActive()) {
-                <span class="badge badge-info">Free Trial Sandbox</span>
-              } @else {
+              @if ((subUsage()?.status || '').toUpperCase() !== 'TRIAL') {
+                <ss-badge [status]="subUsage()?.status || 'ACTIVE'"></ss-badge>
+              }
+              @if (!isTrialActive()) {
                 <span class="badge" [ngClass]="currentBillingCycle() === 'YEARLY' ? 'badge-amber' : 'badge-neutral'">
                   {{ currentBillingCycle() === 'YEARLY' ? 'Annual Billing' : 'Monthly Billing' }}
                 </span>
@@ -52,7 +52,7 @@
               @if (isExpired()) {
                 <span class="text-danger font-semibold">Subscription expired on {{ subUsage()?.endDate | ssDate }}</span>
               } @else if (daysRemaining() > 0) {
-                <span>{{ isTrialActive() ? 'Trial period:' : 'Renews on:' }} <strong>{{ daysRemaining() }} day{{ daysRemaining() === 1 ? '' : 's' }} remaining</strong> ({{ subUsage()?.endDate | ssDate }})</span>
+                <span>{{ isTrialActive() ? 'Trial period:' : 'Renews on:' }} <strong>{{ daysRemaining() }} day{{ daysRemaining() === 1 ? '' : 's' }} remaining</strong>@if (subUsage()?.endDate) { ({{ subUsage()?.endDate | ssDate }})}</span>
               } @else {
                 <span>Active subscription tier</span>
               }
@@ -116,20 +116,6 @@
           </div>
           <button type="button" class="btn btn-sm btn-outline-warning" (click)="renewCurrentPlan()">
             <span>Renew Early</span>
-          </button>
-        </div>
-      } @else if (isTrialActive()) {
-        <div class="alert-banner alert-info mb-4">
-          <span class="material-symbols-outlined">hourglass_top</span>
-          <div class="flex-1">
-            <div class="font-bold">Free Evaluation Trial Active ({{ daysRemaining() }} Day{{ daysRemaining() === 1 ? '' : 's' }} Left)</div>
-            <div>
-              You are exploring {{ brand.name }} in sandbox evaluation mode with starter limits. Upgrade to a production tier anytime to scale active construction sites and unlock team collaboration tools.
-            </div>
-          </div>
-          <button type="button" class="btn btn-sm btn-primary" (click)="scrollToPlans()">
-            <span class="material-symbols-outlined fs-14">rocket_launch</span>
-            <span>Upgrade to Production</span>
           </button>
         </div>
       }
@@ -280,9 +266,6 @@
       <div class="section-actions-header">
         <div class="header-left-block">
           <h2 class="section-heading-title">Available Subscription Plans</h2>
-          <p class="section-heading-subtitle">
-            Scale active construction sites, dispatch workforce work orders, and manage project documents with zero downtime.
-          </p>
         </div>
 
         <div class="header-right-controls">
