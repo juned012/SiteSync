@@ -52,7 +52,16 @@ export class NotificationService {
   getMyNotifications(limit: number = 50): Observable<NotificationResponseDto[]> {
     const params = new HttpParams().set('limit', limit.toString());
     return this.http.get<ApiResponse<NotificationResponseDto[]>>(`${BASE}/notifications`, { params }).pipe(
-      map((res: any) => (res && res.data !== undefined ? res.data : res))
+      map((res: any) => {
+        const list = res && res.data !== undefined ? res.data : res;
+        return Array.isArray(list)
+          ? list.map((n) =>
+              typeof n?.title === 'string' && n.title.startsWith('Welcome to SiteSync!') && n.title.includes('🏗️')
+                ? { ...n, title: n.title.replace(/\s*🏗️/gu, '').trim() }
+                : n
+            )
+          : list;
+      })
     );
   }
 

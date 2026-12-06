@@ -526,14 +526,14 @@ export const COUNTRIES: CountryInfo[] = [
       </div>
 
       <!-- Real-Time User-Friendly Feedback -->
-      @if (showFeedback && (hasError() || (localNumber().length > 0 && isValidNumber()))) {
+      @if (showFeedback && (hasError() || (showSuccessHint && localNumber().length > 0 && isValidNumber()))) {
         <div class="phone-helper-wrap">
           @if (hasError()) {
             <span class="phone-error-text">
               <span class="material-symbols-outlined helper-icon">error</span>
               {{ validationMessage() }}
             </span>
-          } @else if (localNumber().length > 0 && isValidNumber()) {
+          } @else if (showSuccessHint && localNumber().length > 0 && isValidNumber()) {
             <span class="phone-success-text">
               <span class="material-symbols-outlined helper-icon">verified</span>
               Valid {{ selectedCountry().name }} mobile (Saved as: {{ selectedCountry().dialCode }}{{ localNumber() }})
@@ -934,6 +934,7 @@ export class SsPhoneInputComponent implements ControlValueAccessor, Validator {
 
   @Input() placeholder = "";
   @Input() showFeedback = true;
+  @Input() showSuccessHint = true;
   @Input() required = false;
 
   // Country state: default to India (code: "IN", dialCode: "+91")

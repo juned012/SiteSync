@@ -76,7 +76,7 @@
         <div class="form-grid-2">
           <div class="form-group">
             <label>Official Contact Phone</label>
-            <ss-phone-input formControlName="phone"></ss-phone-input>
+            <ss-phone-input formControlName="phone" [showSuccessHint]="false"></ss-phone-input>
           </div>
 
           <div class="form-group">
@@ -84,8 +84,6 @@
             <input type="email" class="form-control" formControlName="email" placeholder="e.g. billing@company.com" />
             @if (companyForm.get('email')?.touched && companyForm.get('email')?.errors?.['email']) {
               <span class="field-error-text">Enter a valid email address.</span>
-            } @else {
-              <span class="field-hint-text">Official recipient for system invoices and receipts.</span>
             }
           </div>
         </div>
@@ -284,10 +282,6 @@
                     <p class="card-subtitle">Live enforced limits for your company workspace</p>
                   </div>
                 </div>
-                <span class="quota-badge-live">
-                  <span class="badge-dot-pulse"></span>
-                  <span>LIVE ENFORCED</span>
-                </span>
               </div>
             </div>
 
@@ -306,9 +300,6 @@
                 <div class="quota-stat-right">
                   <span class="quota-fraction" [class.text-danger]="(usageData()?.currentProjects || 0) >= (usageData()?.maxProjects || 1)">
                     <strong>{{ usageData()?.currentProjects || 0 }}</strong> / {{ usageData()?.maxProjects || '—' }}
-                  </span>
-                  <span class="quota-percent-pill" [class.pill-danger]="(usageData()?.projectsUsagePercent || 0) >= 100" [class.pill-warn]="(usageData()?.projectsUsagePercent || 0) >= 80 && (usageData()?.projectsUsagePercent || 0) < 100">
-                    {{ usageData()?.projectsUsagePercent || 0 }}%
                   </span>
                 </div>
               </div>
@@ -342,9 +333,6 @@
                   <span class="quota-fraction" [class.text-danger]="(usageData()?.currentEmployees || 0) >= (usageData()?.maxEmployees || 1)">
                     <strong>{{ usageData()?.currentEmployees || 0 }}</strong> / {{ usageData()?.maxEmployees || '—' }}
                   </span>
-                  <span class="quota-percent-pill" [class.pill-danger]="(usageData()?.employeesUsagePercent || 0) >= 100" [class.pill-warn]="(usageData()?.employeesUsagePercent || 0) >= 80 && (usageData()?.employeesUsagePercent || 0) < 100">
-                    {{ usageData()?.employeesUsagePercent || 0 }}%
-                  </span>
                 </div>
               </div>
               <ss-progress 
@@ -356,7 +344,7 @@
                 @if ((usageData()?.currentEmployees || 0) >= (usageData()?.maxEmployees || 1)) {
                   <span class="text-danger fw-600">Workforce seat capacity reached.</span>
                 } @else {
-                  <span>{{ (usageData()?.maxEmployees || 1) - (usageData()?.currentEmployees || 0) }} workforce seat(s) available</span>
+                  <span>{{ (usageData()?.maxEmployees || 1) - (usageData()?.currentEmployees || 0) }} workforce seat's available</span>
                 }
               </div>
             </div>
@@ -376,9 +364,6 @@
                 <div class="quota-stat-right">
                   <span class="quota-fraction">
                     <strong>{{ storageUsedFormatted() }}</strong> / {{ storageMaxFormatted() }}
-                  </span>
-                  <span class="quota-percent-pill" [class.pill-danger]="storageUsagePercent() >= 100" [class.pill-warn]="storageUsagePercent() >= 80 && storageUsagePercent() < 100">
-                    {{ storageUsagePercent() }}%
                   </span>
                 </div>
               </div>
@@ -660,7 +645,7 @@
 
           <div class="form-group">
             <label>Mobile Number</label>
-            <ss-phone-input formControlName="phone"></ss-phone-input>
+            <ss-phone-input formControlName="phone" [showSuccessHint]="false"></ss-phone-input>
           </div>
         </div>
 
