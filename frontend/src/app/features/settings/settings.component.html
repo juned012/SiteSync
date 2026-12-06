@@ -600,7 +600,6 @@
           <div class="form-group">
             <div class="d-flex align-center justify-between">
               <label>Username *</label>
-              <span class="text-xs text-muted">Unique handle</span>
             </div>
             <div class="username-input-wrap">
               <span class="username-prefix">&#64;</span>
@@ -627,7 +626,7 @@
                 <span class="field-error-text">{{ uErrors['serverError'] }}</span>
               }
             } @else {
-              <span class="field-hint-text">Used for sign-in across all devices. Must be unique.</span>
+              <span class="field-hint-text">Username must be unique</span>
             }
           </div>
         </div>
@@ -638,8 +637,6 @@
             <input type="email" class="form-control" formControlName="email" placeholder="e.g. user@example.com" />
             @if (profileForm.get('email')?.touched && profileForm.get('email')?.errors?.['email']) {
               <span class="field-error-text">Enter a valid email address.</span>
-            } @else {
-              <span class="field-hint-text">Used for account notifications and security alerts.</span>
             }
           </div>
 
