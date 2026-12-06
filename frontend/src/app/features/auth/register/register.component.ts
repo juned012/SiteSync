@@ -130,7 +130,6 @@ export class RegisterComponent implements OnInit {
     businessAddress: ["", [Validators.maxLength(500)]],
     city: ["", [Validators.maxLength(100)]],
     state: ["", [Validators.maxLength(100)]],
-    gstNumber: ["", [Validators.maxLength(50)]],
   });
 
   ngOnInit() {
@@ -216,7 +215,6 @@ export class RegisterComponent implements OnInit {
         businessAddress: val.businessAddress || undefined,
         city: val.city || undefined,
         state: val.state || undefined,
-        gstNumber: val.gstNumber || undefined,
       })
       .subscribe({
         next: () => {

@@ -1,6 +1,14 @@
 <!-- src/app/features/employees/employees.component.html -->
 <div class="employees-page animate-page">
 
+  @if (auth.isManagerOrAbove()) {
+  <ss-workforce-config
+    [projects]="projects()"
+    [projectId]="selectedProjectId()"
+    (projectIdChange)="onProjectFilterChange($event)"
+    (configSaved)="onWorkforceConfigSaved($event)"
+  ></ss-workforce-config>
+  }
 
   <!-- ══════════════════════════════════════════════════════════════════════════ -->
   <!-- HEADER CONTROLS & FILTERS                                                 -->
@@ -472,7 +480,7 @@
       <div class="form-group">
         <label>Emergency Contact Name / Phone</label>
         <input type="text" class="form-control" formControlName="emergencyContact"
-          placeholder="Sarah Wright +1 (555) 987-6543" />
+          placeholder="Sarah Wright +91 98765 43210" />
       </div>
 
       <div class="form-group">

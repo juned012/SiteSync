@@ -48,7 +48,6 @@
           </div>
           <div class="step-info">
             <span class="step-title">Company Owner</span>
-            <span class="step-desc">Personal & Security</span>
           </div>
         </button>
 
@@ -60,7 +59,6 @@
           </div>
           <div class="step-info">
             <span class="step-title">Company Profile</span>
-            <span class="step-desc">Firm & Specialization</span>
           </div>
         </div>
       </nav>
@@ -102,10 +100,9 @@
           <!-- Mobile Phone with Country Code Picker -->
           <div class="form-group">
             <div class="label-row">
-              <label class="form-label">Mobile Phone (SMS & Verification) *</label>
-              <span class="form-hint">E.164 Standard</span>
+              <label class="form-label">Mobile Phone *</label>
             </div>
-            <ss-phone-input formControlName="phone" [required]="true"></ss-phone-input>
+            <ss-phone-input formControlName="phone" [required]="true" [showSuccessHint]="false"></ss-phone-input>
           </div>
 
           <!-- Password & Confirm Password Grid -->
@@ -216,22 +213,11 @@
             <p class="step-section-desc">Configure your construction firm organization and workspace defaults.</p>
           </div>
 
-          <!-- Company Name & Tax ID Grid -->
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label for="reg-companyName" class="form-label">Company / Firm Name *</label>
-              <input id="reg-companyName" type="text" class="form-control" formControlName="companyName"
-                placeholder="e.g. Apex Horizon Construction LLC" autocomplete="organization" />
-            </div>
-
-            <div class="form-group">
-              <div class="label-row">
-                <label for="reg-gstNumber" class="form-label">Federal Tax ID / EIN</label>
-                <span class="form-hint">Optional</span>
-              </div>
-              <input id="reg-gstNumber" type="text" class="form-control" formControlName="gstNumber"
-                placeholder="e.g. 12-3456789" />
-            </div>
+          <!-- Company Name -->
+          <div class="form-group">
+            <label for="reg-companyName" class="form-label">Company / Firm Name *</label>
+            <input id="reg-companyName" type="text" class="form-control" formControlName="companyName"
+              placeholder="e.g. Apex Horizon Construction LLC" autocomplete="organization" />
           </div>
 
           <!-- Primary Construction Specialization -->

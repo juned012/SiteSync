@@ -170,12 +170,12 @@ export class LockedFeatureComponent implements OnInit {
       badge: "Enterprise",
       minPlan: "Enterprise",
       description:
-        "Safety incident documentation, hazard triage, priority assignment, and photo-proven corrective resolutions.",
+        "Report safety issues, track incidents, and manage corrective actions.",
       benefits: [
-        "Immediate safety incident escalation to senior management",
-        "Severity matrix with SLA tracking for corrective actions",
-        "Photo proof verification prior to incident closure",
-        "Zero-accident compliance tracking across sites",
+        "Quickly report serious safety issues to senior managers.",
+        "Track issue severity and deadlines for fixing problems.",
+        "Add photos as proof before closing an incident.",
+        "Track safety performance across all project sites.",
       ],
     },
     analytics: {

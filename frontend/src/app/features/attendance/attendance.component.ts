@@ -31,6 +31,7 @@ import {
   CustomSelectOption,
 } from "../../shared/components/ui.components";
 import { SsDatePipe, getLocalDateString } from "../../shared/pipes/format.pipe";
+import { getWorkforceDefaults } from "../../shared/components/workforce-config.component";
 
 interface BulkRowState {
   userId: number;
@@ -191,6 +192,7 @@ export class AttendanceComponent implements OnInit {
   }
 
   prepareBulkRows() {
+    const shiftHours = getWorkforceDefaults(this.bulkProjectId()).shiftHours;
     const users = this.workforce();
     const rows: BulkRowState[] = users.map((u) => ({
       userId: u.id,
@@ -198,21 +200,23 @@ export class AttendanceComponent implements OnInit {
       role: u.role,
       skill: u.skill,
       status: "PRESENT",
-      hoursWorked: 8,
+      hoursWorked: shiftHours,
       notes: "",
     }));
     this.bulkRows.set(rows);
   }
 
   setAllBulkStatus(status: "PRESENT" | "ABSENT" | "HALF_DAY") {
-    const hours = status === "PRESENT" ? 8 : status === "HALF_DAY" ? 4 : 0;
+    const shiftHours = getWorkforceDefaults(this.bulkProjectId()).shiftHours;
+    const hours = status === "PRESENT" ? shiftHours : status === "HALF_DAY" ? shiftHours / 2 : 0;
     this.bulkRows.update((rows) =>
       rows.map((r) => ({ ...r, status, hoursWorked: hours }))
     );
   }
 
   updateBulkRowStatus(index: number, status: any) {
-    const hours = status === "PRESENT" ? 8 : status === "HALF_DAY" ? 4 : 0;
+    const shiftHours = getWorkforceDefaults(this.bulkProjectId()).shiftHours;
+    const hours = status === "PRESENT" ? shiftHours : status === "HALF_DAY" ? shiftHours / 2 : 0;
     this.bulkRows.update((rows) => {
       const copy = [...rows];
       copy[index] = { ...copy[index], status, hoursWorked: hours };
@@ -274,12 +278,13 @@ export class AttendanceComponent implements OnInit {
         notes: att.notes || "",
       });
     } else {
+      const pid = this.selectedProjectId() || null;
       this.markForm.reset({
         userId: this.workforce()[0]?.id ?? 0,
-        projectId: this.selectedProjectId() || null,
+        projectId: pid,
         date: this.selectedDate() || getLocalDateString(),
         status: "PRESENT",
-        hoursWorked: 8,
+        hoursWorked: getWorkforceDefaults(pid).shiftHours,
       });
     }
     this.markModalOpen.set(true);
