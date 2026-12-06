@@ -334,7 +334,7 @@ export class DocumentsComponent implements OnInit {
       e.preventDefault();
     }
     if (!d || !d.id) return;
-    // Open via native Camber Vault streaming endpoint
+    // Open via native SiteSync Vault streaming endpoint
     const url = this.docSvc.getFileUrl(d.id);
     window.open(url, '_blank', 'noopener,noreferrer');
   }

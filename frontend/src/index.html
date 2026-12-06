@@ -6,11 +6,11 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>Camber — Civil & Construction Operations Platform</title>
+    <title>SiteSync — Civil & Construction Operations Platform</title>
     <base href="/" />
     <meta
       name="description"
-      content="Camber is an enterprise civil contractor and construction operations platform for project tracking, workforce attendance, tasks, materials, expenses, and finances."
+      content="SiteSync is an enterprise civil contractor and construction operations platform for project tracking, workforce attendance, tasks, materials, expenses, and finances."
     />
     <meta name="keywords" content="construction management, civil contractor software, workforce scheduling, project execution, jobsite operations, enterprise SaaS" />
     <meta name="theme-color" content="#09090b" />
@@ -23,13 +23,13 @@
 
     <!-- Open Graph / Meta -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Camber" />
-    <meta property="og:title" content="Camber — Civil & Construction Operations Platform" />
+    <meta property="og:site_name" content="SiteSync" />
+    <meta property="og:title" content="SiteSync — Civil & Construction Operations Platform" />
     <meta property="og:description" content="Enterprise civil contractor and construction operations platform for project tracking, workforce scheduling, tasks, materials, expenses, and finances." />
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Camber — Civil & Construction Operations Platform" />
+    <meta name="twitter:title" content="SiteSync — Civil & Construction Operations Platform" />
     <meta name="twitter:description" content="Enterprise civil contractor and construction operations platform for project tracking, workforce scheduling, tasks, materials, expenses, and finances." />
 
     <!-- Icons & Manifest -->
@@ -57,7 +57,7 @@
       (function () {
         // Theme initialization
         try {
-          var savedTheme = localStorage.getItem('camber_theme') || localStorage.getItem('sitesync_theme') || 'dark';
+          var savedTheme = localStorage.getItem('sitesync_theme') || localStorage.getItem('camber_theme') || 'dark';
           document.documentElement.setAttribute('data-theme', savedTheme);
         } catch (e) {}
 
@@ -227,10 +227,10 @@
   </head>
   <body>
     <!-- ══════════════════════════════════════════════════════════════════
-         CAMBER INITIAL SPLASH LOADING SCREEN
+         SITESYNC INITIAL SPLASH LOADING SCREEN
          Matches the exact sidebar branding & typography
          ══════════════════════════════════════════════════════════════════ -->
-    <div id="app-splash" aria-label="Loading Camber">
+    <div id="app-splash" aria-label="Loading SiteSync">
       <style>
         #app-splash {
           position: fixed;
@@ -255,21 +255,21 @@
           pointer-events: none;
         }
 
-        .camber-splash-brand {
+        .sitesync-splash-brand {
           display: flex;
           align-items: center;
           gap: 12px;
           margin-bottom: 24px;
         }
 
-        .camber-splash-logo {
+        .sitesync-splash-logo {
           width: 38px;
           height: 38px;
           display: block;
           flex-shrink: 0;
         }
 
-        .camber-splash-title {
+        .sitesync-splash-title {
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
           font-size: 22px;
           font-weight: 700;
@@ -279,7 +279,7 @@
           margin: 0;
         }
 
-        .camber-splash-loader {
+        .sitesync-splash-loader {
           width: 120px;
           height: 2px;
           background: rgba(255, 255, 255, 0.12);
@@ -288,7 +288,7 @@
           position: relative;
         }
 
-        .camber-splash-bar {
+        .sitesync-splash-bar {
           position: absolute;
           top: 0;
           left: 0;
@@ -296,32 +296,32 @@
           width: 30%;
           background: #fafafa;
           border-radius: 999px;
-          animation: camberBarFlow 1s ease-in-out infinite alternate;
+          animation: sitesyncBarFlow 1s ease-in-out infinite alternate;
         }
 
-        @keyframes camberBarFlow {
+        @keyframes sitesyncBarFlow {
           0% { left: 0%; width: 25%; }
           100% { left: 75%; width: 25%; }
         }
       </style>
 
-      <div class="camber-splash-brand">
-        <svg class="camber-splash-logo" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <div class="sitesync-splash-brand">
+        <svg class="sitesync-splash-logo" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="splash-amber" x1="7" y1="18" x2="33" y2="33" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#fbbf24"/>
               <stop offset="100%" stop-color="#f59e0b"/>
             </linearGradient>
           </defs>
-          <path d="M31.5 7H15C10.5817 7 7 10.5817 7 15V15.5L13 21.5V13C13 11.8954 13.8954 11 15 11H31.5C32.3284 11 33 10.1046 33 9C33 7.89543 32.3284 7 31.5 7Z" fill="#fafafa"/>
-          <path d="M7 19.5V25C7 29.4183 10.5817 33 15 33H31.5C32.3284 33 33 32.1046 33 31C33 29.8954 32.3284 29 31.5 29H15C13.8954 29 13 28.1046 13 27V25.5L7 19.5Z" fill="url(#splash-amber)"/>
-          <circle cx="31.5" cy="9" r="1.25" fill="#fde68a"/>
+          <path d="M31 7H13C9.68629 7 7 9.68629 7 13V16C7 19.3137 9.68629 22 13 22H20.5L16.5 18H13C11.8954 18 11 17.1046 11 16V13C11 11.8954 11.8954 11 13 11H31C32.1046 11 33 10.1046 33 9C33 7.89543 32.1046 7 31 7Z" fill="#fafafa"/>
+          <path d="M9 33H27C30.3137 33 33 30.3137 33 27V24C33 20.6863 30.3137 18 27 18H19.5L23.5 22H27C28.1046 22 29 22.8954 29 24V27C29 28.1046 28.1046 29 27 29H9C7.89543 29 7 29.8954 7 31C7 32.1046 7.89543 33 9 33Z" fill="url(#splash-amber)"/>
+          <circle cx="31" cy="9" r="1.25" fill="#fde68a"/>
         </svg>
-        <h1 class="camber-splash-title">Camber</h1>
+        <h1 class="sitesync-splash-title">SiteSync</h1>
       </div>
 
-      <div class="camber-splash-loader">
-        <div class="camber-splash-bar"></div>
+      <div class="sitesync-splash-loader">
+        <div class="sitesync-splash-bar"></div>
       </div>
     </div>
 

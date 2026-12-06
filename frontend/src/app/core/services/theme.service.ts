@@ -5,8 +5,8 @@ export type AppTheme = 'light' | 'dark';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private readonly STORAGE_KEY = 'camber_theme';
-  private readonly LEGACY_KEY = 'sitesync_theme';
+  private readonly STORAGE_KEY = 'sitesync_theme';
+  private readonly LEGACY_KEY = 'camber_theme';
 
   readonly currentTheme = signal<AppTheme>(this.getInitialTheme());
 

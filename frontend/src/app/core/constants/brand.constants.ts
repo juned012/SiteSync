@@ -2,7 +2,7 @@
 
 /**
  * ============================================================================
- * Camber — Single Source of Truth Brand Configuration
+ * SiteSync — Single Source of Truth Brand Configuration
  * ============================================================================
  * Centralized brand tokens, legal identifiers, metadata, and product naming.
  * Modifying values here safely propagates across the entire platform.
@@ -39,18 +39,18 @@ export interface BrandConfiguration {
 }
 
 export const BRAND_CONFIG: BrandConfiguration = {
-  name: 'Camber',
-  legalName: 'Camber Technologies Inc.',
+  name: 'SiteSync',
+  legalName: 'SiteSync Technologies Inc.',
   tagline: 'Civil & Construction Operations Platform',
   descriptor: 'Construction & Operations Management',
   description:
-    'Camber is the modern enterprise operations and construction management platform for civil contractors, project tracking, workforce scheduling, materials, and jobsite intelligence.',
-  supportEmail: 'support@camberops.com',
-  domain: 'camberops.com',
-  copyright: `© ${new Date().getFullYear()} Camber Technologies Inc. All rights reserved.`,
-  shortName: 'Camber',
-  vaultName: 'Camber Vault',
-  reportsPrefix: 'Camber',
+    'SiteSync is the modern enterprise operations and construction management platform for civil contractors, project tracking, workforce scheduling, materials, and jobsite intelligence.',
+  supportEmail: 'support@sitesync.com',
+  domain: 'sitesync.com',
+  copyright: `© ${new Date().getFullYear()} SiteSync Technologies Inc. All rights reserved.`,
+  shortName: 'SiteSync',
+  vaultName: 'SiteSync Vault',
+  reportsPrefix: 'SiteSync',
   defaultTrialDays: 14,
   version: '2.0.0',
 } as const;

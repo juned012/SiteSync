@@ -1,24 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
   <defs>
-    <linearGradient id="camber-fav-amber" x1="7" y1="18" x2="33" y2="33" gradientUnits="userSpaceOnUse">
+    <linearGradient id="sitesync-fav-amber" x1="7" y1="18" x2="33" y2="33" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#fbbf24"/>
       <stop offset="100%" stop-color="#f59e0b"/>
     </linearGradient>
-    <linearGradient id="camber-fav-tile" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+    <linearGradient id="sitesync-fav-tile" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#18181b"/>
       <stop offset="100%" stop-color="#09090b"/>
     </linearGradient>
   </defs>
 
   <!-- Precision Matte Base Tile with 1px Stroke -->
-  <rect x="0.5" y="0.5" width="39" height="39" rx="9" fill="url(#camber-fav-tile)" stroke="rgba(255, 255, 255, 0.14)" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="39" height="39" rx="9" fill="url(#sitesync-fav-tile)" stroke="rgba(255, 255, 255, 0.14)" stroke-width="1"/>
 
-  <!-- Upper Structural Span (Cantilever) -->
-  <path d="M31.5 7H15C10.5817 7 7 10.5817 7 15V15.5L13 21.5V13C13 11.8954 13.8954 11 15 11H31.5C32.3284 11 33 10.1046 33 9C33 7.89543 32.3284 7 31.5 7Z" fill="#ffffff"/>
+  <!-- Upper Structural Span (Synchronized Tier) -->
+  <path d="M31 7H13C9.68629 7 7 9.68629 7 13V16C7 19.3137 9.68629 22 13 22H20.5L16.5 18H13C11.8954 18 11 17.1046 11 16V13C11 11.8954 11.8954 11 13 11H31C32.1046 11 33 10.1046 33 9C33 7.89543 32.1046 7 31 7Z" fill="#ffffff"/>
 
   <!-- Lower Grounding Foundation (Keystone) -->
-  <path d="M7 19.5V25C7 29.4183 10.5817 33 15 33H31.5C32.3284 33 33 32.1046 33 31C33 29.8954 32.3284 29 31.5 29H15C13.8954 29 13 28.1046 13 27V25.5L7 19.5Z" fill="url(#camber-fav-amber)"/>
+  <path d="M9 33H27C30.3137 33 33 30.3137 33 27V24C33 20.6863 30.3137 18 27 18H19.5L23.5 22H27C28.1046 22 29 22.8954 29 24V27C29 28.1046 28.1046 29 27 29H9C7.89543 29 7 29.8954 7 31C7 32.1046 7.89543 33 9 33Z" fill="url(#sitesync-fav-amber)"/>
 
   <!-- Precision Coordinate Node -->
-  <circle cx="31.5" cy="9" r="1.25" fill="#fde68a"/>
+  <circle cx="31" cy="9" r="1.25" fill="#fde68a"/>
 </svg>

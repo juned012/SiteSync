@@ -162,7 +162,6 @@ export class OnboardingComponent implements OnInit {
         overtime: this.overtimeRate(),
         workDays: this.workDaysPerWeek(),
       };
-      localStorage.setItem("camber_workforce_defaults", JSON.stringify(defaults));
       localStorage.setItem("sitesync_workforce_defaults", JSON.stringify(defaults));
     } catch {}
 
