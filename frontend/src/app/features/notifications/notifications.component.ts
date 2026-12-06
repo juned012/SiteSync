@@ -64,7 +64,7 @@ export class NotificationsComponent implements OnInit {
   
   // Navigation & Filter
   activeTab = signal<"all" | "announcements">("all");
-  selectedCategory = signal<"ALL" | "UNREAD" | "ANNOUNCEMENT" | "SITE_ISSUE" | "TASK" | "PAYMENT">("ALL");
+  selectedCategory = signal<"ALL" | "UNREAD" | "ANNOUNCEMENT" | "TASK" | "PAYMENT">("ALL");
 
   canBroadcast = computed(() => {
     const r = this.auth.role();
@@ -100,7 +100,6 @@ export class NotificationsComponent implements OnInit {
 
     if (cat === "UNREAD") return list.filter((n) => !n.isRead);
     if (cat === "ANNOUNCEMENT") return list.filter((n) => n.type === "ANNOUNCEMENT");
-    if (cat === "SITE_ISSUE") return list.filter((n) => n.type === "SITE_ISSUE");
     if (cat === "TASK") return list.filter((n) => n.type.startsWith("TASK"));
     if (cat === "PAYMENT") return list.filter((n) => n.type === "PAYMENT_UPDATE");
 

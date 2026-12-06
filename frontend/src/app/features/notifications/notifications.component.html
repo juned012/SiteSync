@@ -115,16 +115,6 @@
         <button
           type="button"
           class="filter-pill"
-          [class.active]="selectedCategory() === 'SITE_ISSUE'"
-          (click)="selectedCategory.set('SITE_ISSUE')"
-        >
-          <span class="material-symbols-outlined pill-icon">warning</span>
-          <span>Site Issues</span>
-        </button>
-
-        <button
-          type="button"
-          class="filter-pill"
           [class.active]="selectedCategory() === 'TASK'"
           (click)="selectedCategory.set('TASK')"
         >
