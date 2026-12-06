@@ -9,7 +9,6 @@ import {
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { ReactiveFormsModule, FormBuilder, Validators } from "@angular/forms";
-import { ActivatedRoute } from "@angular/router";
 import { UserService, ProjectService } from "../../core/services/api.services";
 import { AuthService } from "../../core/services/auth.service";
 import { ToastService } from "../../shared/components/ui.components";
@@ -30,7 +29,6 @@ import {
   CustomSelectOption,
 } from "../../shared/components/ui.components";
 import { strongPasswordValidator, generateSecurePassword as createSecurePwd, PASSWORD_REQUIREMENTS_MSG } from "../../core/utils/password.validator";
-import { WorkforceConfigComponent, WorkforceDefaults, getWorkforceDefaults } from "../../shared/components/workforce-config.component";
 import { FormsModule } from "@angular/forms";
 import { InrFormatPipe, SsDatePipe } from "../../shared/pipes/format.pipe";
 import { toIsoDateString } from "../../core/utils/date.utils";
@@ -50,7 +48,6 @@ import { toIsoDateString } from "../../core/utils/date.utils";
     CustomSelectComponent,
     InrFormatPipe,
     SsPhoneInputComponent,
-    WorkforceConfigComponent,
   ],
   templateUrl: "./employees.component.html",
   styleUrl: "./employees.component.scss",
@@ -62,7 +59,6 @@ export class EmployeesComponent implements OnInit {
   private toast = inject(ToastService);
   private confirm = inject(ConfirmService);
   private fb = inject(FormBuilder);
-  private route = inject(ActivatedRoute);
 
   // ── Signals ─────────────────────────────────────────
   users = signal<UserResponseDto[]>([]);
@@ -75,7 +71,6 @@ export class EmployeesComponent implements OnInit {
   searchTerm = signal<string>("");
   selectedRole = signal<string>("");
   selectedStatus = signal<string>("");
-  selectedProjectId = signal<number | null>(null);
 
   // ── Computed Statistics ─────────────────────────────
   totalWorkforce = computed(() => this.users().length);
@@ -201,10 +196,6 @@ export class EmployeesComponent implements OnInit {
   });
 
   ngOnInit() {
-    const qpProjectId = this.route.snapshot.queryParamMap.get("projectId");
-    if (qpProjectId && !Number.isNaN(Number(qpProjectId))) {
-      this.selectedProjectId.set(Number(qpProjectId));
-    }
     this.loadUsers();
     this.loadProjects();
   }
@@ -216,7 +207,6 @@ export class EmployeesComponent implements OnInit {
     this.userSvc
       .getAll({
         role: this.selectedRole() || undefined,
-        projectId: this.selectedProjectId() || undefined,
         isActive: this.selectedStatus() === "" ? undefined : this.selectedStatus() === "active",
         search: this.searchTerm() || undefined,
         pageSize: 50,
@@ -271,37 +261,14 @@ export class EmployeesComponent implements OnInit {
   }
 
   hasActiveFilters(): boolean {
-    return !!this.searchTerm() || !!this.selectedRole() || !!this.selectedStatus() || this.selectedProjectId() !== null;
+    return !!this.searchTerm() || !!this.selectedRole() || !!this.selectedStatus();
   }
 
   resetFilters() {
     this.searchTerm.set("");
     this.selectedRole.set("");
     this.selectedStatus.set("");
-    this.selectedProjectId.set(null);
     this.loadUsers();
-  }
-
-  onProjectFilterChange(projectId: number | null) {
-    this.selectedProjectId.set(projectId);
-    this.loadUsers();
-  }
-
-  onWorkforceConfigSaved(cfg: WorkforceDefaults) {
-    this.createForm.patchValue({ dailyWage: cfg.dailyWage });
-  }
-
-  private resolveDefaultDailyWage(): number {
-    const pid = this.selectedProjectId();
-    try {
-      if (pid && localStorage.getItem(`sitesync_workforce_defaults_project_${pid}`)) {
-        return getWorkforceDefaults(pid).dailyWage;
-      }
-      if (localStorage.getItem("sitesync_workforce_defaults")) {
-        return getWorkforceDefaults(pid).dailyWage;
-      }
-    } catch {}
-    return 500;
   }
 
   /** Returns true for COMPANY_OWNER / ADMIN / SUPER_ADMIN accounts — these are protected and must not be edited/deleted from the Workforce page */
@@ -339,15 +306,14 @@ export class EmployeesComponent implements OnInit {
 
   openCreateModal() {
     const initialPw = this.generateSecurePassword("Site");
-    const activePid = this.selectedProjectId();
     this.createForm.reset({
       role: "LABOUR",
       skill: "Mason",
-      dailyWage: this.resolveDefaultDailyWage(),
+      dailyWage: 500,
       password: initialPw,
       joiningDate: toIsoDateString(),
     });
-    this.createSelectedProjectIds.set(activePid ? [activePid] : []);
+    this.createSelectedProjectIds.set([]);
     this.showCreatePassword.set(true);
     this.createModalOpen.set(true);
   }

@@ -1,14 +1,6 @@
 <!-- src/app/features/employees/employees.component.html -->
 <div class="employees-page animate-page">
 
-  @if (auth.isManagerOrAbove()) {
-  <ss-workforce-config
-    [projects]="projects()"
-    [projectId]="selectedProjectId()"
-    (projectIdChange)="onProjectFilterChange($event)"
-    (configSaved)="onWorkforceConfigSaved($event)"
-  ></ss-workforce-config>
-  }
 
   <!-- ══════════════════════════════════════════════════════════════════════════ -->
   <!-- HEADER CONTROLS & FILTERS                                                 -->

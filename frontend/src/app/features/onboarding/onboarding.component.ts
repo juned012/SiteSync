@@ -16,6 +16,11 @@ import { ProjectService } from "../../core/services/api/project.service";
 import { ToastService, LogoComponent } from "../../shared/components/ui.components";
 import { BRAND_CONFIG } from "../../core/constants/brand.constants";
 
+export interface WagePreset {
+  amount: number;
+  label: string;
+}
+
 @Component({
   selector: "ss-onboarding",
   standalone: true,
@@ -33,7 +38,7 @@ export class OnboardingComponent implements OnInit {
   private fb = inject(FormBuilder);
   private projectSvc = inject(ProjectService);
 
-  step = signal<1 | 2>(1);
+  step = signal<1 | 2 | 3>(1);
   loading = signal(false);
   createdSiteName = signal<string>("");
 
@@ -64,10 +69,50 @@ export class OnboardingComponent implements OnInit {
     "Interior & Fit-out",
   ];
 
+  // ── Step 2: Workforce & Wages Form ────────────────────────
+  shiftDuration = signal<number>(8);
+  dailyWageRate = signal<number>(650);
+  overtimeRate = signal<string>("1.5x Standard Hourly");
+  workDaysPerWeek = signal<number>(6);
+
+  readonly wagePresets: WagePreset[] = [
+    { amount: 500, label: "₹500 / day" },
+    { amount: 650, label: "₹650 / day" },
+    { amount: 800, label: "₹800 / day" },
+    { amount: 1000, label: "₹1,000 / day" },
+  ];
+
+  readonly shiftOptions = [8, 9, 10];
+
+  // Estimated Daily Payroll preview for 10 workers
+  estimatedDailyPayroll = computed(() => {
+    return this.dailyWageRate() * 10;
+  });
+
+  estimatedMonthlyPayroll = computed(() => {
+    return this.dailyWageRate() * 10 * this.workDaysPerWeek() * 4;
+  });
+
   ngOnInit() {
     if (!this.auth.isLoggedIn()) {
       this.router.navigate(["/login"]);
     }
+  }
+
+  setShift(hours: number) {
+    this.shiftDuration.set(hours);
+  }
+
+  setWage(amount: number) {
+    this.dailyWageRate.set(amount);
+  }
+
+  setWorkDays(days: number) {
+    this.workDaysPerWeek.set(days);
+  }
+
+  setOvertime(rate: string) {
+    this.overtimeRate.set(rate);
   }
 
   // ── Step 1: Submit First Site ─────────────────────────────
@@ -101,16 +146,35 @@ export class OnboardingComponent implements OnInit {
           this.loading.set(false);
           // Gracefully continue even if demo offline
           this.createdSiteName.set(val.name!);
-          this.toast.info(`Site configuration saved!`);
+          this.toast.info(`Site configuration saved! Let's set workforce defaults.`);
           this.step.set(2);
         },
       });
+  }
+
+  // ── Step 2: Save Workforce Defaults ───────────────────────
+  submitWorkforceDefaults() {
+    // Persist defaults to local settings
+    try {
+      const defaults = {
+        shiftHours: this.shiftDuration(),
+        dailyWage: this.dailyWageRate(),
+        overtime: this.overtimeRate(),
+        workDays: this.workDaysPerWeek(),
+      };
+      localStorage.setItem("sitesync_workforce_defaults", JSON.stringify(defaults));
+    } catch {}
+
+    this.toast.success("Workforce wage rules and shift defaults saved.");
+    this.step.set(3);
   }
 
   // ── Step Navigation ───────────────────────────────────────
   prevStep() {
     if (this.step() === 2) {
       this.step.set(1);
+    } else if (this.step() === 3) {
+      this.step.set(2);
     }
   }
 
